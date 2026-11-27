@@ -418,6 +418,12 @@ describe('a job that builds the site', () => {
       text    : LINKS.replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
     },
     {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step passing `--skip-deps` to its task',
+      text    : LINKS.replace('mise run --skip-deps site:inspect', 'mise run site:inspect --skip-deps')
+    },
+    {
       line    : 45,
       message : 'Step `Links` runs after the site build without `--skip-deps`',
       name    : 'a link step that builds the site again',
@@ -441,10 +447,28 @@ describe('a job that builds the site', () => {
     expect(await audit(scratch, LINKS + step)).toEqual([])
   })
 
+  test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
+    const text = LINKS.replace('        id: press\n', '').replace(/ {6}- name: Links\n[\s\S]*$/, '')
+
+    expect(await audit(scratch, text)).toEqual([])
+  })
+
+  test('names an unnamed step by its command or its action', async ({ scratch }) => {
+    const text = LINKS
+      .replace('      - name: Bundle\n        run', '      - run')
+      .replace('--skip-deps site:inspect', 'site:inspect')
+      .concat(`\n      - uses: actions/checkout@${COMMIT}`)
+
+    expect((await audit(scratch, text)).map(({ message }) => message)).toEqual([
+      expect.stringContaining('Step `mise run site:inspect` runs after'),
+      expect.stringContaining(`Step \`actions/checkout@${COMMIT}\` joins no`)
+    ])
+  })
+
   test('reports a build step that sets no `id` once two steps follow it', async ({ scratch }) => {
     expect(await audit(scratch, LINKS.replace('        id: press\n', ''))).toMatchObject([
       { message: expect.stringContaining('Step `Build the site` builds the site and sets no `id`') },
-      { message: expect.stringContaining('Step `Links` joins no') }
+      { message: expect.stringContaining("and `steps.<id>.outcome=='success'`") }
     ])
   })
 })

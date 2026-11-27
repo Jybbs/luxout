@@ -18,6 +18,7 @@ const GROUP       = /\((?:[^()]|\(\))+\)/g
 const IMAGE       = /^[a-z]+-\d[\w.-]*$/
 const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
+const RUN         = /\bmise\s+run\s+((?:-\S+\s+)*)/g
 const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
 const WORKFLOWS   = '.github/workflows/*.{yaml,yml}'
@@ -96,7 +97,7 @@ class Job {
 
     if (!build) return []
 
-    const reads = `steps.${build.id}.outcome=='success'`
+    const reads = `steps.${build.id ?? '<id>'}.outcome=='success'`
 
     return [
       ...build.id || after.length < 2 ? [] : [new Finding(
@@ -108,8 +109,8 @@ class Job {
         const terms = conjuncts(step.condition?.value, true)
 
         return [
-          ...step.run === '' || step.run.includes(SKIP) ? [] : [new Finding(
-            `Step \`${step.label}\` runs after the site build without \`${SKIP}\`, `
+          ...step.run === '' || skips(step.run) ? [] : [new Finding(
+            `Step \`${step.label}\` runs after the site build without \`${SKIP}\` before its task, `
           + 'so it builds the site again',
             step.spot,
             'Site build'
@@ -380,8 +381,8 @@ export class Workflows {
 /**
  * Splits a condition into the terms `&&` joins outside parentheses, emptying
  * each quoted string and collapsing each parenthesized group to `()` first, and
- * returning a condition holding `||` outside them as one term. A quoted
- * condition keeps its strings.
+ * returning a condition holding `||` outside them as one term. With `quoted` set,
+ * it keeps the strings.
  */
 function conjuncts(value: unknown, quoted = false): string[] {
   let text = expression(value)
@@ -396,6 +397,12 @@ function conjuncts(value: unknown, quoted = false): string[] {
   }
 
   return text.includes('||') ? [text] : text.split('&&')
+}
+
+function skips(run: string): boolean {
+  const runs = [...run.matchAll(RUN)]
+
+  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(SKIP))
 }
 
 function expression(value: unknown): string {

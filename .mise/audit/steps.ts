@@ -42,9 +42,12 @@ export class Step {
   }
 
   get label(): string {
-    const name = this.#file.at(...this.#path, 'name')?.value
+    const name  = this.#file.at(...this.#path, 'name')?.value
+    const label = [name, this.run, this.uses?.value].find(
+      (value): value is string => typeof value === 'string' && value !== ''
+    )
 
-    return (typeof name === 'string' ? name : this.run).split('\n')[0] ?? ''
+    return label?.split('\n')[0] ?? ''
   }
 
   get run(): string {
