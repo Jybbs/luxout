@@ -93,9 +93,10 @@ class Job {
     const index     = steps.findIndex((step) => step.run.includes(PRESS))
     const build     = steps[index]
     const after     = steps.slice(index + 1)
-    const reads     = `steps.${build?.id}.outcome=='success'`
 
     if (!build) return []
+
+    const reads = `steps.${build.id}.outcome=='success'`
 
     return [
       ...build.id || after.length < 2 ? [] : [new Finding(
@@ -107,15 +108,17 @@ class Job {
         const terms = conjuncts(step.condition?.value, true)
 
         return [
-          ...step.run.includes(SKIP) ? [] : [new Finding(
-            `Step \`${step.label}\` runs after the site build without \`${SKIP}\`, so it builds the site again`,
+          ...step.run === '' || step.run.includes(SKIP) ? [] : [new Finding(
+            `Step \`${step.label}\` runs after the site build without \`${SKIP}\`, `
+          + 'so it builds the site again',
             step.spot,
             'Site build'
           )],
           ...offset === 0 || ['!cancelled()', reads].every((term) => terms.includes(term))
             ? []
             : [new Finding(
-              `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` to its \`if\` through \`&&\`, `
+              `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` `
+            + 'to its `if` through `&&`, '
             + 'so it skips whenever an earlier check step fails or the build does not succeed',
               step.condition ?? step.spot,
               'Site build'

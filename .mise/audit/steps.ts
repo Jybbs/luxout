@@ -42,13 +42,15 @@ export class Step {
   }
 
   get label(): string {
-    const name = this.#file.at(...this.#path, 'name')?.value ?? this.run
+    const name = this.#file.at(...this.#path, 'name')?.value
 
-    return String(name).split('\n')[0] ?? ''
+    return (typeof name === 'string' ? name : this.run).split('\n')[0] ?? ''
   }
 
   get run(): string {
-    return String(this.#file.at(...this.#path, 'run')?.value ?? '')
+    const run = this.#file.at(...this.#path, 'run')?.value
+
+    return typeof run === 'string' ? run : ''
   }
 
   get spot(): Spot {

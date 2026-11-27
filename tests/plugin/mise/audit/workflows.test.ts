@@ -431,6 +431,16 @@ describe('a job that builds the site', () => {
     expect(finding?.message).toContain(message)
   })
 
+  test('reports nothing on a later step that runs no command', async ({ scratch }) => {
+    const step = [
+      '',
+      `      - uses: actions/checkout@${COMMIT}`,
+      "        if: ${{ !cancelled() && steps.press.outcome == 'success' }}"
+    ].join('\n')
+
+    expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
   test('reports a build step that sets no `id` once two steps follow it', async ({ scratch }) => {
     expect(await audit(scratch, LINKS.replace('        id: press\n', ''))).toMatchObject([
       { message: expect.stringContaining('Step `Build the site` builds the site and sets no `id`') },
