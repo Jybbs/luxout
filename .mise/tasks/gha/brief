@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Write the run's step summary of each job's result and each nonempty output from the `needs` context `NEEDS` holds, failing where any job failed or was canceled"
+#MISE description = "Write the run's step summary of each job's result, each nonempty output from the `needs` context `NEEDS` holds, and each failed task the `failed.json` files under `FAILED_DIR` name, failing where any job failed or was canceled"
 
 jq --raw-output '
   "| **Job** | **Result** |",
@@ -18,6 +18,17 @@ jq --raw-output '
     | "", "| **Output** | **Value** |", "|---|---|", .[]
   )
 ' <<<"$NEEDS" >>"$GITHUB_STEP_SUMMARY"
+
+shopt -s nullglob
+
+failures=("${FAILED_DIR:-/nonexistent}"/*/failed.json)
+
+if (( ${#failures[@]} > 0 )); then
+  jq --raw-output --slurp '
+    "", "| **Row** | **Failed task** |", "|---|---|",
+    (.[] | .row as $row | .tasks[] | "| \($row) | `\(.name)` |")
+  ' "${failures[@]}" >>"$GITHUB_STEP_SUMMARY"
+fi
 
 jq --exit-status '
   all(.[].result; IN("failure", "cancelled") | not)

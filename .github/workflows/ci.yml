@@ -1,7 +1,7 @@
 name: 🔆 CI
 
 concurrency:
-  cancel-in-progress : ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress : ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
   group              : ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
@@ -23,9 +23,23 @@ jobs:
           tools: ${{ matrix.tools }}
 
       - name : mise run ${{ matrix.task }}
-        run  : mise run "$TASK"
+        run  : mise run --report-file "$RUNNER_TEMP/report-run.json" "$TASK"
         env:
           TASK: ${{ matrix.task }}
+
+      - name : Name the failed task
+        if   : ${{ failure() }}
+        run  : mise run gha:report
+        env:
+          ROW: ${{ matrix.name }}
+
+      - name : Upload the failed task's name
+        if   : ${{ failure() }}
+        uses : actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          if-no-files-found : ignore
+          name              : failed-${{ strategy.job-index }}
+          path              : ${{ runner.temp }}/failed.json
 
       - name : Upload the plugin's coverage report
         if   : ${{ !cancelled() && matrix.task == 'plugin:cover' }}
@@ -127,14 +141,28 @@ jobs:
 
       - name : Build the site
         id   : press
-        run  : mise run site:press
+        run  : mise run --report-file "$RUNNER_TEMP/report-press.json" site:press
 
       - name : 🎒 Bundle
-        run  : mise run --skip-deps site:inspect
+        run  : mise run --report-file "$RUNNER_TEMP/report-inspect.json" --skip-deps site:inspect
 
       - name : ⛓️ Links
         if   : ${{ !cancelled() && steps.press.outcome == 'success' }}
-        run  : mise run --skip-deps site:linkcheck
+        run  : mise run --report-file "$RUNNER_TEMP/report-linkcheck.json" --skip-deps site:linkcheck
+
+      - name : Name the failed task
+        if   : ${{ failure() }}
+        run  : mise run gha:report
+        env:
+          ROW: ⛓️ Links
+
+      - name : Upload the failed task's name
+        if   : ${{ failure() }}
+        uses : actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          if-no-files-found : ignore
+          name              : failed-press
+          path              : ${{ runner.temp }}/failed.json
 
   brief:
     name            : ✨ Reading
@@ -157,10 +185,17 @@ jobs:
         with:
           tools: jq
 
+      - name : Download the failed tasks' names
+        uses : actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path    : ${{ runner.temp }}/failed
+          pattern : failed-*
+
       - name : Render the run's brief
         run  : mise run gha:brief
         env:
-          NEEDS: ${{ toJSON(needs) }}
+          FAILED_DIR : ${{ runner.temp }}/failed
+          NEEDS      : ${{ toJSON(needs) }}
 
 on:
   pull_request:

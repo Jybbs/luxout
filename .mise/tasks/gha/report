@@ -1,0 +1,26 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE description = "Annotate each task a `mise run --report-file` report under `RUNNER_TEMP` names as failed, and write the row `ROW` names beside those tasks to `failed.json` there for the run's brief"
+
+shopt -s nullglob
+
+reports=("$RUNNER_TEMP"/report-*.json)
+
+(( ${#reports[@]} > 0 )) || exit 0
+
+failed=$(jq --compact-output --slurp --arg row "$ROW" '
+  {
+    row   : $row,
+    tasks : [.[].tasks[]? | select(.status == "failed") | { exit: .exit_code, name }]
+  }
+' "${reports[@]}")
+
+jq --exit-status '.tasks | length > 0' <<<"$failed" >/dev/null || exit 0
+
+jq --raw-output '
+  .row as $row
+  | .tasks[]
+  | "::error title=Failed task::\($row) failed at `\(.name)`"
+    + (if .exit == null then "" else " with exit code \(.exit)" end)
+' <<<"$failed"
+
+printf '%s\n' "$failed" >"$RUNNER_TEMP/failed.json"

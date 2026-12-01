@@ -140,7 +140,8 @@ class Workflow {
     const words   = new Set(String(group.value).match(/[\w.]+/g))
     const missing = [...CONTEXTS.difference(words)]
     const value   = cancel ? expression(cancel.value) : 'false'
-    const cancels = cancel && !['false', CANCEL].includes(value)
+    const terms   = value.includes('||') ? [value] : value.split('&&')
+    const cancels = cancel && value !== 'false' && !terms.includes(CANCEL)
 
     return [
       ...missing.length === 0 ? [] : [new Finding(
@@ -152,6 +153,12 @@ class Workflow {
       ...cancels ? [new Finding(
         `\`cancel-in-progress\` is \`${String(cancel.value)}\`, `
       + 'which cancels more than a superseded pull-request run',
+        cancel,
+        'Concurrency'
+      )] : [],
+      ...pull && cancel && terms.includes(CANCEL) && !terms.includes(DRAFT) ? [new Finding(
+        `\`cancel-in-progress\` joins no \`${DRAFT}\` through \`&&\`, `
+      + 'so a run reading the pull request as a draft cancels a run in progress',
         cancel,
         'Concurrency'
       )] : [],
