@@ -120,7 +120,7 @@ class Job {
             : [new Finding(
               `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` `
             + 'to its `if` through `&&`, '
-            + 'so it skips whenever an earlier check step fails or the build does not succeed',
+            + 'so it can skip after the site build succeeds',
               step.condition ?? step.spot,
               'Site build'
             )]
