@@ -18,19 +18,17 @@ const MERGE = [...CONFIG, '--merge-reports', BLOBS]
 
 /**
  * A stand-in `vitest` that logs the `COVERAGE_FLOOR` and the arguments of each
- * call, and fails a covered run wherever the other has not started within five
- * seconds of it.
+ * call, and exits a covered run once the other has started, through a pipe the
+ * second run to start writes and the first reads, failing where the other has
+ * not started within five seconds.
  */
 const STAND_IN = [
   '#!/bin/sh',
   'printf \'%s %s\\n\' "${COVERAGE_FLOOR-unset}" "$*" >> "$VITEST_LOG"',
   'case "$*" in *--merge-reports*) exit 0 ;; esac',
-  'mkdir -p "$VITEST_LOG.d" && touch "$VITEST_LOG.d/$$"',
-  'for _ in $(seq 50); do',
-  '  [ "$(ls "$VITEST_LOG.d" | wc -l)" -ge 2 ] && exit 0',
-  '  sleep 0.1',
-  'done',
-  'exit 1',
+  'mkdir -p "$VITEST_LOG.d"',
+  'if mkfifo "$VITEST_LOG.d/started" 2>/dev/null; then mode=\'<\'; else mode=\'>\'; fi',
+  'exec perl -e \'alarm 5; open(my $pipe, $ARGV[0], $ARGV[1]) or exit 1; $ARGV[0] eq ">" ? print $pipe "\\n" : <$pipe>\' "$mode" "$VITEST_LOG.d/started"',
   ''
 ].join('\n')
 
