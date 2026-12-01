@@ -14,7 +14,8 @@ interface Task {
 }
 
 const report = (...tasks: Task[]) => JSON.stringify({ status: 'failed', tasks, version: 1 })
-const task   = (name: string, status: string, exit_code: number | null = null) => ({ exit_code, name, status })
+const task   = (name: string, status: string, exit_code: number | null = null) =>
+  ({ exit_code, name, status })
 
 async function reported(scratch: string, reports: Record<string, string>) {
   await plant(scratch, reports)
