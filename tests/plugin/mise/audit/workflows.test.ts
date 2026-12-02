@@ -407,6 +407,22 @@ describe('a job that builds the site', () => {
 
   test.for([
     {
+      name : 'a build step writing its report file with an equals sign',
+      text : LINKS.replace('--report-file "$RUNNER_TEMP', '--report-file="$RUNNER_TEMP')
+    },
+    {
+      name : 'a check step passing its report file before `--skip-deps`',
+      text : LINKS.replace(
+        'mise run --skip-deps site:inspect',
+        'mise run --report-file "$RUNNER_TEMP/report-inspect.json" --skip-deps site:inspect'
+      )
+    }
+  ])('reports nothing on $name', async ({ text }, { scratch }) => {
+    expect(await audit(scratch, text)).toEqual([])
+  })
+
+  test.for([
+    {
       line    : 46,
       message : 'Step `Links` joins no `!cancelled()` and `steps.press.outcome==\'success\'` to its `if`',
       name    : 'a link step reading a failed build',

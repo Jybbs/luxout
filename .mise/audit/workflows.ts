@@ -19,7 +19,7 @@ const IMAGE       = /^[a-z]+-\d[\w.-]*$/
 const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
 const REPORT      = '--report-file'
-const RUN         = /\bmise\s+run\s+((?:-\S+\s+)*)/g
+const RUN         = /\bmise\s+run\s+((?:--report-file(?:=|\s+)\S+\s+|-\S+\s+)*)/g
 const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
 const WORKFLOWS   = '.github/workflows/*.{yaml,yml}'
@@ -424,7 +424,7 @@ function conjuncts(value: unknown, quoted = false): string[] {
 function passes(run: string, flag: string): boolean {
   const runs = [...run.matchAll(RUN)]
 
-  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(flag))
+  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/[\s=]+/).includes(flag))
 }
 
 function expression(value: unknown): string {
