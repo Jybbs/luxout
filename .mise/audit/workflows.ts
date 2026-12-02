@@ -18,6 +18,7 @@ const GROUP       = /\((?:[^()]|\(\))+\)/g
 const IMAGE       = /^[a-z]+-\d[\w.-]*$/
 const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
+const REPORT      = '--report-file'
 const RUN         = /\bmise\s+run\s+((?:-\S+\s+)*)/g
 const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
@@ -105,11 +106,17 @@ class Job {
         build.spot,
         'Site build'
       )],
+      ...passes(build.run, REPORT) ? [] : [new Finding(
+        `Step \`${build.label}\` builds the site without \`${REPORT}\` before its task, `
+      + 'so a failed build goes unnamed in the CI summary',
+        build.spot,
+        'Site build'
+      )],
       ...after.flatMap((step, offset) => {
         const terms = conjuncts(step.condition?.value, true)
 
         return [
-          ...step.run === '' || skips(step.run) ? [] : [new Finding(
+          ...step.run === '' || passes(step.run, SKIP) ? [] : [new Finding(
             `Step \`${step.label}\` runs after the site build without \`${SKIP}\` before its task, `
           + 'so it builds the site again',
             step.spot,
@@ -414,10 +421,10 @@ function conjuncts(value: unknown, quoted = false): string[] {
   return text.includes('||') ? [text] : text.split('&&')
 }
 
-function skips(run: string): boolean {
+function passes(run: string, flag: string): boolean {
   const runs = [...run.matchAll(RUN)]
 
-  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(SKIP))
+  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(flag))
 }
 
 function expression(value: unknown): string {

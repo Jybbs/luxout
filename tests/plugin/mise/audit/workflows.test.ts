@@ -62,7 +62,7 @@ const PRESS = [
   '    steps:',
   '      - name: Build the site',
   '        id: press',
-  '        run: mise run site:press',
+  '        run: mise run --report-file "$RUNNER_TEMP/report-press.json" site:press',
   '      - name: Bundle',
   '        run: mise run --skip-deps site:inspect',
   '      - name: Links',
@@ -453,8 +453,14 @@ describe('a job that builds the site', () => {
       message : 'Step `Bundle` runs after the site build without `--skip-deps`',
       name    : 'a check step after a build step that passes its task a flag',
       text    : LINKS
-        .replace('mise run site:press', 'mise run --quiet site:press')
+        .replace('mise run --report', 'mise run --quiet --report')
         .replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
+    },
+    {
+      line    : 40,
+      message : 'Step `Build the site` builds the site without `--report-file`',
+      name    : 'a build step with no report file',
+      text    : LINKS.replace('--report-file "$RUNNER_TEMP/report-press.json" ', '')
     },
     {
       line    : 45,
