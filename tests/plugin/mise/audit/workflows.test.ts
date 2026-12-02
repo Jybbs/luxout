@@ -334,7 +334,10 @@ describe('the workflows together', () => {
       line    : 35,
       message : `\`actions/checkout\` pins ${OTHER}, whereas ${FILE}:22 pins ${COMMIT}`,
       name    : 'an action pinned to two commits',
-      text    : CI.replace('mise run gha:brief', `x\n      - uses: actions/checkout@${OTHER} # v7.0.0\n      - run: x`)
+      text    : CI.replace(
+        'mise run gha:brief',
+        `x\n      - uses: actions/checkout@${OTHER} # v7.0.0\n      - run: x`
+      )
     },
     {
       line    : 25,

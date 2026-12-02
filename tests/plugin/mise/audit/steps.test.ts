@@ -51,7 +51,7 @@ describe('Step', () => {
 })
 
 describe('pinned', () => {
-  it('reports nothing where every action keeps one commit and every pin is followed by a version comment', () => {
+  it('reports nothing where every action keeps one commit and every pin trails a version', () => {
     expect(pinned([
       uses('ci.yml', 3, `actions/checkout@${COMMIT}`, ' v7.0.1'),
       uses('release.yml', 8, `actions/checkout@${COMMIT}`, ' v7.0.1'),
