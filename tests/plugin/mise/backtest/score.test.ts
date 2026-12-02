@@ -19,6 +19,13 @@ it('scores each band by the median ratio and the median absolute log ratio', () 
   ])
 })
 
+it('scores what `read` takes from a pair in place of its clamped reading', () => {
+  const high = { altitude: 70, cloud: undefined, estimate: 120_000, lux: 100_000, reading: 100_000 }
+
+  expect(score([high], ALTITUDES, ({ altitude }) => altitude, ({ estimate }) => estimate))
+    .toEqual([{ bias: 1.2, error: Math.log(1.2), label: 'Above 60°', minutes: 1 }])
+})
+
 it('holds a band’s lower edge and leaves its upper edge to the next band', () => {
   expect(score([pair(5, 1, 1), pair(-6, 1, 1), pair(-6.1, 1, 1)], ALTITUDES, ({ altitude }) => altitude)
     .map(({ label, minutes }) => [label, minutes]))

@@ -8,7 +8,7 @@ The forecast can place a cloud in the wrong spot or the wrong quarter-hour, and 
 
 ## Against a Photometer
 
-The task `mise run plugin:backtest` replays the estimator over each minute of 2025 at the [Solar Radiation Research Laboratory's Baseline Measurement System](https://midcdmz.nlr.gov/apps/sitehome.pl?site=BMS) in Golden, Colorado, at 39.74, −105.18. It reads each minute from the past forecast of NOAA's HRRR in [Open-Meteo's Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api), as the plugin would have, and compares it with the station's LI-COR LI-210 photometer over the 433,685 minutes in which the station recorded a value. The data credit is DOE/NLR/ALLIANCE, under the laboratory's [data notice](https://www.nlr.gov/disclaimer.html).
+The task `mise run plugin:backtest` replays the estimator over each minute of 2025 at the [Solar Radiation Research Laboratory's Baseline Measurement System](https://midcdmz.nlr.gov/apps/sitehome.pl?site=BMS) in Golden, Colorado, at 39.74, −105.18. It computes each minute's reading the way the plugin does, from the past forecast of NOAA's HRRR in [Open-Meteo's Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api), since that archive holds no RRFS forecast, the model a live fetch reads. It compares each reading with the station's LI-COR LI-210 photometer over the 433,685 minutes in which the station recorded a value, and scores the 288,288 of them with the sun at −6° or higher. The data credit is DOE/NLR/ALLIANCE, under the laboratory's [data notice](https://www.nlr.gov/disclaimer.html).
 
 The bias is the median of the reading over the measured lux, so 1 is unbiased and 0.83 reads 17% low. The error is the median absolute natural logarithm of that ratio, and the last column turns it into the factor the reading is off by in the median minute. The first band starts at −6°, the end of civil twilight, since the photometer's dark offset of about a lux makes a ratio at night measure noise. Each bias appears twice, as the plugin writes it after clamping into [the range HomeKit accepts](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel) and as the estimate stands before the clamp. The error and the factor match to two digits either way.
 
@@ -27,7 +27,7 @@ The bias is the median of the reading over the measured lux, so 1 is unbiased an
 | 50% to 75% | 30,313 | 0.88 | 0.90 | 0.28 | 1.32 |
 | 75% to 100% | 107,799 | 1.03 | 1.04 | 0.51 | 1.66 |
 
-The photometer reads above 100,000 lux with the sun high, which HomeKit cannot hold, so the clamp pulls the top altitude band's bias from 1.02 down to 0.93. Overcast skies carry the most error, a median of 1.66 times too high or too low.
+With the sun high, the estimate and the photometer both pass 100,000 lux, which HomeKit cannot hold, so clamping the reading lowers the top altitude band's bias from 1.02 to 0.93. Overcast skies carry the most error, a median of 1.66 times too high or too low.
 
 ## At Your Own Spot
 

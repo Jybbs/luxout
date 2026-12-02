@@ -59,3 +59,23 @@ test('covers 2025 whole when no span is given', async ({ scratch }) => {
   )])
   expect(urls.filter((url) => url.includes('begin=')).length).toBe(365)
 })
+
+test('reports the clamped and the unclamped bias apart where the forecast passes the range', async ({
+  scratch
+}) => {
+  const bright = {
+    minutely_15: {
+      ...FORECAST.minutely_15,
+      shortwave_radiation_instant: FORECAST.minutely_15.shortwave_radiation_instant.map(() => 5000)
+    }
+  }
+  const report = await backtest(
+    ['--cache', scratch, '--from', '2025-06-15', '--to', '2025-06-15'],
+    async (url) => url.includes('historical-forecast') ? Response.json(bright) : new Response(DAY)
+  )
+
+  const rows = report.split('\n').filter((line) => line.startsWith('| Above 60°'))
+
+  expect(rows).toHaveLength(2)
+  expect(rows[0]?.split('|')[3]).not.toBe(rows[1]?.split('|')[3])
+})

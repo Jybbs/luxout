@@ -29,6 +29,7 @@ it('reads the clear sky under a forecast far above it, clamped to the top of the
 
   expect(noon).toMatchObject({ cloud: 50, lux: 90_000, reading: maxValue })
   expect(noon?.altitude).toBeGreaterThan(60)
+  expect(noon?.estimate ?? 0).toBeGreaterThan(RANGE.max)
 })
 
 it('reads the floor of the range at night and under a forecast of nothing by day', async () => {
