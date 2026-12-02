@@ -491,6 +491,21 @@ describe('a job that builds the site', () => {
     expect(await audit(scratch, LINKS + step)).toEqual([])
   })
 
+  test('reports a failure-reporting step that reads a good build', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ !cancelled() && steps.press.outcome == 'success' && failure() }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leaves that build unnamed')
+  })
+
   test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
     const text = LINKS.replace('        id: press\n', '').replace(/ {6}- name: Links\n[\s\S]*$/, '')
 

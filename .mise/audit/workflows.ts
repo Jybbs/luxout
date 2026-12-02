@@ -115,6 +115,12 @@ class Job {
             step.spot,
             'Site build'
           )],
+          ...terms.includes('failure()') && terms.includes(reads) ? [new Finding(
+            `Step \`${step.label}\` joins \`failure()\` and \`${reads}\` to its \`if\`, `
+          + 'so it skips after a failed build and leaves that build unnamed',
+            step.condition ?? step.spot,
+            'Site build'
+          )] : [],
           ...offset === 0
           || terms.includes('failure()')
           || ['!cancelled()', reads].every((term) => terms.includes(term))
