@@ -5,9 +5,14 @@ import { ClearSky }                        from '../../src/daylight/clear-sky.ts
 import { Estimator }                       from '../../src/daylight/estimator.ts'
 import { Sun }                             from '../../src/daylight/sun.ts'
 import { MODEL, archived, type Fetch }     from './archive.ts'
-import { replay }                          from './replay.ts'
+import { replay, type Pair }               from './replay.ts'
 import { ALTITUDES, CLOUDS, score, table } from './score.ts'
 import { BMS, Station }                    from './station.ts'
+
+const READINGS = [
+  { name: 'Reading clamped into the range HomeKit accepts', read: ({ reading }: Pair) => reading },
+  { name: 'Estimate unclamped', read: ({ estimate }: Pair) => estimate }
+]
 
 /**
  * Replays the estimator over the station's minutes from the `--from` day to the
@@ -39,8 +44,13 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
     `Model: ${MODEL.name} (${MODEL.id})`,
     `Credit: ${BMS.credit}`,
     '',
-    table('Sun altitude', score(pairs, ALTITUDES, ({ altitude }) => altitude)),
-    '',
-    table('Total cloud cover', score(pairs, CLOUDS, ({ cloud }) => cloud))
+    ...[['Clamped', undefined], ['Unclamped', ({ estimate }: Pair) => estimate]].flatMap(([name, read]) => [
+      `${name} to the range HomeKit's ambient light level accepts`,
+      '',
+      table('Sun altitude', score(pairs, ALTITUDES, ({ altitude }) => altitude, read)),
+      '',
+      table('Total cloud cover', score(pairs, CLOUDS, ({ cloud }) => cloud, read)),
+      ''
+    ])
   ].join('\n')
 }

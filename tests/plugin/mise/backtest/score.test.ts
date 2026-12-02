@@ -4,7 +4,7 @@ import type { Pair }                       from '../../../../.mise/backtest/repl
 import { ALTITUDES, CLOUDS, score, table } from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({ altitude, cloud, lux, reading })
+  ({ altitude, cloud, estimate: reading, lux, reading })
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(

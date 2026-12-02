@@ -1,5 +1,3 @@
-import { Characteristic } from '@homebridge/hap-nodejs'
-
 import { Place }            from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
 import type { Estimator }   from '../../src/daylight/estimator.ts'
@@ -13,6 +11,7 @@ import type { Minute }      from './station.ts'
 export interface Pair {
   altitude : number
   cloud    : number | undefined
+  estimate : number
   lux      : number
   reading  : number
 }
@@ -26,7 +25,11 @@ const STEP = 900_000
  */
 const REACH = { ahead: 24, behind: 4 }
 
-const { maxValue = Infinity, minValue = -Infinity } = new Characteristic.CurrentAmbientLightLevel().props
+/**
+ * The range `CurrentAmbientLightLevel` accepts, held here because HAP's package
+ * asserts a cipher at load that Bun's crypto lacks; a test reads it from HAP.
+ */
+export const RANGE = { max: 100_000, min: 0.0001 }
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read
@@ -68,8 +71,9 @@ export async function replay(
       pairs.push({
         altitude : estimate.altitude,
         cloud,
+        estimate : estimate.lux,
         lux,
-        reading  : Math.min(Math.max(estimate.lux, minValue), maxValue)
+        reading  : Math.min(Math.max(estimate.lux, RANGE.min), RANGE.max)
       })
     }
   }

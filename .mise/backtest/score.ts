@@ -41,13 +41,15 @@ export const CLOUDS: readonly Band[] = [
 ]
 
 /**
- * Scores `pairs` in each band of `bands` by the `measure` it reads off a pair,
+ * Scores `pairs` in each band of `bands` by the `measure` it reads off a pair against the `read` estimate (the reading
+ * clamped into HAP's range by default),
  * leaving out a band no pair falls in.
  */
 export function score(
   pairs   : readonly Pair[],
   bands   : readonly Band[],
-  measure : (pair: Pair) => number | undefined
+  measure : (pair: Pair) => number | undefined,
+  read    : (pair: Pair) => number = ({ reading }) => reading
 ): Score[] {
   return bands.flatMap(({ from, label, to }) => {
     const held = pairs.filter((pair) => {
@@ -59,8 +61,8 @@ export function score(
     if (held.length === 0) return []
 
     return [{
-      bias    : median(held, ({ lux, reading }) => reading / lux) ?? NaN,
-      error   : median(held, ({ lux, reading }) => Math.abs(Math.log(reading / lux))) ?? NaN,
+      bias    : median(held, (pair) => read(pair) / pair.lux) ?? NaN,
+      error   : median(held, (pair) => Math.abs(Math.log(read(pair) / pair.lux))) ?? NaN,
       label,
       minutes : held.length
     }]

@@ -1,7 +1,7 @@
 import { Characteristic } from '@homebridge/hap-nodejs'
 import { expect, it }     from 'vitest'
 
-import { replay }      from '../../../../.mise/backtest/replay.ts'
+import { RANGE, replay } from '../../../../.mise/backtest/replay.ts'
 import type { Steps }  from '../../../../.mise/backtest/archive.ts'
 import type { Minute } from '../../../../.mise/backtest/station.ts'
 import { Place }       from '../../../../src/config/place.js'
@@ -21,7 +21,7 @@ const minute = (hour: number, lux: number): Minute =>
   ({ cloud: 50, instant: new Date(START + (hour * 60 + 5) * 60_000), lux })
 
 it('holds the clamp to the range HomeKit’s ambient light level declares', () => {
-  expect({ max: maxValue, min: minValue }).toEqual({ max: 100_000, min: 0.0001 })
+  expect(RANGE).toEqual({ max: maxValue, min: minValue })
 })
 
 it('reads the clear sky under a forecast far above it, clamped to the top of the range', async () => {
