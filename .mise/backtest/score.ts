@@ -41,8 +41,8 @@ export const CLOUDS: readonly Band[] = [
 ]
 
 /**
- * Scores `pairs` in each band of `bands` by the `measure` it reads off a pair against the `read` estimate (the reading
- * clamped into HAP's range by default),
+ * Scores `pairs` in each band of `bands` by the `measure` it reads off a pair,
+ * against the estimate `read` takes from it (the clamped reading by default),
  * leaving out a band no pair falls in.
  */
 export function score(
