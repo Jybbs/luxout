@@ -14,11 +14,11 @@ interface Band {
 /**
  * The scores of the minutes one band holds.
  */
-export interface Score {
-  bias   : number  // The median of the reading over the measured lux
-  error  : number  // The median of the absolute natural logarithm of that ratio
-  label  : string
-  minutes: number
+interface Score {
+  bias    : number  // The median of the reading over the measured lux
+  error   : number  // The median of the absolute natural logarithm of that ratio
+  label   : string
+  minutes : number
 }
 
 /**
@@ -32,6 +32,7 @@ export const ALTITUDES: readonly Band[] = [
   { from: 30, label: '30° to 60°', to: 60 },
   { from: 60, label: 'Above 60°', to: Infinity }
 ]
+
 export const CLOUDS: readonly Band[] = [
   { from: 0, label: '0% to 25%', to: 25 },
   { from: 25, label: '25% to 50%', to: 50 },
@@ -49,7 +50,11 @@ export function score(
   measure : (pair: Pair) => number | undefined
 ): Score[] {
   return bands.flatMap(({ from, label, to }) => {
-    const held = pairs.filter((pair) => (measure(pair) ?? NaN) >= from && (measure(pair) ?? NaN) < to)
+    const held = pairs.filter((pair) => {
+      const value = measure(pair) ?? NaN
+
+      return value >= from && value < to
+    })
 
     if (held.length === 0) return []
 
@@ -70,7 +75,16 @@ export function table(heading: string, scores: readonly Score[]): string {
   return [
     `| **${heading}** | **Minutes** | **Bias** | **Error** | **Off by a factor of** |`,
     '|---|---|---|---|---|',
-    ...scores.map(({ bias, error, label, minutes }) =>
-      `| ${label} | ${minutes.toLocaleString('en-US')} | ${bias.toFixed(2)} | ${error.toFixed(2)} | ${Math.exp(error).toFixed(2)} |`)
+    ...scores.map(({ bias, error, label, minutes }) => {
+      const cells = [
+        label,
+        minutes.toLocaleString('en-US'),
+        bias.toFixed(2),
+        error.toFixed(2),
+        Math.exp(error).toFixed(2)
+      ]
+
+      return `| ${cells.join(' | ')} |`
+    })
   ].join('\n')
 }

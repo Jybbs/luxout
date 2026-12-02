@@ -1,17 +1,19 @@
 import { expect } from 'vitest'
 
-import { backtest }      from '../../../../.mise/backtest/backtest.ts'
-import { test }          from '../../common/scratch.js'
+import { backtest } from '../../../../.mise/backtest/backtest.ts'
+import { test }     from '../../common/scratch.js'
 
 const HEADER = 'Year,DOY,MST,Global Photometric LI-210 [klux],Total Cloud Cover [%]'
 const DAY    = [
   HEADER,
-  ...Array.from({ length: 24 }, (_, hour) => `2025,166,${hour * 100 + 30},${hour === 12 ? 90 : 0.001},${hour * 4}`)
+  ...Array.from({ length: 24 }, (_, hour) =>
+    `2025,166,${hour * 100 + 30},${hour === 12 ? 90 : 0.001},${hour * 4}`)
 ].join('\n')
 const FORECAST = {
   minutely_15: {
     shortwave_radiation_instant : Array.from({ length: 480 }, () => 400),
-    time                        : Array.from({ length: 480 }, (_, index) => Date.UTC(2025, 5, 14) / 1000 + index * 900)
+    time                        : Array.from({ length: 480 }, (_, index) =>
+      Date.UTC(2025, 5, 14) / 1000 + index * 900)
   }
 }
 
@@ -31,4 +33,14 @@ test('reports the station, span, model, and credit above the scores of the minut
     'Credit: DOE/NLR/ALLIANCE'
   ])
   expect(report).toContain('| Above 60° | 4 |')
+})
+
+test('reports a span that ends before it starts as no minutes with no rows', async ({ scratch }) => {
+  const report = await backtest(
+    ['--cache', scratch, '--from', '2025-06-16', '--to', '2025-06-15'],
+    async () => Response.json(FORECAST)
+  )
+
+  expect(report).toContain('Span: 2025-06-16 to 2025-06-15, 0 minutes')
+  expect(report.split('\n').filter((line) => line.startsWith('| ') && !line.startsWith('| **'))).toEqual([])
 })

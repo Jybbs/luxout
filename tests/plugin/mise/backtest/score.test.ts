@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 
-import type { Pair }                             from '../../../../.mise/backtest/replay.ts'
-import { ALTITUDES, CLOUDS, score, table }       from '../../../../.mise/backtest/score.ts'
+import type { Pair }                       from '../../../../.mise/backtest/replay.ts'
+import { ALTITUDES, CLOUDS, score, table } from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
   ({ altitude, cloud, lux, reading })

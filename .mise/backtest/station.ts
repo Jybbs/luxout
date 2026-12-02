@@ -1,5 +1,7 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join }                       from 'node:path'
+import { join } from 'node:path'
+
+import type { Fetch } from './archive.ts'
+import { cached }     from './cache.ts'
 
 /**
  * A minute the photometer read, beside the total cloud cover the sky imager
@@ -11,8 +13,6 @@ export interface Minute {
   lux     : number
 }
 
-type Fetch = (url: string) => Promise<Response>
-
 /**
  * The NLR Solar Radiation Research Laboratory's Baseline Measurement System in
  * Golden, Colorado, at the coordinates and elevation its site page lists.
@@ -22,13 +22,14 @@ export const BMS = {
   credit    : 'DOE/NLR/ALLIANCE',
   latitude  : 39.7423,
   longitude : -105.1785,
-  name      : 'the NLR Solar Radiation Research Laboratory’s Baseline Measurement System in Golden, Colorado',
+  name      : 'the NLR Solar Radiation Research Laboratory’s Baseline Measurement System'
+            + ' in Golden, Colorado',
   site      : 'BMS'
 } as const
 
-const CLOUD     = 'Total Cloud Cover [%]'
-const DAY       = 86_400_000
-const MST       = 25_200_000  // Seven hours in milliseconds, the station's offset behind UTC all year
+const CLOUD      = 'Total Cloud Cover [%]'
+const DAY        = 86_400_000
+const MST        = 25_200_000  // Seven hours in milliseconds, the station's offset behind UTC all year
 const PHOTOMETER = 'Global Photometric LI-210 [klux]'
 
 /**
@@ -55,18 +56,23 @@ export class Station {
 
       return index
     }
-    const [cloud, day, lux, minute, year] = [CLOUD, 'DOY', PHOTOMETER, 'MST', 'Year'].map(column) as
-      [number, number, number, number, number]
+    const columns = {
+      cloud  : column(CLOUD),
+      day    : column('DOY'),
+      lux    : column(PHOTOMETER),
+      minute : column('MST'),
+      year   : column('Year')
+    }
 
     return rows.flatMap((row) => {
       const cells = row.split(',').map((cell) => cell.trim() === '' ? NaN : Number(cell))
-      const klux  = cells[lux] ?? NaN
-      const clock = cells[minute] ?? NaN
+      const klux  = cells[columns.lux] ?? NaN
+      const clock = cells[columns.minute] ?? NaN
 
       if (!(klux > 0) || Number.isNaN(clock)) return []
 
-      const start = Date.UTC(cells[year] ?? NaN, 0, cells[day] ?? NaN)
-      const share = cells[cloud] ?? NaN
+      const start = Date.UTC(cells[columns.year] ?? NaN, 0, cells[columns.day] ?? NaN)
+      const share = cells[columns.cloud] ?? NaN
 
       return [{
         cloud   : share >= 0 && share <= 100 ? share : undefined,
@@ -87,20 +93,14 @@ export class Station {
    */
   async day(day: string): Promise<Minute[]> {
     const file = join(this.#cache, `${day}.json`)
-    const kept = await readFile(file, 'utf8').catch(() => undefined)
 
-    if (kept !== undefined) return revive(JSON.parse(kept))
+    return cached(file, async () => {
+      const response = await this.#fetch(`${BMS.api}?site=${BMS.site}&begin=${day}&end=${day}`)
 
-    const response = await this.#fetch(`${BMS.api}?site=${BMS.site}&begin=${day}&end=${day}`)
+      if (!response.ok) throw new Error(`The station answered ${response.status} for ${day}`)
 
-    if (!response.ok) throw new Error(`The station answered ${response.status} for ${day}`)
-
-    const minutes = Station.parse(await response.text())
-
-    await mkdir(this.#cache, { recursive: true })
-    await writeFile(file, JSON.stringify(minutes))
-
-    return minutes
+      return Station.parse(await response.text())
+    }, (key, value) => key === 'instant' ? new Date(String(value)) : value)
   }
 
   /**
@@ -108,16 +108,13 @@ export class Station {
    * included, in order.
    */
   async span(from: string, to: string): Promise<Minute[]> {
+    const last              = Date.parse(to)
     const minutes: Minute[] = []
 
-    for (let time = Date.parse(from); time <= Date.parse(to); time += DAY) {
+    for (let time = Date.parse(from); time <= last; time += DAY) {
       minutes.push(...await this.day(new Date(time).toISOString().slice(0, 10).replaceAll('-', '')))
     }
 
     return minutes
   }
-}
-
-function revive(stored: (Omit<Minute, 'instant'> & { instant: string })[]): Minute[] {
-  return stored.map(({ cloud, instant, lux }) => ({ cloud, instant: new Date(instant), lux }))
 }

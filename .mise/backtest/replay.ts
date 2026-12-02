@@ -1,9 +1,11 @@
-import { Place }          from '../../src/config/place.ts'
+import { Characteristic } from '@homebridge/hap-nodejs'
+
+import { Place }            from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
-import type { Estimator } from '../../src/daylight/estimator.ts'
-import { ForecastWindow } from '../../src/weather/window.ts'
-import type { Steps }     from './archive.ts'
-import type { Minute }    from './station.ts'
+import type { Estimator }   from '../../src/daylight/estimator.ts'
+import { ForecastWindow }   from '../../src/weather/window.ts'
+import type { Steps }       from './archive.ts'
+import type { Minute }      from './station.ts'
 
 /**
  * One minute's reading beside the photometer's lux for it.
@@ -17,16 +19,14 @@ export interface Pair {
 
 const HOUR = 3_600_000
 const STEP = 900_000
+
 /**
- * The steps a live fetch asks for, from `past_minutely_15` before the current
+ * The steps a live fetch requests, from `past_minutely_15` before the current
  * step to `forecast_minutely_15` steps after it.
  */
 const REACH = { ahead: 24, behind: 4 }
-/**
- * The lux range HomeKit's `CurrentAmbientLightLevel` accepts, which the Outside
- * sensor clamps every reading into.
- */
-export const RANGE = { max: 100_000, min: 0.0001 } as const
+
+const { maxValue = Infinity, minValue = -Infinity } = new Characteristic.CurrentAmbientLightLevel().props
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read
@@ -46,7 +46,7 @@ export async function replay(
   let factor  : CloudFactor | undefined
 
   for (let hour = first; hour <= last; hour += HOUR) {
-    const current = Math.floor(((hour - (steps.time[0] ?? 0) * 1000) / STEP))
+    const current = Math.floor((hour - (steps.time[0] ?? 0) * 1000) / STEP)
     const from    = Math.max(current - REACH.behind, 0)
     const slice   = {
       minutely_15: {
@@ -56,7 +56,9 @@ export async function replay(
     }
     const parsed  = ForecastWindow.parse(slice, place)
 
-    if (!parsed.ok) throw new Error(`The forecast at ${new Date(hour).toISOString()} fails validation: ${parsed.message}`)
+    if (!parsed.ok) {
+      throw new Error(`The forecast at ${new Date(hour).toISOString()} fails validation: ${parsed.message}`)
+    }
 
     factor = estimator.derive(parsed.value, factor)
 
@@ -67,7 +69,7 @@ export async function replay(
         altitude : estimate.altitude,
         cloud,
         lux,
-        reading  : Math.min(Math.max(estimate.lux, RANGE.min), RANGE.max)
+        reading  : Math.min(Math.max(estimate.lux, minValue), maxValue)
       })
     }
   }

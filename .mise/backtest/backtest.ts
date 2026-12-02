@@ -1,15 +1,13 @@
 import { parseArgs } from 'node:util'
 
-import { Place }                            from '../../src/config/place.ts'
-import { ClearSky }                         from '../../src/daylight/clear-sky.ts'
-import { Estimator }                        from '../../src/daylight/estimator.ts'
-import { Sun }                              from '../../src/daylight/sun.ts'
-import { MODEL, archived }                  from './archive.ts'
-import { replay }                           from './replay.ts'
-import { ALTITUDES, CLOUDS, score, table }  from './score.ts'
-import { BMS, Station }                     from './station.ts'
-
-type Fetch = (url: string) => Promise<Response>
+import { Place }                           from '../../src/config/place.ts'
+import { ClearSky }                        from '../../src/daylight/clear-sky.ts'
+import { Estimator }                       from '../../src/daylight/estimator.ts'
+import { Sun }                             from '../../src/daylight/sun.ts'
+import { MODEL, archived, type Fetch }     from './archive.ts'
+import { replay }                          from './replay.ts'
+import { ALTITUDES, CLOUDS, score, table } from './score.ts'
+import { BMS, Station }                    from './station.ts'
 
 /**
  * Replays the estimator over the station's minutes from the `--from` day to the
