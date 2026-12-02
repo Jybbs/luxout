@@ -44,3 +44,18 @@ test('reports a span that ends before it starts as no minutes with no rows', asy
   expect(report).toContain('Span: 2025-06-16 to 2025-06-15, 0 minutes')
   expect(report.split('\n').filter((line) => line.startsWith('| ') && !line.startsWith('| **'))).toEqual([])
 })
+
+test('covers 2025 whole when no span is given', async ({ scratch }) => {
+  const urls: string[] = []
+  const report = await backtest(['--cache', scratch], async (url) => {
+    urls.push(url)
+
+    return url.includes('historical-forecast') ? Response.json(FORECAST) : new Response(HEADER)
+  })
+
+  expect(report).toContain('Span: 2025-01-01 to 2025-12-31, 0 minutes')
+  expect(urls.filter((url) => url.includes('historical-forecast'))).toEqual([expect.stringContaining(
+    'end_date=2026-01-02'
+  )])
+  expect(urls.filter((url) => url.includes('begin=')).length).toBe(365)
+})

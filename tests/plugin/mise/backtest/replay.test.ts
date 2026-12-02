@@ -44,6 +44,18 @@ it('replays each hour of the span in order whatever order the minutes come in', 
   expect(pairs.map(({ lux }) => lux)).toEqual([1, 2, 3])
 })
 
+it('derives each hour’s cloud factor from the daylight steps of the hours before it', async () => {
+  const evening = Date.UTC(2025, 5, 15, 2) / 1000
+  const dusk    = {
+    shortwave_radiation_instant : steps(0).time.map((time) => time < evening ? 10 : 0),
+    time                        : steps(0).time
+  }
+  const twilight = (await replay(estimator, place, dusk, [minute(24, 1), minute(27, 1)])).at(-1)
+
+  expect(twilight?.altitude).toBeLessThan(0)
+  expect(twilight?.reading).toBeLessThan(1)
+})
+
 it('fails naming the hour whose window the forecast steps do not make', async () => {
   const bad = {
     shortwave_radiation_instant : [1, 1, 1],

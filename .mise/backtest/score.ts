@@ -26,7 +26,7 @@ interface Score {
  * which the photometer's one-lux steps hold no signal against the reading.
  */
 export const ALTITUDES: readonly Band[] = [
-  { from: -6, label: 'Below 5°', to: 5 },
+  { from: -6, label: '-6° to 5°', to: 5 },
   { from: 5, label: '5° to 15°', to: 15 },
   { from: 15, label: '15° to 30°', to: 30 },
   { from: 30, label: '30° to 60°', to: 60 },

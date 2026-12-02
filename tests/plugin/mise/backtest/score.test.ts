@@ -22,7 +22,7 @@ it('scores each band by the median ratio and the median absolute log ratio', () 
 it('holds a band’s lower edge and leaves its upper edge to the next band', () => {
   expect(score([pair(5, 1, 1), pair(-6, 1, 1), pair(-6.1, 1, 1)], ALTITUDES, ({ altitude }) => altitude)
     .map(({ label, minutes }) => [label, minutes]))
-    .toEqual([['Below 5°', 1], ['5° to 15°', 1]])
+    .toEqual([['-6° to 5°', 1], ['5° to 15°', 1]])
 })
 
 it('leaves a minute with no cloud cover out of every cloud band', () => {
