@@ -436,6 +436,14 @@ describe('a job that builds the site', () => {
       text    : LINKS.replace('site:inspect', 'site:inspect && mise run site:pack')
     },
     {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step after a build step that passes its task a flag',
+      text    : LINKS
+        .replace('mise run site:press', 'mise run --quiet site:press')
+        .replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
+    },
+    {
       line    : 45,
       message : 'Step `Links` runs after the site build without `--skip-deps`',
       name    : 'a link step that builds the site again',

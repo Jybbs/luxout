@@ -381,8 +381,8 @@ export class Workflows {
 /**
  * Splits a condition into the terms `&&` joins outside parentheses, emptying
  * each quoted string and collapsing each parenthesized group to `()` first, and
- * returning a condition holding `||` outside them as one term. With `quoted` set,
- * it keeps the strings.
+ * returning a condition holding `||` outside them as one term. With `quoted`
+ * set, it keeps the strings.
  */
 function conjuncts(value: unknown, quoted = false): string[] {
   let text = expression(value)
