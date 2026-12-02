@@ -105,11 +105,15 @@ test.concurrent('fails a second start that meets EADDRINUSE once it listens', as
   scratch,
   tuning
 }) => {
-  const homebridge = await install(join(scratch, 'release'))
-  const launch     = await stage(scratch, { conflictsLate: true })
+  const homebridge   = await install(join(scratch, 'release'))
+  const launch       = await stage(scratch, { conflictsLate: true })
+  const timeout      = vi.spyOn(AbortSignal, 'timeout')
+  const { failures } = await new Shutdown(BLOCK).run(homebridge, launch, { ...tuning, settle: 300 })
 
-  expect((await new Shutdown(BLOCK).run(homebridge, launch, { ...tuning, settle: 300 })).failures)
-    .toEqual([`meets EADDRINUSE starting again on port ${launch.port}`])
+  expect({ failures, settles: timeout.mock.calls.some(([delay]) => delay === 300) }).toEqual({
+    failures : [`meets EADDRINUSE starting again on port ${launch.port}`],
+    settles  : true
+  })
 })
 
 test('stops at a first start that never listens', async ({ scratch, tuned }) => {
