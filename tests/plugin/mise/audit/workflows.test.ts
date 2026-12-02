@@ -143,6 +143,12 @@ describe('a workflow on its own', () => {
       title : 'Concurrency'
     },
     {
+      line  : 7,
+      name  : '`cancel-in-progress` whose `||` lets every run cancel',
+      text  : CI.replace(CANCEL, CANCEL.replace(' }}', ' && x || true }}')),
+      title : 'Concurrency'
+    },
+    {
       line  : 10,
       name  : 'a job with no `timeout-minutes`',
       text  : CI.replace('    timeout-minutes: 15\n', ''),

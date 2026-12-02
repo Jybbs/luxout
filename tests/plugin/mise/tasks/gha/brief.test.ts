@@ -66,6 +66,16 @@ describe.concurrent('gha:brief', () => {
     })
   })
 
+  test('lists the failed task of a lone failed row', async ({ expect, scratch }) => {
+    const row = { row: '🗜️ Build', tasks: [{ exit: 1, name: 'plugin:bake' }] }
+
+    await plant(scratch, { 'failed/failed.json': JSON.stringify(row) })
+
+    const { summary } = await brief({ check: need('failure') }, scratch)
+
+    expect(summary).toContain('| 🗜️ Build | `plugin:bake` |')
+  })
+
   test.for(['failure', 'cancelled'])('fails where a job reports %s', async (result, { expect, scratch }) => {
     expect((await brief({ check: need('success'), press: need(result) }, scratch)).status).toBe(1)
   })

@@ -21,7 +21,7 @@ jq --raw-output '
 
 shopt -s nullglob
 
-failures=("${FAILED_DIR:-/nonexistent}"/*/failed.json)
+failures=("${FAILED_DIR:-/nonexistent}"/*failed.json "${FAILED_DIR:-/nonexistent}"/*/failed.json)
 
 if (( ${#failures[@]} > 0 )); then
   jq --raw-output --slurp '

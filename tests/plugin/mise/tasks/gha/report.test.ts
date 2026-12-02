@@ -45,15 +45,15 @@ describe.concurrent('gha:report', () => {
 
   test('reads each report of a row, naming the failed task of each', async ({ expect, scratch }) => {
     const reports = {
-      'report-inspect.json'   : report(task('site:inspect', 'failed', 2)),
-      'report-linkcheck.json' : report(task('site:linkcheck', 'passed', 0)),
+      'report-inspect.json'   : report(task('site:inspect', 'passed', 0)),
+      'report-linkcheck.json' : report(task('site:linkcheck', 'failed', 2)),
       'report-press.json'     : report(task('site:press', 'passed', 0))
     }
 
     expect(await reported(scratch, reports)).toEqual({
-      failed : { row: '🗜️ Build', tasks: [{ exit: 2, name: 'site:inspect' }] },
+      failed : { row: '🗜️ Build', tasks: [{ exit: 2, name: 'site:linkcheck' }] },
       status : 0,
-      stdout : '::error title=Failed task::🗜️ Build failed at `site:inspect` with exit code 2\n'
+      stdout : '::error title=Failed task::🗜️ Build failed at `site:linkcheck` with exit code 2\n'
     })
   })
 
