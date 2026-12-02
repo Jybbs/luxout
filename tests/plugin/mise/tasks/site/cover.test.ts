@@ -28,7 +28,8 @@ const STAND_IN = [
   'case "$*" in *--merge-reports*) exit 0 ;; esac',
   'mkdir -p "$VITEST_LOG.d"',
   'if mkfifo "$VITEST_LOG.d/started" 2>/dev/null; then mode=\'<\'; else mode=\'>\'; fi',
-  'exec perl -e \'alarm 5; open(my $pipe, $ARGV[0], $ARGV[1]) or exit 1; $ARGV[0] eq ">" ? print $pipe "\\n" : <$pipe>\' "$mode" "$VITEST_LOG.d/started"',
+  'exec perl -e \'alarm 5; open(my $pipe, $ARGV[0], $ARGV[1]) or exit 1;',
+  '  $ARGV[0] eq ">" ? print $pipe "\\n" : <$pipe>\' "$mode" "$VITEST_LOG.d/started"',
   ''
 ].join('\n')
 
