@@ -463,6 +463,15 @@ describe('a job that builds the site', () => {
       text    : LINKS.replace('--report-file "$RUNNER_TEMP/report-press.json" ', '')
     },
     {
+      line    : 40,
+      message : 'Step `Build the site` builds the site without `--report-file`',
+      name    : 'a build step passing `--report-file` to its task',
+      text    : LINKS.replace(
+        '--report-file "$RUNNER_TEMP/report-press.json" site:press',
+        'site:press --report-file "$RUNNER_TEMP/report-press.json"'
+      )
+    },
+    {
       line    : 45,
       message : 'Step `Links` runs after the site build without `--skip-deps`',
       name    : 'a link step that builds the site again',
