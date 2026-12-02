@@ -82,7 +82,7 @@ describe('pinned', () => {
     }])
   })
 
-  it.each([undefined, ' main', ' v7'])('reports a pin whose trailing comment is %j', (comment) => {
+  it.each([undefined, ' main', ' v7', ' see v7.0.1'])('reports a pin whose comment is %j', (comment) => {
     expect(pinned([uses('ci.yml', 3, `actions/checkout@${COMMIT}`, comment)])).toMatchObject([{
       message : `\`actions/checkout@${COMMIT}\` is not followed by a \`# vX.Y.Z\` comment naming its release`,
       spot    : { file: 'ci.yml', line: 3 }
