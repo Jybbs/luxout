@@ -44,8 +44,8 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
     `Model: ${MODEL.name} (${MODEL.id})`,
     `Credit: ${BMS.credit}`,
     '',
-    ...[['Clamped', undefined], ['Unclamped', ({ estimate }: Pair) => estimate]].flatMap(([name, read]) => [
-      `${name} to the range HomeKit's ambient light level accepts`,
+    ...READINGS.flatMap(({ name, read }) => [
+      name,
       '',
       table('Sun altitude', score(pairs, ALTITUDES, ({ altitude }) => altitude, read)),
       '',
