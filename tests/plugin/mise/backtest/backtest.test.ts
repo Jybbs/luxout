@@ -74,8 +74,10 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
     async (url) => url.includes('historical-forecast') ? Response.json(bright) : new Response(DAY)
   )
 
-  const rows = report.split('\n').filter((line) => line.startsWith('| Above 60°'))
+  const lines = report.split('\n')
+  const bias  = (heading: string): number => Number(
+    lines.slice(lines.indexOf(heading)).find((line) => line.startsWith('| Above 60°'))?.split('|')[3]
+  )
 
-  expect(rows).toHaveLength(2)
-  expect(rows[0]?.split('|')[3]).not.toBe(rows[1]?.split('|')[3])
+  expect(bias('Estimate unclamped')).toBeGreaterThan(bias('Reading clamped into the range HomeKit accepts'))
 })
