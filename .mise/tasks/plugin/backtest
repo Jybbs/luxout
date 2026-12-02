@@ -1,0 +1,6 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE alias       = "backtest"
+#MISE depends     = ["plugin:bake"]
+#MISE description = "Replay the estimator over a span of at least one year of the NLR Baseline Measurement System's minutes at its coordinates, reading each minute from the past forecast of NOAA's HRRR in Open-Meteo's Historical Forecast API as the plugin would have, and print the median ratio and the median absolute log ratio to the photometer's lux per band of sun altitude and per quarter of total cloud cover, taking `--from` and `--to` as the span's first and last day and `--cache` as the folder that keeps each day read"
+
+bun .mise/backtest/index.ts "$@"

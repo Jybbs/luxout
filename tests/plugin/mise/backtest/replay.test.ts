@@ -1,0 +1,53 @@
+import { Characteristic } from '@homebridge/hap-nodejs'
+import { expect, it }     from 'vitest'
+
+import { RANGE, replay }    from '../../../../.mise/backtest/replay.ts'
+import type { Steps }       from '../../../../.mise/backtest/archive.ts'
+import type { Minute }      from '../../../../.mise/backtest/station.ts'
+import { Place }            from '../../../../src/config/place.js'
+import { ClearSky }         from '../../../../src/daylight/clear-sky.js'
+import { Estimator }        from '../../../../src/daylight/estimator.js'
+import { Sun }              from '../../../../src/daylight/sun.js'
+
+const START     = Date.UTC(2025, 5, 14)
+const place     = new Place(39.7423, -105.1785)
+const estimator = new Estimator(new ClearSky(), new Sun(place))
+const steps     = (irradiance: number): Steps => ({
+  shortwave_radiation_instant : Array.from({ length: 192 }, () => irradiance),
+  time                        : Array.from({ length: 192 }, (_, index) => START / 1000 + index * 900)
+})
+const minute = (hour: number, lux: number): Minute =>
+  ({ cloud: 50, instant: new Date(START + (hour * 60 + 5) * 60_000), lux })
+
+it('holds the clamp to the range HomeKit’s ambient light level declares', () => {
+  const { maxValue, minValue } = new Characteristic.CurrentAmbientLightLevel().props
+
+  expect(RANGE).toEqual({ max: maxValue, min: minValue })
+})
+
+it('reads the clear sky under a forecast far above it, clamped to the top of the range', async () => {
+  const [noon] = await replay(estimator, place, steps(5000), [minute(43, 90_000)])
+
+  expect(noon).toMatchObject({ cloud: 50, lux: 90_000, reading: RANGE.max })
+  expect(noon?.altitude).toBeGreaterThan(60)
+})
+
+it('reads the floor of the range at night and under a forecast of nothing by day', async () => {
+  const night = await replay(estimator, place, steps(5000), [minute(33, 1)])
+  const day   = await replay(estimator, place, steps(0), [minute(43, 1)])
+
+  expect([night[0]?.reading, day[0]?.reading]).toEqual([RANGE.min, RANGE.min])
+})
+
+it('replays each hour of the span in order whatever order the minutes come in', async () => {
+  const pairs = await replay(estimator, place, steps(5000), [minute(45, 3), minute(42, 1), minute(43, 2)])
+
+  expect(pairs.map(({ lux }) => lux)).toEqual([1, 2, 3])
+})
+
+it('fails naming the hour whose window the forecast steps do not make', async () => {
+  const bad = { shortwave_radiation_instant: [1, 1, 1], time: [START / 1000, START / 1000 + 900, START / 1000 + 5000] }
+
+  await expect(replay(estimator, place, bad, [minute(0, 1)]))
+    .rejects.toThrow('The forecast at 2025-06-14T00:00:00.000Z fails validation')
+})
