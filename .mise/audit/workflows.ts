@@ -16,7 +16,10 @@ const DRAFT       = '!github.event.pull_request.draft'
 export const GATE = '✨ Reading'
 const GROUP       = /\((?:[^()]|\(\))+\)/g
 const IMAGE       = /^[a-z]+-\d[\w.-]*$/
+const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
+const RUN         = /\bmise\s+run\s+((?:-\S+\s+)*)/g
+const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
 const WORKFLOWS   = '.github/workflows/*.{yaml,yml}'
 
@@ -36,12 +39,15 @@ class Job {
   }
 
   get findings(): Finding[] {
-    return this.timeout || this.uses ? [] : [new Finding(
-      `Job \`${this.id}\` sets no \`timeout-minutes\`, `
-    + 'so a hung step holds its runner for the 360 minutes GitHub allows',
-      this.spot,
-      'Job timeout'
-    )]
+    return [
+      ...this.timeout || this.uses ? [] : [new Finding(
+        `Job \`${this.id}\` sets no \`timeout-minutes\`, `
+      + 'so a hung step holds its runner for the 360 minutes GitHub allows',
+        this.spot,
+        'Job timeout'
+      )],
+      ...this.#press
+    ]
   }
 
   get image(): Entry | undefined {
@@ -81,6 +87,54 @@ class Job {
 
   get uses(): Entry | undefined {
     return this.#at('uses')
+  }
+
+  get #press(): Finding[] {
+    const { steps } = this
+    const index     = steps.findIndex((step) => step.run.includes(PRESS))
+    const build     = steps[index]
+    const after     = steps.slice(index + 1)
+
+    if (!build) return []
+
+    const reads = `steps.${build.id ?? '<id>'}.outcome=='success'`
+
+    return [
+      ...build.id || after.length < 2 ? [] : [new Finding(
+        `Step \`${build.label}\` builds the site and sets no \`id\`, so no later step can read its outcome`,
+        build.spot,
+        'Site build'
+      )],
+      ...after.flatMap((step, offset) => {
+        const terms = conjuncts(step.condition?.value, true)
+
+        return [
+          ...step.run === '' || skips(step.run) ? [] : [new Finding(
+            `Step \`${step.label}\` runs after the site build without \`${SKIP}\` before its task, `
+          + 'so it builds the site again',
+            step.spot,
+            'Site build'
+          )],
+          ...terms.includes('failure()') && terms.some((term) => term.includes('steps.')) ? [new Finding(
+            `Step \`${step.label}\` joins \`failure()\` and a step's outcome to its \`if\`, `
+          + 'so it can skip after a failed task and leave that task unnamed',
+            step.condition ?? step.spot,
+            'Site build'
+          )] : [],
+          ...offset === 0
+          || terms.includes('failure()')
+          || ['!cancelled()', reads].every((term) => terms.includes(term))
+            ? []
+            : [new Finding(
+              `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` `
+            + 'to its `if` through `&&`, '
+            + 'so it can skip after a good build or run after a failed one',
+              step.condition ?? step.spot,
+              'Site build'
+            )]
+        ]
+      })
+    ]
   }
 
   joins(term: string): boolean {
@@ -140,7 +194,8 @@ class Workflow {
     const words   = new Set(String(group.value).match(/[\w.]+/g))
     const missing = [...CONTEXTS.difference(words)]
     const value   = cancel ? expression(cancel.value) : 'false'
-    const cancels = cancel && !['false', CANCEL].includes(value)
+    const terms   = value.includes('||') ? [value] : value.split('&&')
+    const cancels = cancel && value !== 'false' && !terms.includes(CANCEL)
 
     return [
       ...missing.length === 0 ? [] : [new Finding(
@@ -152,6 +207,12 @@ class Workflow {
       ...cancels ? [new Finding(
         `\`cancel-in-progress\` is \`${String(cancel.value)}\`, `
       + 'which cancels more than a superseded pull-request run',
+        cancel,
+        'Concurrency'
+      )] : [],
+      ...pull && cancel && terms.includes(CANCEL) && !terms.includes(DRAFT) ? [new Finding(
+        `\`cancel-in-progress\` joins no \`${DRAFT}\` through \`&&\`, `
+      + 'so a run reading the pull request as a draft cancels a run in progress',
         cancel,
         'Concurrency'
       )] : [],
@@ -335,10 +396,14 @@ export class Workflows {
 /**
  * Splits a condition into the terms `&&` joins outside parentheses, emptying
  * each quoted string and collapsing each parenthesized group to `()` first, and
- * returning a condition holding `||` outside them as one term.
+ * returning a condition holding `||` outside them as one term. With `quoted`
+ * set, it keeps the strings.
  */
-function conjuncts(value: unknown): string[] {
-  let text = expression(value).replaceAll(STRING, "''")
+function conjuncts(value: unknown, quoted = false): string[] {
+  let text = expression(value)
+
+  if (!quoted) text = text.replaceAll(STRING, "''")
+
   let last = ''
 
   while (text !== last) {
@@ -347,6 +412,12 @@ function conjuncts(value: unknown): string[] {
   }
 
   return text.includes('||') ? [text] : text.split('&&')
+}
+
+function skips(run: string): boolean {
+  const runs = [...run.matchAll(RUN)]
+
+  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(SKIP))
 }
 
 function expression(value: unknown): string {

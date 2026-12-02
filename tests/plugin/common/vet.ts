@@ -104,8 +104,8 @@ export const test = scratch
 export async function checkout(root: string): Promise<void> {
   await plant(root, {
     ...BUILT,
-    'config.schema.json'           : JSON.stringify(schema),
-    'package.json'                 : '{}',
+    'config.schema.json'                  : JSON.stringify(schema),
+    'package.json'                        : '{}',
     'tests/plugin/homebridge/config.json' : JSON.stringify(config)
   })
 }
