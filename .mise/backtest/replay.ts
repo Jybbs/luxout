@@ -1,6 +1,7 @@
 import { Place }            from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
 import type { Estimator }   from '../../src/daylight/estimator.ts'
+import { REQUEST_TUNING }   from '../../src/weather/client.ts'
 import { ForecastWindow }   from '../../src/weather/window.ts'
 import type { Steps }       from './archive.ts'
 import type { Minute }      from './station.ts'
@@ -23,7 +24,7 @@ const STEP = 900_000
  * The steps a live fetch requests, from `past_minutely_15` before the current
  * step to `forecast_minutely_15` steps after it.
  */
-const REACH = { ahead: 24, behind: 4 }
+const REACH = { ahead: REQUEST_TUNING.forecast, behind: REQUEST_TUNING.past }
 
 /**
  * The range `CurrentAmbientLightLevel` accepts, held here because HAP's package

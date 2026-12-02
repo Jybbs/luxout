@@ -20,6 +20,13 @@ const steps     = (irradiance: number): Steps => ({
 const minute = (hour: number, lux: number): Minute =>
   ({ cloud: 50, instant: new Date(START + (hour * 60 + 5) * 60_000), lux })
 
+it('reads the forecast at every minute of the hour, its last quarter included', async () => {
+  const late   = { cloud: 50, instant: new Date(START + (43 * 60 + 55) * 60_000), lux: 1 }
+  const [pair] = await replay(estimator, place, steps(0), [late])
+
+  expect(pair?.reading).toBe(minValue)
+})
+
 it('holds the clamp to the range HomeKit’s ambient light level declares', () => {
   expect(RANGE).toEqual({ max: maxValue, min: minValue })
 })

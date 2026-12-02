@@ -42,9 +42,9 @@ export class Station {
 
   /**
    * Parses one day's raw rows into the minutes the photometer read above zero,
-   * since the station records no value as a negative code and the photometer's
-   * dark offset reads zero or below at night. The columns come from the header,
-   * which the station changes with its instruments.
+   * since the station records no value as a negative code and the scores divide
+   * by the lux. The columns come from the header, which the station changes with
+   * its instruments.
    */
   static parse(text: string): Minute[] {
     const [header = '', ...rows] = text.trim().split(/\r?\n/)
