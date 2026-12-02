@@ -10,6 +10,7 @@ import { scan }          from './shell.ts'
 import type { TaskList } from './tasks.ts'
 
 const BUILD       = 'site:linkcheck'
+const INSTALL     = 'bunfig.toml'
 const PROVISION   = ['.github/actions/provision/action.yml', CONFIG, '.mise/mise.lock']
 const SITE        = 'site'
 const SITE_CONFIG = 'site/.vitepress/config.ts'
@@ -93,6 +94,7 @@ export class DeployPaths {
         .filter((file) => programs.has(basename(file)))
         .map((file) => [file, `a task the \`${BUILD}\` chain runs calls it`] as const),
       ...PROVISION.map((file) => [file, 'the press job installs its tools through it'] as const),
+      [INSTALL, 'it sets the release window the press job installs its packages under'],
       [WORKFLOW, 'it sets the jobs that build and publish the site']
     ])
 

@@ -1,0 +1,94 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE description = "Fail on an advisory against a tool `.mise/config.toml` pins or a package any `bun.lock` holds, on a pinned tool `mise audit` leaves unchecked, and on an `AUDIT_IGNORE` entry whose advisory has gained a patched release"
+
+source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
+
+advisories() {
+  local dir report tools
+
+  tools=$(
+    mise ls --no-global --json | jq --raw-output '
+      to_entries[] | .key as $tool | .value[] | "\($tool)@\(.version)"
+    '
+  )
+  report=$(mise audit --json $tools) ||
+    jq --exit-status 'type == "object"' <<<"$report" >/dev/null || return
+
+  jq --compact-output '
+    (.unchecked[] | { source: "unchecked", where: "`\(.tool)` \(.version)" }),
+    (
+      .vulnerabilities[] | {
+        id,
+        source  : "tool",
+        where   : "`\(.tool)` \(.version)",
+
+        detail: (
+          if .fixed == [] then "no patched release"
+          else "patched in \(.fixed | join(", "))"
+          end
+        ),
+
+        patched: (if .fixed == [] then "" else "`\(.tool)` \(.fixed | join(", "))" end)
+      }
+    )
+  ' <<<"$report" || return
+
+  for dir in $(bun_packages); do
+    report=$(bun audit --cwd "$dir" --json) ||
+      jq --exit-status 'type == "object"' <<<"$report" >/dev/null || return
+
+    jq --arg dir "$dir" --compact-output '
+      to_entries[] | .key as $package | .value[] | {
+        detail : "affecting \(.vulnerable_versions)",
+        id     : (.url | split("/")[-1]),
+        source : "package",
+        where  : "`\($package)` in \($dir)"
+      }
+    ' <<<"$report" || return
+  done
+}
+
+ids=$(
+  ignored_ids \
+    | jq --compact-output --raw-input --slurp 'split("\n") | map(select(. != ""))'
+)
+rows=$(advisories) || exit
+rows=$(jq --compact-output --slurp . <<<"$rows")
+patches={}
+
+for id in $(
+  jq --argjson ids "$ids" --raw-output '
+    .[] | select(.source == "package" and (.id | IN($ids[]))) | .id
+  ' <<<"$rows" | sort --unique
+); do
+  patched=$(patched_releases "$id")
+  patches=$(jq --arg id "$id" --arg patched "$patched" --compact-output \
+    '. + { ($id): $patched }' <<<"$patches")
+done
+
+messages=$(
+  jq \
+    --argjson ids "$ids" \
+    --argjson patches "$patches" \
+    --raw-output \
+    '
+      .[]
+      | (.id // "") as $id
+      | ($id | IN($ids[])) as $ignored
+      | (.patched // $patches[$id] // "") as $patched
+      | if .source == "unchecked" then
+          "`mise audit` leaves \(.where) unchecked, so no advisory lookup covers it"
+        elif $ignored and $patched == "" then empty
+        elif $ignored then
+          "`\(.id)` has a patched release, so delete it from `AUDIT_IGNORE`"
+          + " in .mise/config.toml and lift to \($patched)"
+        else
+          "`\(.id)` advises against \(.where), \(.detail)"
+        end
+    ' <<<"$rows"
+)
+
+if [[ -n "$messages" ]]; then
+  echo "$messages" >&2
+  exit 1
+fi

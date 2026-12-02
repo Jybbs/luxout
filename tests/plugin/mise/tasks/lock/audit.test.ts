@@ -1,0 +1,184 @@
+/** @module-tag spawns */
+import { describe } from 'vitest'
+
+import { PACKAGES, VET }       from '../../../common/mise.js'
+import { plant, test }         from '../../../common/scratch.js'
+import { type Answer, sync }   from '../../../common/sync.js'
+
+interface Setup {
+  audit?  : Record<string, unknown>
+  ignore? : string
+  live?   : Record<string, unknown>
+  mise?   : Answer
+  tools?  : Record<string, { version: string }[]>
+}
+
+const ADVISORY  = 'GHSA-aaaa-bbbb-cccc'
+const FOUND     = {
+  [ADVISORY]: [{
+    id                  : 1,
+    url                 : `https://github.com/advisories/${ADVISORY}`,
+    vulnerable_versions : '<6.6.12'
+  }]
+}
+const LIST      = { bun: [{ version: '1.4.4' }], jq: [{ version: '1.8.2' }] }
+const MISE      = ['mise', 'audit', '--json', 'bun@1.4.4', 'jq@1.8.2']
+const PATCHED   = (fixed: string | null): unknown => ({
+  vulnerabilities: [{ first_patched_version: fixed, package: { name: 'engine.io' } }]
+})
+const REPORT    = { unchecked: [], vulnerabilities: [] }
+const TOOL      = {
+  aliases  : [],
+  fixed    : ['1.8.3'],
+  id       : 'GO-2026-0001',
+  severity : null,
+  summary  : 'A flaw',
+  tool     : 'jq',
+  url      : 'https://osv.dev/vulnerability/GO-2026-0001',
+  version  : '1.8.2'
+}
+
+const json = (value: unknown, status = 0): Answer => ({ status, stdout: JSON.stringify(value) })
+
+/**
+ * Runs the task over stand-ins for `mise` and `bun`, where `tools` lists the
+ * pins `mise ls` reports, `mise` answers `mise audit`, and `audit` maps each
+ * package directory to the report `bun audit` prints there, answered with
+ * `ignore` as the `AUDIT_IGNORE` variable and `live` as the stand-in `gh`.
+ */
+async function audit(
+  scratch : string,
+  { audit = {}, ignore = '', live = {}, mise = json(REPORT), tools = LIST } : Setup = {}
+) {
+  await plant(scratch, VET)
+
+  const run = await sync(scratch, 'lock:audit', {
+    canned: {
+      'mise ls --no-global --json': json(tools),
+      [MISE.join(' ')]            : mise,
+
+      ...Object.fromEntries(PACKAGES.map((dir) => [
+        `bun audit --cwd ${dir} --json`,
+        json(audit[dir] ?? {}, dir in audit ? 1 : 0)
+      ]))
+    },
+    env  : { AUDIT_IGNORE: ignore },
+    live : live
+  })
+
+  return {
+    ...run,
+    audited : run.commands.filter(([program, verb]) => program === 'audit' || verb === 'audit'),
+    looked  : run.requests.map((args) => args.at(-1)).filter((endpoint) => endpoint?.startsWith('advisories/'))
+  }
+}
+
+describe.concurrent('lock:audit', () => {
+  test('passes where no pinned tool and no locked package has an advisory', async ({ expect, scratch }) => {
+    const run = await audit(scratch)
+
+    expect(run).toMatchObject({
+      commands : [
+        ['mise', 'ls', '--no-global', '--json'],
+        MISE,
+        ...PACKAGES.map((dir) => ['bun', 'audit', '--cwd', dir, '--json'])
+      ],
+      status   : 0,
+      stderr   : ''
+    })
+  })
+
+  test('fails on an advisory against a pinned tool, naming the release that patches it', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, { mise: json({ ...REPORT, vulnerabilities: [TOOL] }, 1) })
+
+    expect(run).toMatchObject({
+      status : 1,
+      stderr : '`GO-2026-0001` advises against `jq` 1.8.2, patched in 1.8.3\n'
+    })
+  })
+
+  test('fails on an advisory against a package in any lockfile, naming the range it affects', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, { audit: { 'tests/plugin/vet/pinned': FOUND } })
+
+    expect(run).toMatchObject({
+      status : 1,
+      stderr : `\`${ADVISORY}\` advises against \`${ADVISORY}\` in tests/plugin/vet/pinned, affecting <6.6.12\n`
+    })
+  })
+
+  test('fails on a tool the report lists as unchecked, naming the tool and its version', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, { mise: json({ ...REPORT, unchecked: [{ tool: 'jq', version: '1.8.2' }] }) })
+
+    expect(run).toMatchObject({
+      status : 1,
+      stderr : '`mise audit` leaves `jq` 1.8.2 unchecked, so no advisory lookup covers it\n'
+    })
+  })
+
+  test('fails where a report is no JSON object', async ({ expect, scratch }) => {
+    expect(await audit(scratch, { mise: { status: 1, stdout: 'error' } })).toMatchObject({
+      commands : [['mise', 'ls', '--no-global', '--json'], MISE],
+      status   : 5
+    })
+  })
+
+  test.for([
+    { fixed: null, label: 'no patched release', message: '', status: 0 },
+    {
+      fixed   : '6.6.12',
+      label   : 'a patched release',
+      message : `\`${ADVISORY}\` has a patched release, so delete it from \`AUDIT_IGNORE\` `
+              + 'in .mise/config.toml and lift to `engine.io` 6.6.12\n',
+      status  : 1
+    }
+  ])('sets an ignored package advisory aside only with $label', async ({ fixed, message, status }, {
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, {
+      audit  : { 'tests/plugin/homebridge': FOUND },
+      ignore : `${ADVISORY} Waits on a release\n`,
+      live   : { [`advisories/${ADVISORY}`]: PATCHED(fixed) }
+    })
+
+    expect(run).toMatchObject({ looked: [`advisories/${ADVISORY}`], status, stderr: message })
+  })
+
+  test.for([
+    { fixed: [], message: '', status: 0 },
+    {
+      fixed   : ['1.8.3', '1.9.0'],
+      message : '`GO-2026-0001` has a patched release, so delete it from `AUDIT_IGNORE` '
+              + 'in .mise/config.toml and lift to `jq` 1.8.3, 1.9.0\n',
+      status  : 1
+    }
+  ])('sets an ignored tool advisory aside only while it lists fixes $fixed', async ({ fixed, message, status }, {
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, {
+      ignore : 'GO-2026-0001 Waits on a release\n',
+      mise   : json({ ...REPORT, vulnerabilities: [{ ...TOOL, fixed }] }, 1)
+    })
+
+    expect(run).toMatchObject({ looked: [], status, stderr: message })
+  })
+
+  test('fails an advisory the list leaves out though it ignores another', async ({ expect, scratch }) => {
+    const run = await audit(scratch, {
+      audit  : { 'tests/plugin/homebridge': FOUND },
+      ignore : 'GHSA-dddd-eeee-ffff Waits on a release\n'
+    })
+
+    expect(run).toMatchObject({ status: 1, stderr: expect.stringContaining(`\`${ADVISORY}\` advises against`) })
+  })
+})

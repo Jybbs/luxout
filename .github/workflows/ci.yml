@@ -25,7 +25,8 @@ jobs:
       - name : mise run ${{ matrix.task }}
         run  : mise run "$TASK"
         env:
-          TASK: ${{ matrix.task }}
+          GH_TOKEN : ${{ github.token }}
+          TASK     : ${{ matrix.task }}
 
       - name : Upload the plugin's coverage report
         if   : ${{ !cancelled() && matrix.task == 'plugin:cover' }}
@@ -51,6 +52,10 @@ jobs:
           - name  : ❄️ Lockfile
             task  : lock:check
             tools : bun
+
+          - name  : 🛡️ Advisories
+            task  : lock:audit
+            tools : bun gh jq
 
           - name  : 🗜️ Build
             task  : plugin:build

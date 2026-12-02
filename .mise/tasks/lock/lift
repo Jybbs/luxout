@@ -82,19 +82,8 @@ holding() {
 ignored() {
   local id patched
 
-  for id in ${AUDIT_IGNORE:-}; do
-    patched=$(
-      gh api \
-        --jq '
-          [
-            .vulnerabilities[]
-            | select(.first_patched_version)
-            | "`\(.package.name)` \(.first_patched_version)"
-          ]
-          | join(", ")
-        ' \
-        "advisories/$id"
-    ) || return
+  for id in $(ignored_ids); do
+    patched=$(patched_releases "$id") || return
 
     if [[ -n "$patched" ]]; then
       echo "\`$id\` has a patched release, so delete it from \`AUDIT_IGNORE\`" \
@@ -363,7 +352,7 @@ table() {
     [
       [
         "**Pin**", "**Current**", "**Newest**", "**Major**", "**Age**", "**Clears**",
-        "**Held**"
+        "**Held**", "**Waits**"
       ],
       (.[] | [
         .pin,
@@ -377,7 +366,10 @@ table() {
           | "\(.) day\(if . == 1 then "" else "s" end)"
         end,
         (.clears | join(", ")),
-        if .held then "yes" else "" end
+        if .held then "yes" else "" end,
+        if .waits then
+          (.waits / 3600 | ceil | "\(.) hour\(if . == 1 then "" else "s" end)")
+        else "" end
       ])
     ]
     | (transpose | map(map(length) | max)) as $widths
@@ -531,7 +523,9 @@ rows=$(
   jq \
     --argjson held "$held" \
     --argjson holds "$holds" \
+    --argjson now "${LIFT_NOW:-null}" \
     --argjson satisfied "$satisfied" \
+    --argjson window "$release_age" \
     --compact-output \
     --slurp \
     '
@@ -542,6 +536,13 @@ rows=$(
         | del(.advisories) + {
             held  : (($holds | has($pin)) or any($held[]; . == $pin)),
             major : ($satisfied[$newest]["^\($current)"] | not),
+
+            waits: (
+              if .released == "" then null else
+                $window - (($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601))
+                | if . > 0 then . else null end
+              end
+            ),
 
             clears: [
               .advisories[]?
@@ -578,10 +579,10 @@ fi
 [[ "$rows" != "[]" ]] || exit 0
 "$trying" || "$writing" || exit 0
 
-lifted=$(jq --compact-output 'map(select(.held | not))' <<<"$rows")
+lifted=$(jq --compact-output 'map(select(.held or .waits | not))' <<<"$rows")
 
 if [[ "$lifted" == "[]" ]]; then
-  echo "Nothing is lifted, since every pin the table lists is held"
+  echo "Nothing is lifted, since every pin the table lists is held or still waits"
   exit 0
 fi
 
