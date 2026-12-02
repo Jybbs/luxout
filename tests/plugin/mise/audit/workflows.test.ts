@@ -7,6 +7,7 @@ import { Workflows }     from '../../../../.mise/audit/workflows.ts'
 import { listing, mise } from '../../common/mise.js'
 import { plant, test }   from '../../common/scratch.js'
 
+const CANCEL    = "${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}"
 const COMMIT    = '3d3c42e5aac5ba805825da76410c181273ba90b1'
 const DRAFT     = '!github.event.pull_request.draft'
 const FILE      = '.github/workflows/ci.yml'
@@ -23,7 +24,7 @@ const CI        = [
   '    types: [opened, synchronize, reopened, ready_for_review]',
   '  workflow_dispatch:',
   'concurrency:',
-  "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+  `  cancel-in-progress: ${CANCEL}`,
   '  group: ${{ github.workflow }}-${{ github.ref }}',
   'jobs:',
   '  check:',
@@ -120,7 +121,7 @@ describe('a workflow on its own', () => {
     {
       line  : 7,
       name  : 'a workflow `pull_request` triggers whose `cancel-in-progress` is `false`',
-      text  : CI.replace("${{ github.event_name == 'pull_request' }}", 'false'),
+      text  : CI.replace(CANCEL, 'false'),
       title : 'Concurrency'
     },
     {
@@ -150,7 +151,19 @@ describe('a workflow on its own', () => {
     {
       line  : 7,
       name  : '`cancel-in-progress` on every run',
-      text  : CI.replace("${{ github.event_name == 'pull_request' }}", 'true'),
+      text  : CI.replace(CANCEL, 'true'),
+      title : 'Concurrency'
+    },
+    {
+      line  : 7,
+      name  : '`cancel-in-progress` on each pull-request run, a draft one included',
+      text  : CI.replace(CANCEL, "${{ github.event_name == 'pull_request' }}"),
+      title : 'Concurrency'
+    },
+    {
+      line  : 7,
+      name  : '`cancel-in-progress` whose `||` lets every run cancel',
+      text  : CI.replace(CANCEL, CANCEL.replace(' }}', ' && x || true }}')),
       title : 'Concurrency'
     },
     {
@@ -285,7 +298,7 @@ describe('a workflow on its own', () => {
       name : 'a workflow `pull_request` does not trigger, whose `cancel-in-progress` is `false`',
       text : CI
         .replace(PULL, '')
-        .replace("${{ github.event_name == 'pull_request' }}", 'false')
+        .replace(CANCEL, 'false')
     },
     {
       name : 'a gate under `${{ always() && !github.event.pull_request.draft }}`',
@@ -465,6 +478,47 @@ describe('a job that builds the site', () => {
     ].join('\n')
 
     expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
+  test('reports nothing on a failure-reporting step gated on `failure()`', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      '        if: ${{ failure() }}',
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
+  test('reports a failure-reporting step that reads a good build', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ !cancelled() && steps.press.outcome == 'success' && failure() }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leave that task unnamed')
+  })
+
+  test('reports a failure-reporting step that reads another step', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ failure() && steps.links.outcome == 'failure' }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leave that task unnamed')
   })
 
   test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
