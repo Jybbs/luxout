@@ -115,7 +115,9 @@ class Job {
             step.spot,
             'Site build'
           )],
-          ...offset === 0 || ['!cancelled()', reads].every((term) => terms.includes(term))
+          ...offset === 0
+          || terms.includes('failure()')
+          || ['!cancelled()', reads].every((term) => terms.includes(term))
             ? []
             : [new Finding(
               `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` `

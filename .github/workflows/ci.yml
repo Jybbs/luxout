@@ -151,13 +151,13 @@ jobs:
         run  : mise run --skip-deps --report-file "$RUNNER_TEMP/report-linkcheck.json" site:linkcheck
 
       - name : Name the failed task
-        if   : ${{ !cancelled() && steps.press.outcome == 'success' && failure() }}
+        if   : ${{ failure() }}
         run  : mise run --skip-deps gha:report
         env:
           ROW: ⛓️ Links
 
       - name : Upload the failed task's name
-        if   : ${{ !cancelled() && steps.press.outcome == 'success' && failure() }}
+        if   : ${{ failure() }}
         uses : actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           if-no-files-found : ignore

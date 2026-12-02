@@ -480,6 +480,17 @@ describe('a job that builds the site', () => {
     expect(await audit(scratch, LINKS + step)).toEqual([])
   })
 
+  test('reports nothing on a failure-reporting step gated on `failure()`', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      '        if: ${{ failure() }}',
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
   test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
     const text = LINKS.replace('        id: press\n', '').replace(/ {6}- name: Links\n[\s\S]*$/, '')
 
