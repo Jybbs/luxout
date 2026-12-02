@@ -115,9 +115,9 @@ class Job {
             step.spot,
             'Site build'
           )],
-          ...terms.includes('failure()') && terms.includes(reads) ? [new Finding(
-            `Step \`${step.label}\` joins \`failure()\` and \`${reads}\` to its \`if\`, `
-          + 'so it skips after a failed build and leaves that build unnamed',
+          ...terms.includes('failure()') && terms.some((term) => term.includes('steps.')) ? [new Finding(
+            `Step \`${step.label}\` joins \`failure()\` and a step's outcome to its \`if\`, `
+          + 'so it can skip after a failed task and leave that task unnamed',
             step.condition ?? step.spot,
             'Site build'
           )] : [],

@@ -503,7 +503,22 @@ describe('a job that builds the site', () => {
 
     expect(rest).toEqual([])
     expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
-    expect(finding?.message).toContain('leaves that build unnamed')
+    expect(finding?.message).toContain('leave that task unnamed')
+  })
+
+  test('reports a failure-reporting step that reads another step', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ failure() && steps.links.outcome == 'failure' }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leave that task unnamed')
   })
 
   test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
