@@ -14,7 +14,9 @@ import { listing, mise } from '../../common/mise.js'
 import { repository }    from '../../common/repository.js'
 import { plant, test }   from '../../common/scratch.js'
 
-const ALL       = ['.github/actions/provision/**', '.github/workflows/deploy.yml', 'bunfig.toml', '.mise/**', 'site/**']
+const ALL       = [
+  '.github/actions/provision/**', '.github/workflows/deploy.yml', 'bunfig.toml', '.mise/**', 'site/**'
+]
 const CONFIG    = 'site/.vitepress/config.ts'
 const FACE      = 'site/.vitepress/lib/face.ts'
 const INSTALL   = 'bunfig.toml'

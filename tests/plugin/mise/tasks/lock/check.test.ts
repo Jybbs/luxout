@@ -37,9 +37,9 @@ const [CONFIG, LINES] = await Promise.all([read('config.toml'), read('tasks/plug
  * and `.mise/tasks/`, the last so the dry run counts each tool a task declares,
  * where `config`, `lock`, and `lines` edit the config, the lockfile, and
  * `.mise/tasks/plugin/lines.toml`, and `windows` replaces the `bunfig.toml` of
- * each package directory it keys, or leaves it out where it holds `null`. The real `mise lock --check` reads the
- * copies offline, and the real `mise lock --dry-run --json` runs offline unless
- * a stand-in answers it with `dry`.
+ * each package directory it keys, or leaves it out where it holds `null`. The real
+ * `mise lock --check` reads the copies offline, and the real
+ * `mise lock --dry-run --json` runs offline unless a stand-in answers it with `dry`.
  *
  * Returns:
  *   The run, whose `commands` hold each call the stand-ins received, in order.

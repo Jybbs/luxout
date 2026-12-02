@@ -3,6 +3,13 @@
 
 source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
 
+object() {
+  local out
+
+  out=$("$@") || jq --exit-status 'type == "object"' <<<"$out" >/dev/null || return
+  echo "$out"
+}
+
 advisories() {
   local dir report tools
 
@@ -11,8 +18,7 @@ advisories() {
       to_entries[] | .key as $tool | .value[] | "\($tool)@\(.version)"
     '
   )
-  report=$(mise audit --json $tools) ||
-    jq --exit-status 'type == "object"' <<<"$report" >/dev/null || return
+  report=$(object mise audit --json $tools) || return
 
   jq --compact-output '
     (.unchecked[] | { source: "unchecked", where: "`\(.tool)` \(.version)" }),
@@ -34,8 +40,7 @@ advisories() {
   ' <<<"$report" || return
 
   for dir in $(bun_packages); do
-    report=$(bun audit --cwd "$dir" --json) ||
-      jq --exit-status 'type == "object"' <<<"$report" >/dev/null || return
+    report=$(object bun audit --cwd "$dir" --json) || return
 
     jq --arg dir "$dir" --compact-output '
       to_entries[] | .key as $package | .value[] | {

@@ -21,7 +21,6 @@ hint        = "Run `mise install` from the repository root."
 run         = 'test -z "$(mise ls --missing --no-global --no-header)"'
 
 [env]
-# One advisory per line as `<id> <reason>`, set aside while its advisory names no patched release
 AUDIT_IGNORE = ""
 
 COVERAGE_FLOOR            = "95"

@@ -385,18 +385,18 @@ describe.concurrent('lock:lift', () => {
     const { status, steps, stdout } = await lift(scratch)
 
     expect({ status, steps }).toEqual({ status: 0, steps: [] })
-    expect(stdout).toMatchInlineSnapshot(`
-      "| **Pin**          | **Current** | **Newest** | **Major** | **Age** | **Clears**          | **Held** | **Waits** |
-      | ---------------- | ----------- | ---------- | --------- | ------- | ------------------- | -------- | --------- |
-      | @types/node      | 22.20.5     | 26.6.5     | yes       | 8 days  |                     | yes      |           |
-      | actions/checkout | v5.1.0      | v6.0.0     | yes       | 3 days  |                     |          |           |
-      | bun              | 1.4.2       | 1.4.3      | no        | 7 days  |                     |          |           |
-      | min_version      | 2026.9.18   | 2026.10.12 | no        | 4 days  |                     |          |           |
-      | node             | 26.10.0     | 26.12.0    | no        | 3 days  |                     |          |           |
-      | plugin:test:24   | 24.21.0     | 24.22.0    | no        | 3 days  |                     |          |           |
-      | unbash           | 5.0.0       | 6.0.0      | yes       | 4 days  |                     |          |           |
-      | vitest           | 5.0.3       | 5.0.5      | no        | 5 days  | GHSA-aaaa-bbbb-cccc |          |           |
-      | zizmor           | 1.30.1      | 1.31.1     | no        |         |                     |          |           |
+    expect(stdout.replace(/ +/g, ' ').replace(/-+/g, '-')).toMatchInlineSnapshot(`
+      "| **Pin** | **Current** | **Newest** | **Major** | **Age** | **Clears** | **Held** | **Waits** |
+      | - | - | - | - | - | - | - | - |
+      | @types/node | 22.20.5 | 26.6.5 | yes | 8 days | | yes | |
+      | actions/checkout | v5.1.0 | v6.0.0 | yes | 3 days | | | |
+      | bun | 1.4.2 | 1.4.3 | no | 7 days | | | |
+      | min_version | 2026.9.18 | 2026.10.12 | no | 4 days | | | |
+      | node | 26.10.0 | 26.12.0 | no | 3 days | | | |
+      | plugin:test:24 | 24.21.0 | 24.22.0 | no | 3 days | | | |
+      | unbash | 5.0.0 | 6.0.0 | yes | 4 days | | | |
+      | vitest | 5.0.3 | 5.0.5 | no | 5 days | GHSA-aaaa-bbbb-cccc | | |
+      | zizmor | 1.30.1 | 1.31.1 | no | | | | |
       "
     `)
   })

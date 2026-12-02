@@ -348,7 +348,7 @@ released() {
 }
 
 table() {
-  jq --argjson now "${LIFT_NOW:-null}" --raw-output '
+  jq --raw-output '
     [
       [
         "**Pin**", "**Current**", "**Newest**", "**Major**", "**Age**", "**Clears**",
@@ -359,11 +359,8 @@ table() {
         .current,
         .newest,
         if .major then "yes" else "no" end,
-        if .released == "" then "" else
-          (($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601))
-          / 86400
-          | floor
-          | "\(.) day\(if . == 1 then "" else "s" end)"
+        if .age == null then "" else
+          (.age / 86400 | floor | "\(.) day\(if . == 1 then "" else "s" end)")
         end,
         (.clears | join(", ")),
         if .held then "yes" else "" end,
@@ -533,16 +530,17 @@ rows=$(
         .current as $current
         | .newest as $newest
         | .pin as $pin
+        | (
+            if .released == "" then null
+            else ($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601)
+            end
+          ) as $age
         | del(.advisories) + {
+            age   : $age,
             held  : (($holds | has($pin)) or any($held[]; . == $pin)),
             major : ($satisfied[$newest]["^\($current)"] | not),
 
-            waits: (
-              if .released == "" then null else
-                $window - (($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601))
-                | if . > 0 then . else null end
-              end
-            ),
+            waits: (if $age == null or $age >= $window then null else $window - $age end),
 
             clears: [
               .advisories[]?

@@ -69,7 +69,9 @@ async function audit(
   return {
     ...run,
     audited : run.commands.filter(([program, verb]) => program === 'audit' || verb === 'audit'),
-    looked  : run.requests.map((args) => args.at(-1)).filter((endpoint) => endpoint?.startsWith('advisories/'))
+    looked  : run.requests
+      .map((args) => args.at(-1))
+      .filter((endpoint) => endpoint?.startsWith('advisories/'))
   }
 }
 
@@ -108,7 +110,8 @@ describe.concurrent('lock:audit', () => {
 
     expect(run).toMatchObject({
       status : 1,
-      stderr : `\`${ADVISORY}\` advises against \`${ADVISORY}\` in tests/plugin/vet/pinned, affecting <6.6.12\n`
+      stderr : `\`${ADVISORY}\` advises against \`${ADVISORY}\` in tests/plugin/vet/pinned, `
+             + 'affecting <6.6.12\n'
     })
   })
 
@@ -116,7 +119,8 @@ describe.concurrent('lock:audit', () => {
     expect,
     scratch
   }) => {
-    const run = await audit(scratch, { mise: json({ ...REPORT, unchecked: [{ tool: 'jq', version: '1.8.2' }] }) })
+    const unchecked = [{ tool: 'jq', version: '1.8.2' }]
+    const run       = await audit(scratch, { mise: json({ ...REPORT, unchecked }) })
 
     expect(run).toMatchObject({
       status : 1,
@@ -161,10 +165,10 @@ describe.concurrent('lock:audit', () => {
               + 'in .mise/config.toml and lift to `jq` 1.8.3, 1.9.0\n',
       status  : 1
     }
-  ])('sets an ignored tool advisory aside only while it lists fixes $fixed', async ({ fixed, message, status }, {
-    expect,
-    scratch
-  }) => {
+  ])('sets an ignored tool advisory aside only while it lists fixes $fixed', async (
+    { fixed, message, status },
+    { expect, scratch }
+  ) => {
     const run = await audit(scratch, {
       ignore : 'GO-2026-0001 Waits on a release\n',
       mise   : json({ ...REPORT, vulnerabilities: [{ ...TOOL, fixed }] }, 1)
@@ -179,6 +183,9 @@ describe.concurrent('lock:audit', () => {
       ignore : 'GHSA-dddd-eeee-ffff Waits on a release\n'
     })
 
-    expect(run).toMatchObject({ status: 1, stderr: expect.stringContaining(`\`${ADVISORY}\` advises against`) })
+    expect(run).toMatchObject({
+      status : 1,
+      stderr : expect.stringContaining(`\`${ADVISORY}\` advises against`)
+    })
   })
 })
