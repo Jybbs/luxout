@@ -19,7 +19,7 @@ const IMAGE       = /^[a-z]+-\d[\w.-]*$/
 const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
 const REPORT      = '--report-file'
-const RUN         = /\bmise\s+run\s+((?:--report-file(?:=|\s+)\S+\s+|-\S+\s+)*)/g
+const RUN         = /\bmise\s+run\s+((?:--report-file(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)\s+|-\S+\s+)*)/g
 const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
 const WORKFLOWS   = '.github/workflows/*.{yaml,yml}'
