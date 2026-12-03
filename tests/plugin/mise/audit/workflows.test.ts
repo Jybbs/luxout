@@ -62,7 +62,7 @@ const PRESS = [
   '    steps:',
   '      - name: Build the site',
   '        id: press',
-  '        run: mise run site:press',
+  '        run: mise run --report-file "$RUNNER_TEMP/report-press.json" site:press',
   '      - name: Bundle',
   '        run: mise run --skip-deps site:inspect',
   '      - name: Links',
@@ -407,6 +407,36 @@ describe('a job that builds the site', () => {
 
   test.for([
     {
+      name : 'a build step writing its report file with an equals sign',
+      text : LINKS.replace('--report-file "$RUNNER_TEMP', '--report-file="$RUNNER_TEMP')
+    },
+    {
+      name : 'a check step passing its report file before `--skip-deps`',
+      text : LINKS.replace(
+        'mise run --skip-deps site:inspect',
+        'mise run --report-file "$RUNNER_TEMP/report-inspect.json" --skip-deps site:inspect'
+      )
+    },
+    {
+      name : 'a check step whose report file path holds an expression',
+      text : LINKS.replace(
+        'mise run --skip-deps site:inspect',
+        'mise run --report-file "${{ runner.temp }}/report-inspect.json" --skip-deps site:inspect'
+      )
+    },
+    {
+      name : 'a check step whose single-quoted report file path holds an expression',
+      text : LINKS.replace(
+        'mise run --skip-deps site:inspect',
+        "mise run --report-file '${{ runner.temp }}/report-inspect.json' --skip-deps site:inspect"
+      )
+    }
+  ])('reports nothing on $name', async ({ text }, { scratch }) => {
+    expect(await audit(scratch, text)).toEqual([])
+  })
+
+  test.for([
+    {
       line    : 46,
       message : 'Step `Links` joins no `!cancelled()` and `steps.press.outcome==\'success\'` to its `if`',
       name    : 'a link step reading a failed build',
@@ -453,8 +483,32 @@ describe('a job that builds the site', () => {
       message : 'Step `Bundle` runs after the site build without `--skip-deps`',
       name    : 'a check step after a build step that passes its task a flag',
       text    : LINKS
-        .replace('mise run site:press', 'mise run --quiet site:press')
+        .replace('mise run --report', 'mise run --quiet --report')
         .replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
+    },
+    {
+      line    : 40,
+      message : 'Step `Build the site` builds the site without `--report-file`',
+      name    : 'a build step with no report file',
+      text    : LINKS.replace('--report-file "$RUNNER_TEMP/report-press.json" ', '')
+    },
+    {
+      line    : 40,
+      message : 'Step `Build the site` builds the site without `--report-file`',
+      name    : 'a build step passing `--report-file` to its task',
+      text    : LINKS.replace(
+        '--report-file "$RUNNER_TEMP/report-press.json" site:press',
+        'site:press --report-file "$RUNNER_TEMP/report-press.json"'
+      )
+    },
+    {
+      line    : 40,
+      message : 'Step `Build the site` builds the site without `--report-file`',
+      name    : 'a build step passing a flag, then its task, then `--report-file`',
+      text    : LINKS.replace(
+        '--report-file "$RUNNER_TEMP/report-press.json" site:press',
+        '--quiet site:press --report-file "$RUNNER_TEMP/report-press.json"'
+      )
     },
     {
       line    : 45,
