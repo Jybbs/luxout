@@ -51,10 +51,10 @@ describe('Step', () => {
 })
 
 describe('pinned', () => {
-  it('reports nothing where every action keeps one commit and no pin is followed by a comment', () => {
+  it('reports nothing where every action keeps one commit and every pin trails a version', () => {
     expect(pinned([
-      uses('ci.yml', 3, `actions/checkout@${COMMIT}`),
-      uses('release.yml', 8, `actions/checkout@${COMMIT}`),
+      uses('ci.yml', 3, `actions/checkout@${COMMIT}`, ' v7.0.1'),
+      uses('release.yml', 8, `actions/checkout@${COMMIT}`, ' v7.0.1'),
       uses('ci.yml', 9, './.github/actions/provision'),
       uses('ci.yml', 10, '$/.github/actions/provision'),
       uses('ci.yml', 11, 'docker://alpine@sha256:abc')
@@ -63,9 +63,9 @@ describe('pinned', () => {
 
   it('reports each pin of an action whose commit differs from the first pin of that action', () => {
     expect(pinned([
-      uses('ci.yml', 3, `actions/checkout@${COMMIT}`),
-      uses('ci.yml', 9, `jdx/mise-action@${OTHER}`),
-      uses('release.yml', 8, `actions/checkout@${OTHER}`)
+      uses('ci.yml', 3, `actions/checkout@${COMMIT}`, ' v7.0.1'),
+      uses('ci.yml', 9, `jdx/mise-action@${OTHER}`, ' v5.2.9'),
+      uses('release.yml', 8, `actions/checkout@${OTHER}`, ' v7.0.0')
     ])).toMatchObject([{
       message : `\`actions/checkout\` pins ${OTHER}, whereas ci.yml:3 pins ${COMMIT}`,
       spot    : { file: 'release.yml', line: 8 },
@@ -75,17 +75,16 @@ describe('pinned', () => {
 
   it('holds the actions under one repository to one commit', () => {
     expect(pinned([
-      uses('ci.yml', 3, `github/codeql-action/init@${COMMIT}`),
-      uses('ci.yml', 9, `github/codeql-action/analyze@${OTHER}`)
+      uses('ci.yml', 3, `github/codeql-action/init@${COMMIT}`, ' v4.1.0'),
+      uses('ci.yml', 9, `github/codeql-action/analyze@${OTHER}`, ' v4.0.0')
     ])).toMatchObject([{
       message: `\`github/codeql-action\` pins ${OTHER}, whereas ci.yml:3 pins ${COMMIT}`
     }])
   })
 
-  it('reports a comment trailing a pin on the pin’s line', () => {
-    expect(pinned([uses('ci.yml', 3, `actions/checkout@${COMMIT}`, ' v7.0.1')])).toMatchObject([{
-      message : `\`actions/checkout@${COMMIT}\` is followed by the comment \`v7.0.1\`, `
-              + 'which nothing holds to the commit',
+  it.each([undefined, ' main', ' v7', ' see v7.0.1'])('reports a pin whose comment is %j', (comment) => {
+    expect(pinned([uses('ci.yml', 3, `actions/checkout@${COMMIT}`, comment)])).toMatchObject([{
+      message : `\`actions/checkout@${COMMIT}\` is not followed by a \`# vX.Y.Z\` comment naming its release`,
       spot    : { file: 'ci.yml', line: 3 }
     }])
   })
