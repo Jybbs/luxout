@@ -423,6 +423,13 @@ describe('a job that builds the site', () => {
         'mise run --skip-deps site:inspect',
         'mise run --report-file "${{ runner.temp }}/report-inspect.json" --skip-deps site:inspect'
       )
+    },
+    {
+      name : 'a check step whose single-quoted report file path holds an expression',
+      text : LINKS.replace(
+        'mise run --skip-deps site:inspect',
+        "mise run --report-file '${{ runner.temp }}/report-inspect.json' --skip-deps site:inspect"
+      )
     }
   ])('reports nothing on $name', async ({ text }, { scratch }) => {
     expect(await audit(scratch, text)).toEqual([])
