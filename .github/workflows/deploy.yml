@@ -94,7 +94,6 @@ on:
       - .mise/tasks/plugin/bake
       - .mise/tasks/site/**
       - bun.lock
-      - bunfig.toml
       - config.schema.json
       - package.json
       - site/**

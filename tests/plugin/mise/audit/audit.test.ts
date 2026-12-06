@@ -134,10 +134,7 @@ test('prints a file the site build reads that no `deploy.yml` glob matches', asy
   expect(write.mock.calls.flat().filter((line) => line.includes('title=Deploy path'))).toEqual([
     '::error file=.github/workflows/deploy.yml,line=4,title=Deploy path::`.mise/mise.lock` matches no '
   + '`on.push.paths` glob, though the press job installs its tools through it, so a push changing it '
-  + 'leaves the site unpublished',
-    '::error file=.github/workflows/deploy.yml,line=4,title=Deploy path::`bunfig.toml` matches no '
-  + '`on.push.paths` glob, though it sets the release window the press job installs its packages '
-  + 'under, so a push changing it leaves the site unpublished'
+  + 'leaves the site unpublished'
   ])
 })
 

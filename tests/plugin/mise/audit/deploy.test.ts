@@ -14,12 +14,9 @@ import { listing, mise } from '../../common/mise.js'
 import { repository }    from '../../common/repository.js'
 import { plant, test }   from '../../common/scratch.js'
 
-const ALL       = [
-  '.github/actions/provision/**', '.github/workflows/deploy.yml', 'bunfig.toml', '.mise/**', 'site/**'
-]
+const ALL       = ['.github/actions/provision/**', '.github/workflows/deploy.yml', '.mise/**', 'site/**']
 const CONFIG    = 'site/.vitepress/config.ts'
 const FACE      = 'site/.vitepress/lib/face.ts'
-const INSTALL   = 'bunfig.toml'
 const LIB       = 'site/lib/a.ts'
 const PROVISION = ['.github/actions/provision/action.yml', '.mise/config.toml', '.mise/mise.lock']
 const THEME     = 'site/.vitepress/theme/index.ts'
@@ -108,7 +105,6 @@ test('reports each file the site build reads that no glob matches, at the line t
     reported('config.schema.json', 'building `site/.vitepress/theme/index.ts` and its imports reads it'),
     ...Object.keys(SCRIPTS).map((file) => reported(file, '`site:linkcheck` runs it')),
     ...PROVISION.map((file) => reported(file, 'the press job installs its tools through it')),
-    reported(INSTALL, 'it sets the release window the press job installs its packages under'),
     reported(WORKFLOW, 'it sets the jobs that build and publish the site')
   ])
 })
@@ -118,7 +114,7 @@ test.for([
   { globs: [...ALL, '!site/lib/*.ts'], name: 'a `!` glob after a match', reported: [LIB] },
   { globs: [...ALL, '!site/lib/*.ts', 'site/lib/a*'], name: 'a glob after a `!` glob', reported: [] },
   { globs: [LIB, '!site/**', ...ALL], name: 'a `!` glob before a match', reported: [] },
-  { globs: [...ALL.slice(0, 4), 'site/*', 'site/.vitepress/*'], name: 'a `*` glob', reported: [LIB] }
+  { globs: [...ALL.slice(0, 3), 'site/*', 'site/.vitepress/*'], name: 'a `*` glob', reported: [LIB] }
 ])('reads $name as GitHub does', async ({ globs, reported }, { scratch }) => {
   expect(await unmatched(scratch, globs, [CONFIG, LIB])).toEqual(reported)
 })
@@ -128,7 +124,7 @@ test('reports a wrapper under .mise/bin that a task of the build calls, and no o
 }) => {
   const wrappers = ['.mise/bin/tsc', '.mise/bin/vitepress']
 
-  expect(await unmatched(scratch, ['.github/**', '.mise/tasks/**', '.mise/*.*', INSTALL], [], wrappers))
+  expect(await unmatched(scratch, ['.github/**', '.mise/tasks/**', '.mise/*.*'], [], wrappers))
     .toEqual(['.mise/bin/vitepress'])
 })
 
@@ -153,7 +149,7 @@ test('reads the modules the site config imports and the files read to install th
     'data.json', 'package.json', 'site/.vitepress/config.ts', 'site/.vitepress/lib/a.ts'
   ]))
   expect(named((await DeployPaths.read(audit)).findings(TaskList.read(audit))))
-    .toEqual(['data.json', 'tsconfig.json', 'package.json', ...PROVISION, INSTALL, WORKFLOW])
+    .toEqual(['data.json', 'tsconfig.json', 'package.json', ...PROVISION, WORKFLOW])
 })
 
 test('reads the modules the site theme imports beside those of the site config', async ({ scratch }) => {
@@ -168,7 +164,7 @@ test('reads the modules the site theme imports beside those of the site config',
   const audit = await staged(scratch)
 
   expect(named((await DeployPaths.read(audit)).findings(TaskList.read(audit))))
-    .toEqual(['tsconfig.json', 'package.json', 'config.schema.json', ...PROVISION, INSTALL, WORKFLOW])
+    .toEqual(['tsconfig.json', 'package.json', 'config.schema.json', ...PROVISION, WORKFLOW])
 })
 
 test('reads the modules the site theme imports in a checkout with no site config', async ({ scratch }) => {
@@ -182,7 +178,7 @@ test('reads the modules the site theme imports in a checkout with no site config
   const audit = await staged(scratch)
 
   expect(named((await DeployPaths.read(audit)).findings(TaskList.read(audit))))
-    .toEqual(['config.schema.json', 'tsconfig.json', 'package.json', ...PROVISION, INSTALL, WORKFLOW])
+    .toEqual(['config.schema.json', 'tsconfig.json', 'package.json', ...PROVISION, WORKFLOW])
 })
 
 test.for<{ files: Record<string, string>, name: string, reported: string[] }>([
@@ -190,7 +186,7 @@ test.for<{ files: Record<string, string>, name: string, reported: string[] }>([
   {
     files    : { [WORKFLOW]: 'on:\n  push:\n    paths:\n      - site/**\n' },
     name     : 'no site config',
-    reported : [...PROVISION, INSTALL, WORKFLOW]
+    reported : [...PROVISION, WORKFLOW]
   }
 ])('reads a checkout with $name', async ({ files, reported }, { scratch }) => {
   await plant(scratch, files)
@@ -208,7 +204,6 @@ test.for([
     file   : 'site/.vitepress/fonts/face.ttf',
     reason : '`site/.vitepress/lib/face.ts`, a module the site build imports, spells its path'
   },
-  { file: INSTALL, reason: 'it sets the release window the press job installs its packages under' },
   { file: WORKFLOW, reason: 'it sets the jobs that build and publish the site' }
 ])('reports $file, which the site build reads without importing it, where no glob matches it', async (
   { file, reason },

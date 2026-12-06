@@ -17,7 +17,8 @@ interface Drift {
 }
 
 const AGE      = 'JSON.stringify(require("./" + process.argv[1]).install?.minimumReleaseAge)'
-const AGES     = PACKAGES.map((dir) => ['bun', '--print', AGE, `${dir}/bunfig.toml`])
+const NESTED   = PACKAGES.filter((dir) => dir !== '.')
+const AGES     = NESTED.map((dir) => ['bun', '--print', AGE, `${dir}/bunfig.toml`])
 const BUN      = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'])
 const CHECK    = ['mise', 'lock', '--check']
 const DRY      = ['mise', 'lock', '--dry-run', '--json']
@@ -50,7 +51,7 @@ async function check(
   dry     : Answer | null = null
 ): Promise<SyncRun> {
   await cp(join(root, '.mise', 'tasks'), join(scratch, '.mise', 'tasks'), { recursive: true })
-  const bunfigs = PACKAGES.map((dir): [string, string | null | undefined] => [
+  const bunfigs = NESTED.map((dir): [string, string | null | undefined] => [
     `${dir}/bunfig.toml`,
     dir in windows ? windows[dir] : WINDOW
   ])
@@ -94,7 +95,7 @@ describe.concurrent('lock:check', () => {
   test.for([
     { found: 'no file', windows: { 'tests/plugin/homebridge': null } },
     { found: 'undefined', windows: { 'tests/plugin/vet/floor': '[install]\n' } },
-    { found: '86400', windows: { '.': '[install]\nminimumReleaseAge = 86400\n' } },
+    { found: '86400', windows: { 'tests/plugin/vet/floor': '[install]\nminimumReleaseAge = 86400\n' } },
     { found: '"259200"', windows: { 'tests/plugin/vet/pinned': '[install]\nminimumReleaseAge = "259200"\n' } }
   ])('fails before any install where a package holds the window as $found', async ({ found, windows }, {
     expect,
