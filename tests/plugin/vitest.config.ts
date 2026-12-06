@@ -21,9 +21,11 @@ export default defineConfig({
     forceRerunTriggers  : [import.meta.filename, ...triggers(root, INCLUDE), ...read],
     fsModuleCachePath   : '.cache/vitest',
     include             : INCLUDE,
+    isolate             : false,
     resolveSnapshotPath : (testPath, extension) => testPath + extension,
     restoreMocks        : true,
     sequence            : { shuffle: true },
+    setupFiles          : ['tests/plugin/common/modules.ts'],
     unstubEnvs          : true,
     unstubGlobals       : true,
 

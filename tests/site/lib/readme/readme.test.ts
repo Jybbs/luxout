@@ -2,9 +2,8 @@ import { existsSync }    from 'node:fs'
 import { readFile }      from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-import { createMarkdownRenderer } from 'vitepress'
-import { describe, expect, it }   from 'vitest'
-import { renderToString }         from 'vue/server-renderer'
+import { describe, expect, it } from 'vitest'
+import { renderToString }       from 'vue/server-renderer'
 
 import manifest                       from '../../../../package.json' with { type: 'json' }
 import { TWILIGHT }                   from '../../../../src/daylight/clear-sky.ts'
@@ -18,10 +17,11 @@ import * as startCards                from '../../../../site/.vitepress/lib/read
 import { SCHEMES }                    from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
 import { vitepress }                  from '../../common/paths.ts'
+import { renderer }                   from '../../common/renderer.ts'
 
 const forms   = startCards.START_CARDS.flatMap((card) => SCHEMES.map((scheme) => ({ card, scheme })))
 const cards   = await startCards.StartCards.read(vitepress)
-const md      = await createMarkdownRenderer(fileURLToPath(new URL('../', vitepress)), config.markdown)
+const md      = await renderer(fileURLToPath(new URL('../', vitepress)), config.markdown)
 const preview = await DayPreview.read(vitepress, dialDrawing)
 const seal    = await Seal.read(vitepress)
 const logo    = await Logo.read(vitepress)
