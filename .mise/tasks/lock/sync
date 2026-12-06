@@ -17,7 +17,7 @@ missing=$(mise ls --json --missing --no-global | jq --raw-output 'keys | join(" 
 [[ -z "$missing" ]] || mise install $missing
 
 for dir in $(bun_packages); do
-  age=()
-  [[ "$dir" != . ]] || age=(--minimum-release-age="$release_age")
-  bun install --cwd "$dir" --lockfile-only "${age[@]}"
+  flags=(--lockfile-only)
+  [[ "$dir" != . ]] || flags+=(--minimum-release-age="$release_age")
+  bun install --cwd "$dir" "${flags[@]}"
 done
