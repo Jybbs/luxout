@@ -3,5 +3,18 @@
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Build the site into `site/.vitepress/dist`, failing on a link between pages that leads nowhere"
 #MISE dir         = "site"
+#MISE outputs     = ["site/.vitepress/dist/**"]
+#MISE sources     = [
+#MISE   ".mise/config.toml",
+#MISE   ".mise/mise.lock",
+#MISE   "bun.lock",
+#MISE   "config.schema.json",
+#MISE   "package.json",
+#MISE   "site/**",
+#MISE   "src/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!site/.vitepress/.temp/**",
+#MISE   "!site/.vitepress/dist/**"
+#MISE ]
 
 vitepress build

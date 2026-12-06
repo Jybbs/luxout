@@ -2,5 +2,22 @@
 #MISE alias       = "cover"
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Run the plugin's suites under coverage, failing below the share `COVERAGE_FLOOR` sets for every metric and passing any further arguments to Vitest"
+#MISE outputs     = [".cache/coverage/**"]
+#MISE sources     = [
+#MISE   ".gitattributes",
+#MISE   ".github/**",
+#MISE   ".gitignore",
+#MISE   ".mise/**",
+#MISE   "LICENSE",
+#MISE   "bun.lock",
+#MISE   "config.schema.json",
+#MISE   "package.json",
+#MISE   "site/**",
+#MISE   "src/**",
+#MISE   "tests/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!site/.vitepress/.temp/**",
+#MISE   "!site/.vitepress/dist/**"
+#MISE ]
 
 vitest run --config tests/plugin/vitest.config.ts --coverage "$@"

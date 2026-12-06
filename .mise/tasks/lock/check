@@ -1,6 +1,15 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "lockfile"
 #MISE description = "Verify the `bun.lock` of each package `.mise/lib/lock.sh` lists against its manifest, and `.mise/mise.lock` against `.mise/config.toml` through `mise lock --check`, failing on a locked version that nothing in `.mise/` declares any longer"
+#MISE sources     = [
+#MISE   ".mise/**",
+#MISE   "bun.lock",
+#MISE   "package.json",
+#MISE   "tests/plugin/homebridge/bun.lock",
+#MISE   "tests/plugin/homebridge/package.json",
+#MISE   "tests/plugin/vet/*/bun.lock",
+#MISE   "tests/plugin/vet/*/package.json"
+#MISE ]
 
 source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
 
