@@ -7,6 +7,7 @@ import { Workflows }     from '../../../../.mise/audit/workflows.ts'
 import { listing, mise } from '../../common/mise.js'
 import { plant, test }   from '../../common/scratch.js'
 
+const CANCEL    = "${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}"
 const COMMIT    = '3d3c42e5aac5ba805825da76410c181273ba90b1'
 const DRAFT     = '!github.event.pull_request.draft'
 const FILE      = '.github/workflows/ci.yml'
@@ -23,7 +24,7 @@ const CI        = [
   '    types: [opened, synchronize, reopened, ready_for_review]',
   '  workflow_dispatch:',
   'concurrency:',
-  "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+  `  cancel-in-progress: ${CANCEL}`,
   '  group: ${{ github.workflow }}-${{ github.ref }}',
   'jobs:',
   '  check:',
@@ -52,6 +53,24 @@ const CI        = [
   '    steps:',
   '      - run: mise run gha:brief >> "$GITHUB_STEP_SUMMARY"'
 ].join('\n')
+
+const PRESS = [
+  '  press:',
+  `    if: ${GUARD}`,
+  '    runs-on: ubuntu-26.04',
+  '    timeout-minutes: 15',
+  '    steps:',
+  '      - name: Build the site',
+  '        id: press',
+  '        run: mise run site:press',
+  '      - name: Bundle',
+  '        run: mise run --skip-deps site:inspect',
+  '      - name: Links',
+  "        if: ${{ !cancelled() && steps.press.outcome == 'success' }}",
+  '        run: mise run --skip-deps site:linkcheck'
+].join('\n')
+
+const LINKS = `${CI.replace('needs: [check]', 'needs: [check, press]')}\n${PRESS}`
 
 const audit = async (scratch: string, text: string, actions = new Actions({})) =>
   new Workflows({ [FILE]: text }).findings(actions, await tasks(scratch))
@@ -102,7 +121,7 @@ describe('a workflow on its own', () => {
     {
       line  : 7,
       name  : 'a workflow `pull_request` triggers whose `cancel-in-progress` is `false`',
-      text  : CI.replace("${{ github.event_name == 'pull_request' }}", 'false'),
+      text  : CI.replace(CANCEL, 'false'),
       title : 'Concurrency'
     },
     {
@@ -132,7 +151,19 @@ describe('a workflow on its own', () => {
     {
       line  : 7,
       name  : '`cancel-in-progress` on every run',
-      text  : CI.replace("${{ github.event_name == 'pull_request' }}", 'true'),
+      text  : CI.replace(CANCEL, 'true'),
+      title : 'Concurrency'
+    },
+    {
+      line  : 7,
+      name  : '`cancel-in-progress` on each pull-request run, a draft one included',
+      text  : CI.replace(CANCEL, "${{ github.event_name == 'pull_request' }}"),
+      title : 'Concurrency'
+    },
+    {
+      line  : 7,
+      name  : '`cancel-in-progress` whose `||` lets every run cancel',
+      text  : CI.replace(CANCEL, CANCEL.replace(' }}', ' && x || true }}')),
       title : 'Concurrency'
     },
     {
@@ -267,7 +298,7 @@ describe('a workflow on its own', () => {
       name : 'a workflow `pull_request` does not trigger, whose `cancel-in-progress` is `false`',
       text : CI
         .replace(PULL, '')
-        .replace("${{ github.event_name == 'pull_request' }}", 'false')
+        .replace(CANCEL, 'false')
     },
     {
       name : 'a gate under `${{ always() && !github.event.pull_request.draft }}`',
@@ -366,6 +397,153 @@ describe('the workflows together', () => {
       message : `\`actions/checkout\` pins ${OTHER}, whereas ${FILE}:22 pins ${COMMIT}`,
       spot    : { file: '.github/actions/a/action.yml', line: 3 }
     }])
+  })
+})
+
+describe('a job that builds the site', () => {
+  test('reports nothing on checks that reuse the build', async ({ scratch }) => {
+    expect(await audit(scratch, LINKS)).toEqual([])
+  })
+
+  test.for([
+    {
+      line    : 46,
+      message : 'Step `Links` joins no `!cancelled()` and `steps.press.outcome==\'success\'` to its `if`',
+      name    : 'a link step reading a failed build',
+      text    : LINKS.replace("outcome == 'success'", "outcome == 'failure'")
+    },
+    {
+      line    : 45,
+      message : 'Step `Links` joins no `!cancelled()`',
+      name    : 'a link step with no `if`',
+      text    : LINKS.replace(/ {8}if: \$\{\{ !cancelled.*\n/, '')
+    },
+    {
+      line    : 46,
+      message : 'Step `Links` joins no `!cancelled()`',
+      name    : 'a link step whose `if` omits `!cancelled()`',
+      text    : LINKS.replace('!cancelled() && ', '')
+    },
+    {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step that builds the site again',
+      text    : LINKS.replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
+    },
+    {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step passing `--skip-deps` to its task',
+      text    : LINKS.replace('mise run --skip-deps site:inspect', 'mise run site:inspect --skip-deps')
+    },
+    {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step that runs its task without `mise run`',
+      text    : LINKS.replace('mise run --skip-deps site:inspect', 'mise site:inspect')
+    },
+    {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step whose second task builds the site again',
+      text    : LINKS.replace('site:inspect', 'site:inspect && mise run site:pack')
+    },
+    {
+      line    : 43,
+      message : 'Step `Bundle` runs after the site build without `--skip-deps`',
+      name    : 'a check step after a build step that passes its task a flag',
+      text    : LINKS
+        .replace('mise run site:press', 'mise run --quiet site:press')
+        .replace('mise run --skip-deps site:inspect', 'mise run site:inspect')
+    },
+    {
+      line    : 45,
+      message : 'Step `Links` runs after the site build without `--skip-deps`',
+      name    : 'a link step that builds the site again',
+      text    : LINKS.replace('--skip-deps site:linkcheck', 'site:linkcheck')
+    }
+  ])('reports $name', async ({ line, message, text }, { scratch }) => {
+    const [finding, ...rest] = await audit(scratch, text)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line }, title: 'Site build' })
+    expect(finding?.message).toContain(message)
+  })
+
+  test('reports nothing on a later step that runs no command', async ({ scratch }) => {
+    const step = [
+      '',
+      `      - uses: actions/checkout@${COMMIT}`,
+      "        if: ${{ !cancelled() && steps.press.outcome == 'success' }}"
+    ].join('\n')
+
+    expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
+  test('reports nothing on a failure-reporting step gated on `failure()`', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      '        if: ${{ failure() }}',
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    expect(await audit(scratch, LINKS + step)).toEqual([])
+  })
+
+  test('reports a failure-reporting step that reads a good build', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ !cancelled() && steps.press.outcome == 'success' && failure() }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leave that task unnamed')
+  })
+
+  test('reports a failure-reporting step that reads another step', async ({ scratch }) => {
+    const step = [
+      '',
+      '      - name: Name the failed task',
+      "        if: ${{ failure() && steps.links.outcome == 'failure' }}",
+      '        run: mise run --skip-deps gha:report'
+    ].join('\n')
+
+    const [finding, ...rest] = await audit(scratch, LINKS + step)
+
+    expect(rest).toEqual([])
+    expect(finding).toMatchObject({ spot: { file: FILE, line: 49 }, title: 'Site build' })
+    expect(finding?.message).toContain('leave that task unnamed')
+  })
+
+  test('reports no `id` on a build step that one step follows', async ({ scratch }) => {
+    const text = LINKS.replace('        id: press\n', '').replace(/ {6}- name: Links\n[\s\S]*$/, '')
+
+    expect(await audit(scratch, text)).toEqual([])
+  })
+
+  test('names an unnamed step by its command or its action', async ({ scratch }) => {
+    const text = LINKS
+      .replace('      - name: Bundle\n        run', '      - run')
+      .replace('--skip-deps site:inspect', 'site:inspect')
+      .concat(`\n      - uses: actions/checkout@${COMMIT}`)
+
+    expect((await audit(scratch, text)).map(({ message }) => message)).toEqual([
+      expect.stringContaining('Step `mise run site:inspect` runs after'),
+      expect.stringContaining(`Step \`actions/checkout@${COMMIT}\` joins no`)
+    ])
+  })
+
+  test('reports a build step that sets no `id` once two steps follow it', async ({ scratch }) => {
+    expect(await audit(scratch, LINKS.replace('        id: press\n', ''))).toMatchObject([
+      { message: expect.stringContaining('Step `Build the site` builds the site and sets no `id`') },
+      { message: expect.stringContaining("and `steps.<id>.outcome=='success'`") }
+    ])
   })
 })
 

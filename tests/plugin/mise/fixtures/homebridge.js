@@ -39,9 +39,9 @@ for (const name of existsSync(plugins) ? readdirSync(plugins) : []) {
 
 setInterval(() => {}, 60_000)
 process.on('SIGTERM', () => {
-  const trail = `setTimeout(() => console.log(${JSON.stringify(acts.trails)}), 100)`
+  const trail = `process.stdin.on('end', () => console.log(${JSON.stringify(acts.trails)})).resume()`
 
-  if (acts.trails) spawn(process.execPath, ['-e', trail], { stdio: ['ignore', 'inherit', 'inherit'] })
+  if (acts.trails) spawn(process.execPath, ['-e', trail], { stdio: ['pipe', 'inherit', 'inherit'] })
   if (!acts.lingers) process.exit(0)
 })
 console.log(`Started with ${process.argv.slice(2).join(' ')}`)
@@ -67,9 +67,11 @@ if (!acts.mute) {
 
     response.writeHead(answered ? 200 : 470).end(JSON.stringify({ accessories: acts.accessories ?? [] }))
   }).listen(config.bridge.port, () => {
-    console.log(`Homebridge v9.9.9 (${config.bridge.name}) is running on port ${config.bridge.port}.`)
+    const listening = `Homebridge v9.9.9 (${config.bridge.name}) is running on port ${config.bridge.port}.\n`
 
-    if (acts.exits) process.exit(1)
-    if (acts.conflictsLate && again) setTimeout(() => console.error(conflict), 20)
+    process.stdout.write(listening, () => {
+      if (acts.exits) process.exit(1)
+      if (acts.conflictsLate && again) console.error(conflict)
+    })
   })
 }
