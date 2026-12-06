@@ -29,7 +29,7 @@ export const BMS = {
 
 const CLOUD      = 'Total Cloud Cover [%]'
 const DAY        = 86_400_000
-const MST        = 25_200_000  // Seven hours in milliseconds, the station's offset behind UTC all year
+export const MST = 25_200_000  // Seven hours in milliseconds, the station's offset behind UTC all year
 const PHOTOMETER = 'Global Photometric LI-210 [klux]'
 
 /**

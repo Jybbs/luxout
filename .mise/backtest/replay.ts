@@ -1,20 +1,24 @@
 import { Place }            from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
 import type { Estimator }   from '../../src/daylight/estimator.ts'
+import { PEREZ_FLOOR }      from '../../src/daylight/perez.ts'
 import { REQUEST_TUNING }   from '../../src/weather/client.ts'
 import { ForecastWindow }   from '../../src/weather/window.ts'
 import type { Steps }       from './archive.ts'
-import type { Minute }      from './station.ts'
+import { MST, type Minute } from './station.ts'
 
 /**
  * One minute's reading beside the photometer's lux for it.
  */
 export interface Pair {
-  altitude : number
-  cloud    : number | undefined
-  estimate : number
-  lux      : number
-  reading  : number
+  altitude  : number
+  clearSky  : number                // The clear-sky efficacy's reading, clamped
+  cloud     : number | undefined
+  day       : string                // The station's day, as `YYYY-MM-DD`
+  estimate  : number
+  lux       : number
+  perez     : number                // The Perez efficacy's reading from 20° of sun, clamped
+  reading   : number
 }
 
 const HOUR = 3_600_000
@@ -31,6 +35,8 @@ const REACH = { ahead: REQUEST_TUNING.forecast, behind: REQUEST_TUNING.past }
  * asserts a cipher at load that Bun's crypto lacks; a test reads it from HAP.
  */
 export const RANGE = { max: 100_000, min: 0.0001 }
+
+const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read
@@ -53,10 +59,9 @@ export async function replay(
     const current = Math.floor((hour - (steps.time[0] ?? 0) * 1000) / STEP)
     const from    = Math.max(current - REACH.behind, 0)
     const slice   = {
-      minutely_15: {
-        shortwave_radiation_instant : steps.shortwave_radiation_instant.slice(from, current + REACH.ahead),
-        time                        : steps.time.slice(from, current + REACH.ahead)
-      }
+      minutely_15: Object.fromEntries(
+        Object.entries(steps).map(([field, values]) => [field, values.slice(from, current + REACH.ahead)])
+      )
     }
     const parsed  = ForecastWindow.parse(slice, place)
 
@@ -71,10 +76,13 @@ export async function replay(
 
       pairs.push({
         altitude : estimate.altitude,
+        clearSky : clamp(estimate.lux),
         cloud,
-        estimate : estimate.lux,
+        day      : new Date(instant.getTime() - MST).toISOString().slice(0, 10),
+        estimate : estimate.reading,
         lux,
-        reading  : Math.min(Math.max(estimate.lux, RANGE.min), RANGE.max)
+        perez    : clamp(estimate.altitude >= PEREZ_FLOOR ? estimate.perez ?? estimate.lux : estimate.lux),
+        reading  : clamp(estimate.reading)
       })
     }
   }

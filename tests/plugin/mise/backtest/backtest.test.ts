@@ -9,10 +9,14 @@ const DAY    = [
   ...Array.from({ length: 24 }, (_, hour) =>
     `2025,166,${hour * 100 + 30},${hour === 12 ? 90 : 0.001},${hour * 4}`)
 ].join('\n')
+const flat     = (value: number): number[] => Array.from({ length: 480 }, () => value)
 const FORECAST = {
   minutely_15: {
-    shortwave_radiation_instant : Array.from({ length: 480 }, () => 400),
-    time                        : Array.from({ length: 480 }, (_, index) =>
+    dew_point_2m                     : flat(5),
+    diffuse_radiation_instant        : flat(120),
+    direct_normal_irradiance_instant : flat(480),
+    shortwave_radiation_instant      : flat(400),
+    time                             : Array.from({ length: 480 }, (_, index) =>
       Date.UTC(2025, 5, 14) / 1000 + index * 900)
   }
 }
@@ -66,7 +70,7 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
   const bright = {
     minutely_15: {
       ...FORECAST.minutely_15,
-      shortwave_radiation_instant: FORECAST.minutely_15.shortwave_radiation_instant.map(() => 5000)
+      shortwave_radiation_instant: flat(5000)
     }
   }
   const report = await backtest(
@@ -79,5 +83,18 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
     lines.slice(lines.indexOf(heading)).find((line) => line.startsWith('| Above 60°'))?.split('|')[3]
   )
 
-  expect(bias('Estimate unclamped')).toBeGreaterThan(bias('Reading clamped into the range HomeKit accepts'))
+  expect(bias('Estimate unclamped'))
+    .toBeGreaterThan(bias('Clear-sky efficacy, clamped into the range HomeKit accepts'))
+})
+
+test('compares the two efficacies per band, and says whether the Perez efficacy meets the bar', async ({
+  scratch
+}) => {
+  const report = await backtest(
+    ['--cache', scratch, '--from', '2025-06-15', '--to', '2025-06-15'],
+    async (url) => url.includes('historical-forecast') ? Response.json(FORECAST) : new Response(DAY)
+  )
+
+  expect(report).toContain('Perez efficacy against clear-sky efficacy')
+  expect(report).toMatch(/Requirement 2 (holds|fails)$/u)
 })

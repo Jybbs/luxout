@@ -2,7 +2,7 @@ import * as v from '@badrap/valita'
 
 import type { Place }     from '../config/place.js'
 import { FetchFailure }   from './failure.js'
-import { ForecastWindow } from './window.js'
+import { FORECAST_FIELDS, ForecastWindow } from './window.js'
 
 type Tuning = typeof REQUEST_TUNING
 
@@ -60,8 +60,8 @@ export abstract class OpenMeteoClient {
 }
 
 /**
- * Requests Open-Meteo's forecast of the shortwave irradiance at the ground, one
- * value per 15-minute step.
+ * Requests Open-Meteo's forecast of the irradiance at the ground and the dew
+ * point, one value of each per 15-minute step.
  */
 export class ForecastClient extends OpenMeteoClient {
   readonly #tuning: Tuning
@@ -84,7 +84,7 @@ export class ForecastClient extends OpenMeteoClient {
       forecast_minutely_15 : String(this.#tuning.forecast),
       latitude             : String(place.latitude),
       longitude            : String(place.longitude),
-      minutely_15          : 'shortwave_radiation_instant',
+      minutely_15          : FORECAST_FIELDS.join(','),
       past_minutely_15     : String(this.#tuning.past),
       timeformat           : 'unixtime'
     }

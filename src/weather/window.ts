@@ -9,17 +9,29 @@ type Bracket = readonly [before: number, after: number]
 
 type Steps = v.Infer<typeof forecastBody>['minutely_15']
 
+/**
+ * The `minutely_15` variables a window holds beside the step times.
+ */
+export const FORECAST_FIELDS = [
+  'dew_point_2m',
+  'diffuse_radiation_instant',
+  'direct_normal_irradiance_instant',
+  'shortwave_radiation_instant'
+] as const
 const STEP        = 900  // The seconds between two `minutely_15` steps
 const storedPlace = v.object({ latitude: v.number(), longitude: v.number() })
   .map(({ latitude, longitude }) => new Place(latitude, longitude))
 const forecastBody = v.object({
   minutely_15: v.object({
-    shortwave_radiation_instant : v.array(v.number()),
-    time                        : v.array(v.number())
+    dew_point_2m                     : v.array(v.number()),
+    diffuse_radiation_instant        : v.array(v.number()),
+    direct_normal_irradiance_instant : v.array(v.number()),
+    shortwave_radiation_instant      : v.array(v.number()),
+    time                             : v.array(v.number())
   })
     .assert(
-      ({ shortwave_radiation_instant, time }) => shortwave_radiation_instant.length === time.length,
-      'the step times and the irradiances differ in length'
+      (steps) => FORECAST_FIELDS.every((field) => steps[field].length === steps.time.length),
+      'the step times and the forecast fields differ in length'
     )
     .assert(
       ({ time }) => time.every((seconds, index, [first]) => seconds - index * STEP === first),
@@ -28,11 +40,15 @@ const forecastBody = v.object({
 })
 
 /**
- * Holds the shortwave irradiance Open-Meteo forecasts at the ground for a
- * place, one value per 15-minute step.
+ * Holds the shortwave, diffuse, and direct normal irradiance Open-Meteo
+ * forecasts at the ground for a place, beside its dew point, one value per
+ * 15-minute step.
  */
 export class ForecastWindow {
-  readonly irradiances : readonly number[]  // Watts per square meter, one per step
+  readonly dewPoints   : readonly number[]  // Degrees Celsius, one per step
+  readonly diffuses    : readonly number[]  // Watts per square meter on a horizontal surface, one per step
+  readonly directs     : readonly number[]  // Watts per square meter normal to the sun's rays, one per step
+  readonly irradiances : readonly number[]  // Watts per square meter on a horizontal surface, one per step
   readonly place       : Place
   readonly times       : readonly number[]  // Milliseconds since the Unix epoch, one per step
 
@@ -57,6 +73,9 @@ export class ForecastWindow {
   }
 
   private constructor(place: Place, steps: Steps) {
+    this.dewPoints   = steps.dew_point_2m
+    this.diffuses    = steps.diffuse_radiation_instant
+    this.directs     = steps.direct_normal_irradiance_instant
     this.irradiances = steps.shortwave_radiation_instant
     this.place       = place
     this.times       = steps.time.map((seconds) => seconds * 1000)
@@ -86,8 +105,11 @@ export class ForecastWindow {
       latitude    : this.place.latitude,
       longitude   : this.place.longitude,
       minutely_15 : {
-        shortwave_radiation_instant : this.irradiances,
-        time                        : this.times.map((time) => time / 1000)
+        dew_point_2m                     : this.dewPoints,
+        diffuse_radiation_instant        : this.diffuses,
+        direct_normal_irradiance_instant : this.directs,
+        shortwave_radiation_instant      : this.irradiances,
+        time                             : this.times.map((time) => time / 1000)
       }
     }
   }

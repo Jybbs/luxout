@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 
 import type { Pair }                       from '../../../../.mise/backtest/replay.ts'
-import { ALTITUDES, CLOUDS, score, table } from '../../../../.mise/backtest/score.ts'
+import {
+  ALTITUDES, CLOUDS, compare, comparison, holds, score, table
+} from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({ altitude, cloud, estimate: reading, lux, reading })
+  ({ altitude, clearSky: reading, cloud, day: '2025-06-14', estimate: reading, lux, perez: reading, reading })
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(
@@ -20,7 +22,7 @@ it('scores each band by the median ratio and the median absolute log ratio', () 
 })
 
 it('scores what `read` takes from a pair in place of its clamped reading', () => {
-  const high = { altitude: 70, cloud: undefined, estimate: 120_000, lux: 100_000, reading: 100_000 }
+  const high = { ...pair(70, 100_000, 100_000), estimate: 120_000 }
 
   expect(score([high], ALTITUDES, ({ altitude }) => altitude, ({ estimate }) => estimate))
     .toEqual([{ bias: 1.2, error: Math.log(1.2), label: 'Above 60°', minutes: 1 }])
@@ -45,4 +47,64 @@ it('sets the scores out as a table with the error as a factor', () => {
       '|---|---|---|---|---|',
       '| Above 60° | 1,234 | 0.50 | 0.69 | 2.00 |'
     ].join('\n'))
+})
+
+const days = (clearSky: number, perez: number, count: number, altitude = 40, cloud = 80): Pair[] =>
+  Array.from({ length: count * 10 }, (_, index) => ({
+    ...pair(altitude, clearSky, 100, cloud),
+    day   : `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
+    perez : perez * (index % 20 < 10 ? 1 : 1.5) // the days differ, so the standard error is not zero
+  }))
+
+it('compares the two readings per band beside the standard error of the clear-sky error across days', () => {
+  const [band] = compare(days(100, 100, 4), ALTITUDES, ({ altitude }) => altitude)
+
+  expect(band).toMatchObject({ days: 4, label: '30° to 60°', minutes: 40 })
+  expect(band?.clearSky).toBe(0)
+  expect(band?.standardError).toBe(0)
+})
+
+it('leaves a day holding fewer than ten minutes of a band out of the standard error', () => {
+  const pairs  = [...days(100, 100, 2), pair(40, 100, 100, 80)]
+  const [band] = compare(pairs, ALTITUDES, ({ altitude }) => altitude)
+
+  expect(band).toMatchObject({ days: 2, minutes: 21 })
+})
+
+it.each([
+  { clouds: [[60, 80, 120]], expected: true,  name: 'a Perez error that falls in a cloud band above 50%' },
+  { clouds: [[60, 80, 80]],  expected: false, name: 'a Perez error that holds in a cloud band above 50%' },
+  { clouds: [[10, 80, 120]], expected: true,  name: 'a Perez error that holds below 50%, where it may hold' }
+])('weighs $name', ({ clouds, expected }) => {
+  const bands = clouds.map(([from, clearSky, perez]) =>
+    ({ clearSky: Math.log(100 / (clearSky ?? 1)), days: 5, from: from ?? 0, label: '', minutes: 50,
+       perez: Math.log(100 / (perez ?? 1)), standardError: 0.01 }))
+
+  expect(holds([], bands)).toBe(expected)
+})
+
+it('fails a band whose error rises by more than its standard error', () => {
+  const band = { clearSky: 0.2, days: 5, from: 0, label: '', minutes: 50, perez: 0.25, standardError: 0.01 }
+
+  expect(holds([band], [{ ...band, from: 75, perez: 0.1 }])).toBe(false)
+  expect(holds([{ ...band, perez: 0.205 }], [{ ...band, from: 75, perez: 0.1 }])).toBe(true)
+})
+
+it('sets the comparisons out as a table', () => {
+  const band = {
+    clearSky      : 0.21,
+    days          : 262,
+    from          : 0,
+    label         : '0% to 25%',
+    minutes       : 5,
+    perez         : 0.1,
+    standardError : 0.009
+  }
+
+  expect(comparison('Total cloud cover', [band])).toBe([
+    '| **Total cloud cover** | **Days** | **Clear-sky error** | **Perez error** | **Change** '
+    + '| **Standard error** |',
+    '|---|---|---|---|---|---|',
+    '| 0% to 25% | 262 | 0.21 | 0.10 | -0.1100 | 0.0090 |'
+  ].join('\n'))
 })

@@ -5,6 +5,7 @@ import type { Place }                          from '../../../src/config/place.j
 import { ClearSky }                            from '../../../src/daylight/clear-sky.js'
 import { Estimator }                           from '../../../src/daylight/estimator.js'
 import { Sun }                                 from '../../../src/daylight/sun.js'
+import { figure }                              from '../../../src/sensor/figure.js'
 import { OutsideSensor }                       from '../../../src/sensor/outside.js'
 import { Reading }                             from '../../../src/sensor/reading.js'
 import { ThresholdSensor }                     from '../../../src/sensor/threshold.js'
@@ -84,6 +85,24 @@ test('logs the altitude, the clear sky, the factor, and both steps behind a read
     TEMPLATE.covered, '18380', '15.87', '22190', '0.8286', '0.9243',
     '2026-10-11T02:00:00.000Z', '0.7328', '2026-10-11T02:15:00.000Z'
   ]])
+})
+
+test('shows the Perez illuminance rather than the clear sky times the factor from 20° of sun', ({ bridge, log }) => {
+  const { reading } = meter(bridge, log, delhi)
+  const estimator   = new Estimator(new ClearSky(), new Sun(delhi))
+  const window      = spaced(Array(28).fill(600), delhi, '2026-10-11T04:00:00Z')
+  const now         = new Date('2026-10-11T05:00:00Z')
+  const estimate    = estimator.estimate(now, estimator.derive(window))
+
+  vi.setSystemTime(now)
+  reading.use(window)
+  reading.start(new AbortController().signal)
+
+  const [, lux] = vi.mocked(log.debug).mock.calls[0] as unknown as [string, string]
+
+  expect(estimate.altitude).toBeGreaterThan(20)
+  expect(lux).toBe(figure.format(estimate.reading))
+  expect(estimate.reading).not.toBeCloseTo(estimate.lux, -2)
 })
 
 test(
