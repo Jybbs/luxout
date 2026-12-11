@@ -2,6 +2,7 @@ import type { Entry, Key, YamlFile } from './files.ts'
 import { Finding, type Spot }        from './finding.ts'
 
 const PIN     = /^(?<action>[^/@]+\/[^/@]+)[^@]*@(?<ref>.+)$/
+const VERSION = /^\s*v\d+\.\d+\.\d+$/
 const SUMMARY = 'GITHUB_STEP_SUMMARY'
 
 export class Step {
@@ -67,8 +68,8 @@ export class Step {
 
 /**
  * Holds each action outside the repository to one commit across every file
- * naming it, keyed by its owner and repository, and rejects a comment trailing
- * a pin.
+ * naming it, keyed by its owner and repository, and rejects a pin whose line
+ * trails no `# vX.Y.Z` comment, the one pinact reads.
  */
 export function pinned(uses: Entry[]): Finding[] {
   const pins = uses.flatMap((entry) => {
@@ -87,10 +88,9 @@ export function pinned(uses: Entry[]): Finding[] {
 
   return [
     ...pins
-      .filter((pin) => pin.comment)
+      .filter((pin) => !VERSION.test(pin.comment ?? ''))
       .map((pin) => new Finding(
-        `\`${String(pin.value)}\` is followed by the comment \`${pin.comment?.trim()}\`, `
-      + 'which nothing holds to the commit',
+        `\`${String(pin.value)}\` is not followed by a \`# vX.Y.Z\` comment naming its release`,
         pin,
         'Action pin'
       )),

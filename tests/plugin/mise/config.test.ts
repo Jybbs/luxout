@@ -53,6 +53,15 @@ test('runs the tools check through mise ls --no-global, never the deprecated --l
   expect(run).toMatchObject({ status: 0, stdout: 'test -z "$(mise ls --missing --no-global --no-header)"\n' })
 })
 
+test('sets minimum_release_age to the window lock.sh holds in seconds', async ({ expect }) => {
+  const args = ['config', 'get', '--file', config, 'settings.minimum_release_age']
+  const age  = await spawned('mise', args, { cwd: root, env: process.env })
+  const lock = await readFile(join(root, '.mise', 'lib', 'lock.sh'), 'utf8')
+
+  expect(age).toMatchObject({ status: 0, stdout: '3d\n' })
+  expect(lock).toMatch(/^release_age=259200$/m)
+})
+
 test.for([
   { name: 'Git 2.34.9', script: "echo 'git version 2.34.9 (Fixture)'", status: 'fail' },
   { name: 'Git 2.35.0', script: "echo 'git version 2.35.0 (Fixture)'", status: 'pass' },

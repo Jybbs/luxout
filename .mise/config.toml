@@ -30,6 +30,7 @@ _.path                    = ".mise/bin"
 [settings]
 auto_install                        = false
 locked                              = true
+minimum_release_age                 = "3d"
 task.source_freshness_hash_contents = true
 
 [tool_config]
@@ -41,5 +42,6 @@ gh        = "2.104.0"
 jq        = "1.8.2"
 lychee    = "0.24.2"
 node      = "26.13.1"
+pinact    = "5.0.2"
 watchexec = "2.8.0"
 zizmor    = "1.32.0"
