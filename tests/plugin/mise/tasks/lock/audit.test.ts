@@ -106,7 +106,8 @@ describe.concurrent('lock:audit', () => {
     expect,
     scratch
   }) => {
-    const run = await audit(scratch, { mise: json({ ...REPORT, vulnerabilities: [{ ...TOOL, fixed: [] }] }, 1) })
+    const report = { ...REPORT, vulnerabilities: [{ ...TOOL, fixed: [] }] }
+    const run = await audit(scratch, { mise: json(report, 1) })
 
     expect(run).toMatchObject({
       status : 1,
