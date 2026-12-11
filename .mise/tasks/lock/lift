@@ -82,19 +82,8 @@ holding() {
 ignored() {
   local id patched
 
-  for id in ${AUDIT_IGNORE:-}; do
-    patched=$(
-      gh api \
-        --jq '
-          [
-            .vulnerabilities[]
-            | select(.first_patched_version)
-            | "`\(.package.name)` \(.first_patched_version)"
-          ]
-          | join(", ")
-        ' \
-        "advisories/$id"
-    ) || return
+  for id in $(ignored_ids); do
+    patched=$(patched_releases "$id") || return
 
     if [[ -n "$patched" ]]; then
       echo "\`$id\` has a patched release, so delete it from \`AUDIT_IGNORE\`" \
@@ -359,25 +348,25 @@ released() {
 }
 
 table() {
-  jq --argjson now "${LIFT_NOW:-null}" --raw-output '
+  jq --raw-output '
     [
       [
         "**Pin**", "**Current**", "**Newest**", "**Major**", "**Age**", "**Clears**",
-        "**Held**"
+        "**Held**", "**Waits**"
       ],
       (.[] | [
         .pin,
         .current,
         .newest,
         if .major then "yes" else "no" end,
-        if .released == "" then "" else
-          (($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601))
-          / 86400
-          | floor
-          | "\(.) day\(if . == 1 then "" else "s" end)"
+        if .age == null then "unknown" else
+          (.age / 86400 | floor | "\(.) day\(if . == 1 then "" else "s" end)")
         end,
         (.clears | join(", ")),
-        if .held then "yes" else "" end
+        if .held then "yes" else "" end,
+        if .waits then
+          (.waits / 3600 | ceil | "\(.) hour\(if . == 1 then "" else "s" end)")
+        else "" end
       ])
     ]
     | (transpose | map(map(length) | max)) as $widths
@@ -531,7 +520,9 @@ rows=$(
   jq \
     --argjson held "$held" \
     --argjson holds "$holds" \
+    --argjson now "${LIFT_NOW:-null}" \
     --argjson satisfied "$satisfied" \
+    --argjson window "$release_age" \
     --compact-output \
     --slurp \
     '
@@ -539,9 +530,17 @@ rows=$(
         .current as $current
         | .newest as $newest
         | .pin as $pin
+        | (
+            if .released == "" then null
+            else ($now // now) - (.released | sub("\\.\\d+Z$"; "Z") | fromdateiso8601)
+            end
+          ) as $age
         | del(.advisories) + {
+            age   : $age,
             held  : (($holds | has($pin)) or any($held[]; . == $pin)),
             major : ($satisfied[$newest]["^\($current)"] | not),
+
+            waits: (if $age == null or $age >= $window then null else $window - $age end),
 
             clears: [
               .advisories[]?
@@ -578,10 +577,10 @@ fi
 [[ "$rows" != "[]" ]] || exit 0
 "$trying" || "$writing" || exit 0
 
-lifted=$(jq --compact-output 'map(select(.held | not))' <<<"$rows")
+lifted=$(jq --compact-output 'map(select(.held or .waits or .age == null | not))' <<<"$rows")
 
 if [[ "$lifted" == "[]" ]]; then
-  echo "Nothing is lifted, since every pin the table lists is held"
+  echo "Nothing is lifted, since every pin the table lists is held or still waits"
   exit 0
 fi
 

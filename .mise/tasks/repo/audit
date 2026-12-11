@@ -2,5 +2,21 @@
 #MISE alias       = "survey"
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Audit the cross-config pins, every task, every TypeScript line's length, and the paths that redeploy the site, printing each finding as a GitHub error annotation"
+#MISE sources     = [
+#MISE   ".gitattributes",
+#MISE   ".github/**",
+#MISE   ".gitignore",
+#MISE   ".mise/**",
+#MISE   "LICENSE",
+#MISE   "bun.lock",
+#MISE   "config.schema.json",
+#MISE   "package.json",
+#MISE   "site/**",
+#MISE   "src/**",
+#MISE   "tests/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!site/.vitepress/.temp/**",
+#MISE   "!site/.vitepress/dist/**"
+#MISE ]
 
 node .mise/audit/index.ts

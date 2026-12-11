@@ -2,5 +2,21 @@
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Run the site's suite, passing any further arguments to Vitest"
 #MISE dir         = "site"
+#MISE sources     = [
+#MISE   "**",
+#MISE   "../.gitattributes",
+#MISE   "../.github/**",
+#MISE   "../.gitignore",
+#MISE   "../.mise/**",
+#MISE   "../LICENSE",
+#MISE   "../bun.lock",
+#MISE   "../config.schema.json",
+#MISE   "../package.json",
+#MISE   "../src/**",
+#MISE   "../tests/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!.vitepress/.temp/**",
+#MISE   "!.vitepress/dist/**"
+#MISE ]
 
 vitest run --config .vitepress/vitest.config.ts "$@"
