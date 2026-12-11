@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
 
-import type { Pair }                       from '../../../../.mise/backtest/replay.ts'
+import type { Pair } from '../../../../.mise/backtest/replay.ts'
 import {
   ALTITUDES, CLOUDS, compare, comparison, holds, score, table
 } from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({ altitude, clearSky: reading, cloud, day: '2025-06-14', estimate: reading, lux, perez: reading, reading })
+  ({ altitude, clearSky: reading, cloud, day: '2025-06-14', estimate: reading, lux, reading })
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(
@@ -52,8 +52,8 @@ it('sets the scores out as a table with the error as a factor', () => {
 const days = (clearSky: number, perez: number, count: number, altitude = 40, cloud = 80): Pair[] =>
   Array.from({ length: count * 10 }, (_, index) => ({
     ...pair(altitude, clearSky, 100, cloud),
-    day   : `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
-    perez : perez * (index % 20 < 10 ? 1 : 1.5) // the days differ, so the standard error is not zero
+    day     : `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
+    reading : perez * (index % 20 < 10 ? 1 : 1.5) // the days differ, so the standard error is not zero
   }))
 
 it('compares the two readings per band beside the standard error of the clear-sky error across days', () => {

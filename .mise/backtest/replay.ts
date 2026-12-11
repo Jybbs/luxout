@@ -1,7 +1,6 @@
 import { Place }            from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
 import type { Estimator }   from '../../src/daylight/estimator.ts'
-import { PEREZ_FLOOR }      from '../../src/daylight/perez.ts'
 import { REQUEST_TUNING }   from '../../src/weather/client.ts'
 import { ForecastWindow }   from '../../src/weather/window.ts'
 import type { Steps }       from './archive.ts'
@@ -17,8 +16,7 @@ export interface Pair {
   day       : string                // The station's day, as `YYYY-MM-DD`
   estimate  : number
   lux       : number
-  perez     : number                // The Perez efficacy's reading from 20° of sun, clamped
-  reading   : number
+  reading   : number                // The Perez efficacy's reading from 20° of sun, clamped
 }
 
 const HOUR = 3_600_000
@@ -81,7 +79,6 @@ export async function replay(
         day      : new Date(instant.getTime() - MST).toISOString().slice(0, 10),
         estimate : estimate.reading,
         lux,
-        perez    : clamp(estimate.altitude >= PEREZ_FLOOR ? estimate.perez ?? estimate.lux : estimate.lux),
         reading  : clamp(estimate.reading)
       })
     }

@@ -69,7 +69,6 @@ export class Estimator {
    */
   estimate(instant: Date, factor?: CloudFactor): Estimate {
     const altitude = this.#sun.altitude(instant)
-
     const clearSky = this.#sky.illuminance(altitude)
 
     return new Estimate(altitude, clearSky, factor?.at(instant), factor?.perez(instant))

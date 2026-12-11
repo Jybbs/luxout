@@ -33,8 +33,6 @@ Each request names four fields under `minutely_15` and no others, and Open-Meteo
 | `direct_normal_irradiance_instant` | The sunlight straight from the sun on a surface facing it, in watts per square meter | The sky's clearness and brightness |
 | `dew_point_2m` | The dew point 2 m above the ground, in degrees Celsius | The water in the air, which sets the lux a watt yields |
 
-The last three are new to the request.
-
 ## The Place Each Request Carries
 
 <!-- place-lede -->

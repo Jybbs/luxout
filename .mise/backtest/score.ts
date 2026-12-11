@@ -115,7 +115,7 @@ export function compare(
       from,
       label,
       minutes       : held.length,
-      perez         : median(held, error(({ perez }) => perez)) ?? NaN,
+      perez         : median(held, error(({ reading }) => reading)) ?? NaN,
       standardError : (deviation(days, (day) => median(day, clear)) ?? NaN) / Math.sqrt(days.length)
     }]
   })

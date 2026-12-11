@@ -85,9 +85,9 @@ it('reads the Perez efficacy from 20° of sun and the clear-sky efficacy below i
   const [low, high] = await replay(estimator, place, steps(600), [minute(36, 1000), minute(38, 90_000)])
 
   expect(high?.altitude).toBeGreaterThan(20)
-  expect(high?.perez).not.toBe(high?.clearSky)
+  expect(high?.reading).not.toBe(high?.clearSky)
   expect(low?.altitude).toBeLessThan(20)
-  expect(low?.perez).toBe(low?.clearSky)
+  expect(low?.reading).toBe(low?.clearSky)
 })
 
 it('dates each minute by the station’s day', async () => {

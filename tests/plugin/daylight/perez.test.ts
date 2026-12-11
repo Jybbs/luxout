@@ -14,11 +14,20 @@ it('gives the same efficacy for the same sky whatever the instant within a day',
   expect(perezEfficacy({ ...CLEAR, time: NOON + 600_000 })).toBeCloseTo(perezEfficacy(CLEAR) ?? NaN, 1)
 })
 
-it('takes the coefficients of the clearness bin the sky falls in', () => {
-  const overcast = perezEfficacy({ ...CLEAR, diffuse: 300, direct: 0 })
+it.each([
+  { bin: { a: 96.63, b: -0.47, c: 11.5,  d: -9.16 }, diffuse: 300, direct: 0,   name: 'the first bin, at 1' },
+  { bin: { a: 92.72, b: 0.56,  c: 8.36,  d: -8.31 }, diffuse: 100, direct: 80,  name: 'the fourth bin, at 1.7' },
+  { bin: { a: 99.65, b: 1.86,  c: -4.46, d: -3.15 }, diffuse: 100, direct: 900, name: 'the last bin, at 8.8' }
+])('takes the coefficients of $name', ({ bin, diffuse, direct }) => {
+  expect(perezEfficacy({ ...CLEAR, diffuse, direct })).toBeCloseTo(
+    bin.a + bin.b * Math.exp(0.07 * 10 - 0.075) + bin.c * Math.cos(Math.PI / 6)
+      + bin.d * Math.log(diffuse * air(60) / extraterrestrial()),
+    6
+  )
+})
 
-  expect(overcast).toBeCloseTo(96.63 - 0.47 * Math.exp(0.07 * 10 - 0.075) + 11.5 * Math.cos(Math.PI / 6)
-    - 9.16 * Math.log(300 * air(60) / extraterrestrial()), 6)
+it('gives no efficacy where the fit turns negative', () => {
+  expect(perezEfficacy({ ...CLEAR, diffuse: 1e9 })).toBeUndefined()
 })
 
 it.each([

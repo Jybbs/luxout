@@ -1,7 +1,7 @@
 import * as v from '@badrap/valita'
 
-import type { Place }     from '../config/place.js'
-import { FetchFailure }   from './failure.js'
+import type { Place }                       from '../config/place.js'
+import { FetchFailure }                     from './failure.js'
 import { FORECAST_FIELDS, ForecastWindow } from './window.js'
 
 type Tuning = typeof REQUEST_TUNING

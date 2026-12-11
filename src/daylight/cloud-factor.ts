@@ -2,7 +2,7 @@ import { DEG2RAD } from 'astronomy-engine'
 
 import type { ForecastWindow } from '../weather/window.js'
 import type { ClearSky }       from './clear-sky.js'
-import { perezEfficacy }    from './perez.js'
+import { perezEfficacy }       from './perez.js'
 import type { Sun }            from './sun.js'
 
 /**
@@ -116,7 +116,7 @@ export class CloudFactor {
 
     const fraction = (instant.getTime() - before.time) / (after.time - before.time)
 
-    return { factor: before.factor + (after.factor - before.factor) * fraction, steps: [before, after] }
+    return { factor: lerp(before.factor, after.factor, fraction), steps: [before, after] }
   }
 
   /**
@@ -142,9 +142,8 @@ export class CloudFactor {
     if (before.efficacy === undefined || after.efficacy === undefined) return undefined
 
     const fraction = (instant.getTime() - before.time) / (after.time - before.time)
-    const mix      = (from: number, to: number): number => from + (to - from) * fraction
 
-    return mix(before.irradiance, after.irradiance) * mix(before.efficacy, after.efficacy)
+    return lerp(before.irradiance, after.irradiance, fraction) * lerp(before.efficacy, after.efficacy, fraction)
   }
 
   /**
@@ -160,6 +159,8 @@ export class CloudFactor {
       .slice(0, nearest)
   }
 }
+
+const lerp = (from: number, to: number, fraction: number): number => from + (to - from) * fraction
 
 function meanFactor(steps: readonly StepFactor[]): number {
   return steps.length === 0 ? 1 : steps.reduce((sum, step) => sum + step.factor, 0) / steps.length

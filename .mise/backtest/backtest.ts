@@ -6,7 +6,9 @@ import { Estimator }                       from '../../src/daylight/estimator.ts
 import { Sun }                             from '../../src/daylight/sun.ts'
 import { MODEL, archived, type Fetch }     from './archive.ts'
 import { replay, type Pair }               from './replay.ts'
-import { ALTITUDES, CLOUDS, compare, comparison, holds, score, table } from './score.ts'
+import {
+  ALTITUDES, CLOUDS, compare, comparison, holds, score, table
+} from './score.ts'
 import { BMS, Station }                    from './station.ts'
 
 const READINGS = [
@@ -16,7 +18,7 @@ const READINGS = [
   },
   {
     name : 'Perez efficacy from 20° of sun, clamped into the range HomeKit accepts',
-    read : ({ perez }: Pair) => perez
+    read : ({ reading }: Pair) => reading
   },
   { name: 'Estimate unclamped', read: ({ estimate }: Pair) => estimate }
 ]
