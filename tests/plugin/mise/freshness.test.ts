@@ -72,7 +72,10 @@ const TRACKED = [
 ]
 
 describe.concurrent('task freshness', () => {
-  test.for([...TRACKED, 'site:linkcheck'])('%s declares the sources it skips on', async (name, { expect }) => {
+  test.for([...TRACKED, 'site:linkcheck'])('%s declares the sources it skips on', async (
+    name,
+    { expect }
+  ) => {
     const { sources = [] } = await info(name) as Declared
 
     expect(sources).not.toEqual([])
@@ -90,7 +93,10 @@ describe.concurrent('task freshness', () => {
     expect(unmatched).toEqual([])
   })
 
-  test.for(Object.entries(WRITERS))('%s declares the outputs it writes', async ([name, outputs], { expect }) => {
+  test.for(Object.entries(WRITERS))('%s declares the outputs it writes', async (
+    [name, outputs],
+    { expect }
+  ) => {
     const declared = await info(name) as Declared
 
     expect(declared.outputs).toEqual(outputs)
@@ -102,7 +108,7 @@ describe.concurrent('task freshness', () => {
     expect(sources).toEqual(expect.arrayContaining(BUILT))
   })
 
-  test.for(Object.entries(SUITES))('%s declares sources covering each file its Vitest config reruns on', async (
+  test.for(Object.entries(SUITES))('%s declares sources covering each rerun file of its config', async (
     [name, config],
     { expect }
   ) => {
