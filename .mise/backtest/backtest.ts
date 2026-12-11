@@ -6,11 +6,18 @@ import { Estimator }                       from '../../src/daylight/estimator.ts
 import { Sun }                             from '../../src/daylight/sun.ts'
 import { MODEL, archived, type Fetch }     from './archive.ts'
 import { replay, type Pair }               from './replay.ts'
-import { ALTITUDES, CLOUDS, score, table } from './score.ts'
+import { ALTITUDES, CLOUDS, compare, comparison, holds, score, table } from './score.ts'
 import { BMS, Station }                    from './station.ts'
 
 const READINGS = [
-  { name: 'Reading clamped into the range HomeKit accepts', read: ({ reading }: Pair) => reading },
+  {
+    name : 'Clear-sky efficacy, clamped into the range HomeKit accepts',
+    read : ({ clearSky }: Pair) => clearSky
+  },
+  {
+    name : 'Perez efficacy from 20° of sun, clamped into the range HomeKit accepts',
+    read : ({ perez }: Pair) => perez
+  },
   { name: 'Estimate unclamped', read: ({ estimate }: Pair) => estimate }
 ]
 
@@ -37,6 +44,10 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
     new Station(values.cache, fetcher).span(values.from, values.to)
   ])
   const pairs = await replay(estimator, place, steps, minutes)
+  const bands = {
+    altitudes : compare(pairs, ALTITUDES, ({ altitude }) => altitude),
+    clouds    : compare(pairs, CLOUDS, ({ cloud }) => cloud)
+  }
 
   return [
     `Station: ${BMS.name}, at ${place.latitude}, ${place.longitude}`,
@@ -51,6 +62,13 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
       '',
       table('Total cloud cover', score(pairs, CLOUDS, ({ cloud }) => cloud, read)),
       ''
-    ])
+    ]),
+    'Perez efficacy against clear-sky efficacy',
+    '',
+    comparison('Sun altitude', bands.altitudes),
+    '',
+    comparison('Total cloud cover', bands.clouds),
+    '',
+    `Requirement 2 ${holds(bands.altitudes, bands.clouds) ? 'holds' : 'fails'}`
   ].join('\n')
 }

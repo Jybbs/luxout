@@ -49,8 +49,33 @@ The ratio means little while the sun sits low, where both figures run close to z
 
 <!-- /cloud-floor -->
 
+## The Efficacy Each Band of Sun Uses
+
+The factor sets how much sunlight reaches the ground, and an efficacy turns each watt of it into lux. From 20° of sun upward the reading takes the forecast's total sunlight times the Perez efficacy of global sunlight,[^perez1990] which the sky's clearness and brightness and the dew point set, so it follows the clouds. Below 20° it takes the clear-sky efficacy that [the clear-sky curve](./clear-sky.md) pairs with the sun's altitude, since the Perez efficacy raised the error there, from 0.31 to 0.37 under 5°.
+
+The table gives each band's error on the photometer replay over 2025, the median absolute logarithm of the ratio of the reading to the photometer, for the clear-sky efficacy alone and for the reading with the Perez efficacy from 20° upward.
+
+| **Sun Altitude** | **Efficacy Used** | **Clear-Sky Error** | **Perez Error** |
+|---|---|---|---|
+| -6° to 5° | Clear-sky | 0.31 | 0.31 |
+| 5° to 15° | Clear-sky | 0.42 | 0.42 |
+| 15° to 30° | Clear-sky below 20°, Perez from 20° | 0.27 | 0.25 |
+| 30° to 60° | Perez | 0.18 | 0.15 |
+| Above 60° | Perez | 0.24 | 0.25 |
+
+| **Total Cloud Cover** | **Clear-Sky Error** | **Perez Error** |
+|---|---|---|
+| 0% to 25% | 0.21 | 0.10 |
+| 25% to 50% | 0.13 | 0.11 |
+| 50% to 75% | 0.28 | 0.26 |
+| 75% to 100% | 0.51 | 0.50 |
+
+In no band does the Perez error rise by more than its standard error across the replay's days.
+
 ## The Ceiling
 
 The share holds at 1, so the clear-sky curve is the ceiling, and a cloud's bright edge never reads above a clear sky.
 
 [^reno2012]: Reno, Hansen, and Stein. 2012. "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis." Sandia National Laboratories, SAND2012-2389. <https://doi.org/10.2172/1039404>
+
+[^perez1990]: Perez et al. 1990. "Modeling daylight availability and irradiance components from direct and global irradiance." *Solar Energy* 44 (5): 271-289. <https://doi.org/10.1016/0038-092X(90)90055-H>

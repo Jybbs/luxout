@@ -392,7 +392,8 @@ export function placeTable({ marks }: RoundedPlace): string {
  */
 export function requestWords({ forecast, past }: typeof REQUEST_TUNING): string {
   return "Each fetch sends one request to [Open-Meteo's forecast API](https://open-meteo.com/en/docs) for "
-       + '`shortwave_radiation_instant` under `minutely_15`, covering '
+       + '`shortwave_radiation_instant`, `diffuse_radiation_instant`, `direct_normal_irradiance_instant`, '
+       + 'and `dew_point_2m` under `minutely_15`, covering '
        + `${past} steps before the current step and ${forecast} counted from it, so the window starts `
        + `${format.formatSteps(past)} back and its last step starts `
        + `${format.formatSteps(forecast - 1)} ahead.`

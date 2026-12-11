@@ -2,6 +2,7 @@ import { DEG2RAD } from 'astronomy-engine'
 
 import type { ForecastWindow } from '../weather/window.js'
 import type { ClearSky }       from './clear-sky.js'
+import { perezEfficacy }    from './perez.js'
 import type { Sun }            from './sun.js'
 
 /**
@@ -19,6 +20,15 @@ export interface Interpolation {
 interface StepFactor {
   factor : number
   time   : number
+}
+
+/**
+ * A step of the forecast with the Perez efficacy it takes, if any.
+ */
+interface PerezStep {
+  efficacy   : number | undefined
+  irradiance : number
+  time       : number
 }
 
 type Tuning = typeof CLOUD_TUNING
@@ -49,6 +59,7 @@ const HAURWITZ_PEAK        = 1098   // The irradiance that equation scales by co
 export class CloudFactor {
   readonly steps     : readonly StepFactor[]
   readonly #daylight : readonly StepFactor[]
+  readonly #efficacy : readonly (number | undefined)[]
   readonly #tuning   : Tuning
   readonly #window   : ForecastWindow
 
@@ -73,6 +84,13 @@ export class CloudFactor {
       return [{ factor: Math.min(Math.max(share, 0), 1), time }]
     })
 
+    this.#efficacy = window.times.map((time, index) => perezEfficacy({
+      altitude : sun.altitude(new Date(time)),
+      dewPoint : window.dewPoints[index] ?? NaN,
+      diffuse  : window.diffuses[index] ?? NaN,
+      direct   : window.directs[index] ?? NaN,
+      time
+    }))
     this.#tuning   = tuning
     this.#window   = window
     this.#daylight = [
@@ -99,6 +117,34 @@ export class CloudFactor {
     const fraction = (instant.getTime() - before.time) / (after.time - before.time)
 
     return { factor: before.factor + (after.factor - before.factor) * fraction, steps: [before, after] }
+  }
+
+  /**
+   * Interpolates the forecast's global irradiance and the Perez efficacy
+   * linearly between the two steps on either side of `instant`, and multiplies
+   * them.
+   *
+   * Returns:
+   *   The illuminance in lux, or `undefined` where the window does not cover
+   *   `instant` or either step holds no efficacy.
+   */
+  perez(instant: Date): number | undefined {
+    const bracket = this.#window.bracket(instant)
+
+    if (bracket === undefined) return undefined
+
+    const [before, after] = bracket.map((index) => ({
+      efficacy   : this.#efficacy[index],
+      irradiance : this.#window.irradiances[index] ?? 0,
+      time       : this.#window.times[index] ?? 0
+    })) as [PerezStep, PerezStep]
+
+    if (before.efficacy === undefined || after.efficacy === undefined) return undefined
+
+    const fraction = (instant.getTime() - before.time) / (after.time - before.time)
+    const mix      = (from: number, to: number): number => from + (to - from) * fraction
+
+    return mix(before.irradiance, after.irradiance) * mix(before.efficacy, after.efficacy)
   }
 
   /**

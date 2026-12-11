@@ -15,12 +15,25 @@ The plugin asks [Open-Meteo](https://open-meteo.com/en/docs) for the forecast on
 | **Tab** | **What the Face Shows** |
 |---|---|
 | Every hour | One request an hour, at 17 past, a minute drawn at random when Homebridge starts, so 24 requests a day. |
-| What it carries | Each request carries the place rounded to two decimals, 42.36, −71.06, which resolves it to about a kilometer, and fetches sunlight at the ground every 15 minutes, from 1 hour before the current step to the step 5 hours and 45 minutes after it. |
+| What it carries | Each request carries the place rounded to two decimals, 42.36, −71.06, which resolves it to about a kilometer, and fetches the sunlight at the ground, its diffuse and direct parts, and the dew point every 15 minutes, from 1 hour before the current step to the step 5 hours and 45 minutes after it. |
 | If an hour fails | The 08:17 request fails and is retried at 08:18, 08:20, 08:24, 08:32, and 08:48, each wait twice the last, then nothing more until 09:17, while the reading keeps using the 07:17 forecast. |
 
 <!-- /clock-table -->
 
 Open-Meteo's [terms](https://open-meteo.com/en/terms#privacy) say its free API may collect IP addresses and keeps server logs that may hold the coordinates a request carries, and deletes those logs after 90 days.
+
+## The Fields Each Request Asks For
+
+Each request names four fields under `minutely_15` and no others, and Open-Meteo sends back one value of each for every 15-minute step.
+
+| **Field** | **What It Holds** | **What the Plugin Uses It For** |
+|---|---|---|
+| `shortwave_radiation_instant` | The total sunlight on a horizontal surface, in watts per square meter | [The cloud factor](../estimate/cloud-factor.md) and the reading from 20° of sun |
+| `diffuse_radiation_instant` | The part of that sunlight the sky scatters, in watts per square meter | The sky's clearness and brightness, which set the lux a watt yields |
+| `direct_normal_irradiance_instant` | The sunlight straight from the sun on a surface facing it, in watts per square meter | The sky's clearness and brightness |
+| `dew_point_2m` | The dew point 2 m above the ground, in degrees Celsius | The water in the air, which sets the lux a watt yields |
+
+The last three are new to the request.
 
 ## The Place Each Request Carries
 

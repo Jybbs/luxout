@@ -59,7 +59,7 @@ export class Reading {
   #read(): void {
     try {
       const estimate = this.#estimator.estimate(new Date(), this.#factor)
-      const shown    = this.#sensor.report(estimate.lux)
+      const shown    = this.#sensor.report(estimate.reading)
       const lux      = figure.format(shown)
       const altitude = figure.format(estimate.altitude)
       const clearSky = figure.format(estimate.clearSky)
