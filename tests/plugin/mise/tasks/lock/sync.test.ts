@@ -5,7 +5,10 @@ import { PACKAGES, VET }      from '../../../common/mise.js'
 import { plant, test }        from '../../../common/scratch.js'
 import { type SyncRun, sync } from '../../../common/sync.js'
 
-const BAKE    = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--lockfile-only'])
+const BAKE    = PACKAGES.map((dir) => [
+  'bun', 'install', '--cwd', dir, '--lockfile-only',
+  ...dir === '.' ? ['--minimum-release-age=259200'] : []
+])
 const MISSING = ['mise', 'ls', '--json', '--missing', '--no-global']
 const LOCK    = [['mise', 'lock'], MISSING]
 

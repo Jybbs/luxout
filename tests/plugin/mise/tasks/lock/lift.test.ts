@@ -52,6 +52,7 @@ const CURRENT: Record<string, Answer> = {
   'mise version --json': json({ latest: '2026.9.18', version: '2026.10.12 macos-arm64 (2026-10-16)' })
 }
 const IGNORED                        = ['GHSA-fc5q-39xc-vjpf', 'GHSA-jjjj-kkkk-llll']
+const REASONED                       = IGNORED.map((id) => `${id} Waits on a patch`).join('\n')
 const LIFTED                         = '2'.repeat(40)
 const NOW                            = Date.parse('2026-10-20T12:00:00Z')
 const PINNED                         = '3'.repeat(40)
@@ -140,8 +141,8 @@ const CANNED: Record<string, Answer> = {
   'bun audit --cwd tests/plugin/homebridge --json' : json({}),
   'bun audit --cwd tests/plugin/vet/pinned --json' : json({}),
   'bun info --json @types/node time'               : json({ '26.6.5': ago(8) }),
-  'bun info --json unbash time'                    : json({ '6.0.0': ago(1) }),
-  'bun info --json vitest time'                    : json({ '5.0.5': ago(2) }),
+  'bun info --json unbash time'                    : json({ '6.0.0': ago(4) }),
+  'bun info --json vitest time'                    : json({ '5.0.5': ago(5) }),
   'bun outdated --cwd tests/plugin/homebridge'     : outdated(),
   'bun outdated --cwd tests/plugin/vet/pinned'     : outdated(),
   'mise config get --file .mise/config.toml min_version': { stdout: '2026.9.18\n' },
@@ -149,11 +150,11 @@ const CANNED: Record<string, Answer> = {
   'mise latest node@22'                            : { stdout: '22.23.3\n' },
   'mise latest node@24'                            : { stdout: '24.22.0\n' },
   'mise latest node@26'                            : { stdout: '26.12.0\n' },
-  'mise ls-remote --json aqua:jdx/mise 2026.10.12' : release(1, '2026.10.12'),
+  'mise ls-remote --json aqua:jdx/mise 2026.10.12' : release(4, '2026.10.12'),
   'mise ls-remote --json bun 1.4.3': json([{ created_at: ago(7), version: '1.4.3' }, { version: '1.4.30' }]),
   'mise ls-remote --json node 24.22.0'             : release(3, '24.22.0'),
   'mise ls-remote --json node 26.12.0'             : release(3, '26.12.0'),
-  'mise ls-remote --json zizmor 1.31.1'            : json([{ version: '1.31.1' }]),
+  'mise ls-remote --json zizmor 1.31.1'            : release(3, '1.31.1'),
   'mise run lock:sync'                             : {},
   'mise run repo:verify'                           : {},
   'bun audit --cwd . --json'                       : json(ADVISORIES, 1),
@@ -384,18 +385,18 @@ describe.concurrent('lock:lift', () => {
     const { status, steps, stdout } = await lift(scratch)
 
     expect({ status, steps }).toEqual({ status: 0, steps: [] })
-    expect(stdout).toMatchInlineSnapshot(`
-      "| **Pin**          | **Current** | **Newest** | **Major** | **Age** | **Clears**          | **Held** |
-      | ---------------- | ----------- | ---------- | --------- | ------- | ------------------- | -------- |
-      | @types/node      | 22.20.5     | 26.6.5     | yes       | 8 days  |                     | yes      |
-      | actions/checkout | v5.1.0      | v6.0.0     | yes       | 3 days  |                     |          |
-      | bun              | 1.4.2       | 1.4.3      | no        | 7 days  |                     |          |
-      | min_version      | 2026.9.18   | 2026.10.12 | no        | 1 day   |                     |          |
-      | node             | 26.10.0     | 26.12.0    | no        | 3 days  |                     |          |
-      | plugin:test:24   | 24.21.0     | 24.22.0    | no        | 3 days  |                     |          |
-      | unbash           | 5.0.0       | 6.0.0      | yes       | 1 day   |                     |          |
-      | vitest           | 5.0.3       | 5.0.5      | no        | 2 days  | GHSA-aaaa-bbbb-cccc |          |
-      | zizmor           | 1.30.1      | 1.31.1     | no        |         |                     |          |
+    expect(stdout.replace(/ +/g, ' ').replace(/-+/g, '-')).toMatchInlineSnapshot(`
+      "| **Pin** | **Current** | **Newest** | **Major** | **Age** | **Clears** | **Held** | **Waits** |
+      | - | - | - | - | - | - | - | - |
+      | @types/node | 22.20.5 | 26.6.5 | yes | 8 days | | yes | |
+      | actions/checkout | v5.1.0 | v6.0.0 | yes | 3 days | | | |
+      | bun | 1.4.2 | 1.4.3 | no | 7 days | | | |
+      | min_version | 2026.9.18 | 2026.10.12 | no | 4 days | | | |
+      | node | 26.10.0 | 26.12.0 | no | 3 days | | | |
+      | plugin:test:24 | 24.21.0 | 24.22.0 | no | 3 days | | | |
+      | unbash | 5.0.0 | 6.0.0 | yes | 4 days | | | |
+      | vitest | 5.0.3 | 5.0.5 | no | 5 days | GHSA-aaaa-bbbb-cccc | | |
+      | zizmor | 1.30.1 | 1.31.1 | no | 3 days | | | |
       "
     `)
   })
@@ -644,7 +645,51 @@ describe.concurrent('lock:lift', () => {
     })
 
     expect({ last: stdout.split('\n').at(-2), status, steps }).toEqual({
-      last   : 'Nothing is lifted, since every pin the table lists is held',
+      last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
+      status : 0,
+      steps  : []
+    })
+  })
+
+  test.for([
+    { age: 50, left: '22 hours' },
+    { age: 49.7, left: '23 hours' }
+  ])('lists a pin whose newest release is inside the window with its remaining hours, $age h old', async ({
+    age,
+    left
+  }, { expect, scratch }) => {
+    const { status, steps, stdout } = await lift(scratch, {
+      args   : ['--write'],
+      canned : {
+        ...CURRENT,
+        'bun info --json unbash time' : json({ '6.0.0': new Date(NOW - age * 3_600_000).toISOString() }),
+        'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
+      },
+      live: SETTLED
+    })
+
+    expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
+      last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
+      row    : ['unbash', '5.0.0', '6.0.0', 'yes', '2 days', '', '', left],
+      status : 0,
+      steps  : []
+    })
+  })
+
+  test('lists a pin of unknown release date as unknown and lifts nothing', async ({ expect, scratch }) => {
+    const { status, steps, stdout } = await lift(scratch, {
+      args   : ['--write'],
+      canned : {
+        ...CURRENT,
+        'bun info --json unbash time' : json({}),
+        'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
+      },
+      live: SETTLED
+    })
+
+    expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
+      last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
+      row    : ['unbash', '5.0.0', '6.0.0', 'yes', 'unknown', '', '', ''],
       status : 0,
       steps  : []
     })
@@ -701,7 +746,7 @@ describe.concurrent('lock:lift', () => {
       args   : ['--hold', 'vitest', '--write'],
       files  : { 'package.json': JSON.stringify({ devDependencies: shared }, null, 2) + '\n' },
       canned : {
-        'bun info --json @vitest/coverage-v8 time' : json({ '5.0.5': ago(2) }),
+        'bun info --json @vitest/coverage-v8 time' : json({ '5.0.5': ago(5) }),
         'bun outdated --cwd .'                     : outdated(
           ['@vitest/coverage-v8 (dev)', '5.0.3', '5.0.5'],
           ['vitest (dev)', '5.0.3', '5.0.5']
@@ -728,7 +773,7 @@ describe.concurrent('lock:lift', () => {
       live   : SETTLED,
       canned : {
         ...CURRENT,
-        'bun info --json homebridge time'     : json({ '2.5.0': ago(2) }),
+        'bun info --json homebridge time'     : json({ '2.5.0': ago(5) }),
         'bun info --json homebridge@2.5.0'    : json({}),
         'bun outdated --cwd .'                : outdated(['homebridge (dev)', '2.4.0', '2.5.0']),
         'bun outdated --cwd tests/plugin/vet/pinned' : outdated(['homebridge', '2.4.0', '2.5.0'])
@@ -816,7 +861,7 @@ describe.concurrent('lock:lift', () => {
         files  : { 'package.json': JSON.stringify({ devDependencies: pins }, null, 2) + '\n' },
         canned : {
           'bun info --json @homebridge/hap-nodejs@^2.2.3 version' : json('2.2.3'),
-          'bun info --json homebridge time'                      : json({ '2.5.0': ago(2) }),
+          'bun info --json homebridge time'                      : json({ '2.5.0': ago(5) }),
           'bun info --json homebridge@2.5.0'                     : json({
             dependencies: { '@homebridge/hap-nodejs': '^2.2.3' }
           }),
@@ -836,14 +881,14 @@ describe.concurrent('lock:lift', () => {
     { audits: true, ignore: '', message: '', patched: null, suffix: '' },
     {
       audits  : true,
-      ignore  : IGNORED.join(' '),
+      ignore  : REASONED,
       message : '',
       patched : null,
       suffix  : IGNORED.map((id) => ` --ignore=${id}`).join('')
     },
     {
       audits  : false,
-      ignore  : IGNORED.join(' '),
+      ignore  : REASONED,
       message : `\`${IGNORED[1]}\` has a patched release, so delete it from \`AUDIT_IGNORE\` `
               + 'in .mise/config.toml and lift to `picomatch` 4.0.8\n',
       patched : '4.0.8',
@@ -878,7 +923,7 @@ describe.concurrent('lock:lift', () => {
         stderr  : stderr
       }).toEqual({
         audited : audits ? calls.map((call) => ignoring(call).split(' ')) : [],
-        looked  : ignore.split(' ').filter(Boolean).map((id) => `advisories/${id}`),
+        looked  : ignore.split('\n').filter(Boolean).map((line) => `advisories/${line.split(' ')[0]}`),
         status  : audits ? 0 : 1,
         stderr  : message
       })
@@ -887,7 +932,7 @@ describe.concurrent('lock:lift', () => {
 
   test('stops before any audit where gh cannot read an AUDIT_IGNORE entry', async ({ expect, scratch }) => {
     const { commands, status } = await lift(scratch, {
-      env  : { AUDIT_IGNORE: IGNORED.join(' ') },
+      env  : { AUDIT_IGNORE: REASONED },
       fail : `advisories/${IGNORED[1]}`
     })
 
@@ -903,7 +948,7 @@ describe.concurrent('lock:lift', () => {
     const suffix     = ids.map((id) => ` --ignore=${id}`).join('')
     const ignoring   = (call: string): string => call.replace(/ --json$/, `${suffix} --json`)
     const { stdout } = await lift(scratch, {
-      env    : { AUDIT_IGNORE: ` ${ids.join('   ')} ` },
+      env    : { AUDIT_IGNORE: ids.map((id) => `  ${id}   Waits on a patch `).join('\n') + '\n' },
       live   : {
         ...LIVE,
         ...Object.fromEntries(ids.map((id) => [`advisories/${id}`, { vulnerabilities: [] }]))
