@@ -653,7 +653,7 @@ describe.concurrent('lock:lift', () => {
 
   test.for([
     { age: 50, left: '22 hours' },
-    { age: 49.5, left: '23 hours' }
+    { age: 49.7, left: '23 hours' }
   ])('lists a pin whose newest release is inside the window with its remaining hours, $age h old', async ({
     age,
     left
