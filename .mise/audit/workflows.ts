@@ -18,7 +18,8 @@ const GROUP       = /\((?:[^()]|\(\))+\)/g
 const IMAGE       = /^[a-z]+-\d[\w.-]*$/
 const PRESS       = 'site:press'
 const READY       = 'ready_for_review'
-const RUN         = /\bmise\s+run\s+((?:-\S+\s+)*)/g
+const REPORT      = '--report-file'
+const RUN         = /\bmise\s+run\s+((?:--report-file(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)\s+|-\S+\s+)*)/g
 const SKIP        = '--skip-deps'
 const STRING      = /'(?:[^']|'')*'/g
 const WORKFLOWS   = '.github/workflows/*.{yaml,yml}'
@@ -105,17 +106,31 @@ class Job {
         build.spot,
         'Site build'
       )],
+      ...passes(build.run, REPORT) ? [] : [new Finding(
+        `Step \`${build.label}\` builds the site without \`${REPORT}\` before its task, `
+      + 'so a failed build goes unnamed in the CI summary',
+        build.spot,
+        'Site build'
+      )],
       ...after.flatMap((step, offset) => {
         const terms = conjuncts(step.condition?.value, true)
 
         return [
-          ...step.run === '' || skips(step.run) ? [] : [new Finding(
+          ...step.run === '' || passes(step.run, SKIP) ? [] : [new Finding(
             `Step \`${step.label}\` runs after the site build without \`${SKIP}\` before its task, `
           + 'so it builds the site again',
             step.spot,
             'Site build'
           )],
-          ...offset === 0 || ['!cancelled()', reads].every((term) => terms.includes(term))
+          ...terms.includes('failure()') && terms.some((term) => term.includes('steps.')) ? [new Finding(
+            `Step \`${step.label}\` joins \`failure()\` and a step's outcome to its \`if\`, `
+          + 'so it can skip after a failed task and leave that task unnamed',
+            step.condition ?? step.spot,
+            'Site build'
+          )] : [],
+          ...offset === 0
+          || terms.includes('failure()')
+          || ['!cancelled()', reads].every((term) => terms.includes(term))
             ? []
             : [new Finding(
               `Step \`${step.label}\` joins no \`!cancelled()\` and \`${reads}\` `
@@ -186,7 +201,8 @@ class Workflow {
     const words   = new Set(String(group.value).match(/[\w.]+/g))
     const missing = [...CONTEXTS.difference(words)]
     const value   = cancel ? expression(cancel.value) : 'false'
-    const cancels = cancel && !['false', CANCEL].includes(value)
+    const terms   = value.includes('||') ? [value] : value.split('&&')
+    const cancels = cancel && value !== 'false' && !terms.includes(CANCEL)
 
     return [
       ...missing.length === 0 ? [] : [new Finding(
@@ -198,6 +214,12 @@ class Workflow {
       ...cancels ? [new Finding(
         `\`cancel-in-progress\` is \`${String(cancel.value)}\`, `
       + 'which cancels more than a superseded pull-request run',
+        cancel,
+        'Concurrency'
+      )] : [],
+      ...pull && cancel && terms.includes(CANCEL) && !terms.includes(DRAFT) ? [new Finding(
+        `\`cancel-in-progress\` joins no \`${DRAFT}\` through \`&&\`, `
+      + 'so a run reading the pull request as a draft cancels a run in progress',
         cancel,
         'Concurrency'
       )] : [],
@@ -399,10 +421,10 @@ function conjuncts(value: unknown, quoted = false): string[] {
   return text.includes('||') ? [text] : text.split('&&')
 }
 
-function skips(run: string): boolean {
+function passes(run: string, flag: string): boolean {
   const runs = [...run.matchAll(RUN)]
 
-  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/\s+/).includes(SKIP))
+  return runs.length > 0 && runs.every(([, flags]) => flags?.split(/[\s=]+/).includes(flag))
 }
 
 function expression(value: unknown): string {

@@ -1,8 +1,28 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "lockfile"
-#MISE description = "Verify the `bun.lock` of each package `.mise/lib/lock.sh` lists against its manifest, and `.mise/mise.lock` against `.mise/config.toml` through `mise lock --check`, failing on a locked version that nothing in `.mise/` declares any longer"
+#MISE description = "Verify the `bun.lock` of each package `.mise/lib/lock.sh` lists against its manifest and the `bunfig.toml` of each package below the root against the release window, and `.mise/mise.lock` against `.mise/config.toml` through `mise lock --check`, failing on a locked version that nothing in `.mise/` declares any longer"
 
 source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
+
+aged=true
+
+for dir in $(bun_packages | grep --fixed-strings --invert-match --line-regexp .); do
+  window=$(
+    bun --print \
+      'JSON.stringify(require("./" + process.argv[1]).install?.minimumReleaseAge)' \
+      "$dir/bunfig.toml" 2>/dev/null
+  ) || window="no file bun can read"
+
+  [[ "$window" != undefined ]] || window="no setting"
+
+  if [[ "$window" != "$release_age" ]]; then
+    echo "$dir/bunfig.toml sets no \`minimumReleaseAge\` of $release_age seconds" \
+         "under \`[install]\`, found $window" >&2
+    aged=false
+  fi
+done
+
+"$aged" || exit 1
 
 for dir in $(bun_packages); do
   bun install --cwd "$dir" --dry-run --frozen-lockfile
