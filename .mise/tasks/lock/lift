@@ -359,7 +359,7 @@ table() {
         .current,
         .newest,
         if .major then "yes" else "no" end,
-        if .age == null then "" else
+        if .age == null then "unknown" else
           (.age / 86400 | floor | "\(.) day\(if . == 1 then "" else "s" end)")
         end,
         (.clears | join(", ")),
@@ -577,7 +577,7 @@ fi
 [[ "$rows" != "[]" ]] || exit 0
 "$trying" || "$writing" || exit 0
 
-lifted=$(jq --compact-output 'map(select(.held or .waits | not))' <<<"$rows")
+lifted=$(jq --compact-output 'map(select(.held or .waits or .age == null | not))' <<<"$rows")
 
 if [[ "$lifted" == "[]" ]]; then
   echo "Nothing is lifted, since every pin the table lists is held or still waits"

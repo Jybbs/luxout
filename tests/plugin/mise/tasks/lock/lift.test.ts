@@ -154,7 +154,7 @@ const CANNED: Record<string, Answer> = {
   'mise ls-remote --json bun 1.4.3': json([{ created_at: ago(7), version: '1.4.3' }, { version: '1.4.30' }]),
   'mise ls-remote --json node 24.22.0'             : release(3, '24.22.0'),
   'mise ls-remote --json node 26.12.0'             : release(3, '26.12.0'),
-  'mise ls-remote --json zizmor 1.31.1'            : json([{ version: '1.31.1' }]),
+  'mise ls-remote --json zizmor 1.31.1'            : release(3, '1.31.1'),
   'mise run lock:sync'                             : {},
   'mise run repo:verify'                           : {},
   'bun audit --cwd . --json'                       : json(ADVISORIES, 1),
@@ -396,7 +396,7 @@ describe.concurrent('lock:lift', () => {
       | plugin:test:24 | 24.21.0 | 24.22.0 | no | 3 days | | | |
       | unbash | 5.0.0 | 6.0.0 | yes | 4 days | | | |
       | vitest | 5.0.3 | 5.0.5 | no | 5 days | GHSA-aaaa-bbbb-cccc | | |
-      | zizmor | 1.30.1 | 1.31.1 | no | | | | |
+      | zizmor | 1.30.1 | 1.31.1 | no | 3 days | | | |
       "
     `)
   })
@@ -671,6 +671,25 @@ describe.concurrent('lock:lift', () => {
     expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
       last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
       row    : ['unbash', '5.0.0', '6.0.0', 'yes', '2 days', '', '', left],
+      status : 0,
+      steps  : []
+    })
+  })
+
+  test('lists a pin of unknown release date as unknown and lifts nothing', async ({ expect, scratch }) => {
+    const { status, steps, stdout } = await lift(scratch, {
+      args   : ['--write'],
+      canned : {
+        ...CURRENT,
+        'bun info --json unbash time' : json({}),
+        'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
+      },
+      live: SETTLED
+    })
+
+    expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
+      last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
+      row    : ['unbash', '5.0.0', '6.0.0', 'yes', 'unknown', '', '', ''],
       status : 0,
       steps  : []
     })
