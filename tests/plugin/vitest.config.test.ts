@@ -239,6 +239,10 @@ function spawns(file: string, follows: (path: string) => boolean, seen = new Set
   })
 }
 
+it('shares one module environment across files, resetting cached modules at the start of each', () => {
+  expect(config.test).toMatchObject({ isolate: false, setupFiles: ['tests/plugin/common/modules.ts'] })
+})
+
 it('fails a case with no assertion, shuffles the order, and undoes every spy and stub', () => {
   expect(config.test).toMatchObject({
     expect        : { requireAssertions: true },

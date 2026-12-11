@@ -27,7 +27,7 @@ export default defineConfig({
     resolveSnapshotPath : (testPath, extension) => testPath + extension,
     restoreMocks        : true,
     sequence            : { shuffle: true },
-    setupFiles          : ['../tests/plugin/common/modules.ts'],
+    setupFiles          : ['../tests/site/common/modules.ts'],
     unstubEnvs          : true,
     unstubGlobals       : true,
 
