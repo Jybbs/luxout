@@ -78,8 +78,6 @@ const test                           = base
   .extend('comparisons', { scope: 'file' }, async () => {
     const pin        = (current: string): string => `pkg-${current}`
     const { stdout } = await alone({
-      live: SETTLED,
-
       canned: {
         ...CURRENT,
         ...Object.fromEntries(COMPARISONS.map(({ current, newest }) => [
@@ -103,8 +101,6 @@ const test                           = base
     const current                      = '2.0.0-alpha.21'
     const pin                          = (tags: string): string => tags.replaceAll(' ', '-')
     const { commands, status, stdout } = await alone({
-      live: SETTLED,
-
       canned: {
         ...CURRENT,
         ...Object.fromEntries(PRERELEASES.flatMap(({ latest, next, tags }) => [
@@ -249,7 +245,6 @@ const FILES = {
     engines         : { node: '^22.23.3 || ^24.21.0 || ^26.10.0' }
   }, null, 2) + '\n'
 }
-const LIVE: Record<string, unknown> = {}
 const LIFT = {
   ...FILES,
   '.mise/config.toml'             : 'min_version = "2026.10.12"\n\n[tools]\n'
@@ -262,7 +257,6 @@ const LIFT = {
     engines         : { node: '^22.23.3 || ^24.22.0 || ^26.12.0' }
   }, null, 2) + '\n'
 }
-const SETTLED: Record<string, unknown> = LIVE
 
 function ago(days: number): string {
   return new Date(NOW - days * 86_400_000).toISOString()
@@ -299,7 +293,7 @@ function json(value: unknown, status = 0): Answer {
  */
 async function lift(
   scratch                                                                                        : string,
-  { args = [], canned = {}, edits = {}, env = {}, fail, files = {}, live = LIVE, staged = false } : Setup = {}
+  { args = [], canned = {}, edits = {}, env = {}, fail, files = {}, live = {}, staged = false } : Setup = {}
 ) {
   await plant(scratch, { ...FILES, ...files })
 
@@ -396,13 +390,26 @@ describe.concurrent('lock:lift', () => {
   test.for([{ args: [] }, { args: ['--try', '--write'] }])(
     'prints only that every pin stands at its newest release where none lags, given $args',
     async ({ args }, { expect, scratch }) => {
-      const { status, steps, stdout } = await lift(scratch, { args, canned: CURRENT, live: SETTLED })
+      const { status, steps, stdout } = await lift(scratch, { args, canned: CURRENT })
 
       expect({ status, steps, stdout }).toEqual({
         status : 0,
         steps  : [],
         stdout : 'Every pin stands at its newest release\n'
       })
+    }
+  )
+
+  test.for([
+    { args: [], pinned: false },
+    { args: ['--try'], pinned: false },
+    { args: ['--write'], pinned: true }
+  ])(
+    'runs pinact where none lags only under --write, given $args',
+    async ({ args, pinned }, { expect, scratch }) => {
+      const { commands } = await lift(scratch, { args, canned: CURRENT })
+
+      expect(commands.some((command) => command.join(' ') === PINACT)).toBe(pinned)
     }
   )
 
@@ -421,7 +428,6 @@ describe.concurrent('lock:lift', () => {
     const { stdout } = await lift(scratch, {
       env    : { LIFT_NOW: undefined },
       files  : { 'package.json': JSON.stringify({ devDependencies: { pkg: '1.0.0' } }) },
-      live   : SETTLED,
       canned : {
         ...CURRENT,
         'bun info --json pkg time' : json({ '1.0.1': released }),
@@ -623,8 +629,7 @@ describe.concurrent('lock:lift', () => {
   test('lifts nothing where every pin the table lists is held', async ({ expect, scratch }) => {
     const { status, steps, stdout } = await lift(scratch, {
       args   : ['--write'],
-      canned : { ...CURRENT, 'bun outdated --cwd .': outdated(['@types/node (dev)', '22.20.5', '26.6.5']) },
-      live   : SETTLED
+      canned : { ...CURRENT, 'bun outdated --cwd .': outdated(['@types/node (dev)', '22.20.5', '26.6.5']) }
     })
 
     expect({ last: stdout.split('\n').at(-2), status, steps }).toEqual({
@@ -647,8 +652,7 @@ describe.concurrent('lock:lift', () => {
         ...CURRENT,
         'bun info --json unbash time' : json({ '6.0.0': new Date(NOW - age * 3_600_000).toISOString() }),
         'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
-      },
-      live: SETTLED
+      }
     })
 
     expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
@@ -666,8 +670,7 @@ describe.concurrent('lock:lift', () => {
         ...CURRENT,
         'bun info --json unbash time' : json({}),
         'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
-      },
-      live: SETTLED
+      }
     })
 
     expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
@@ -753,7 +756,6 @@ describe.concurrent('lock:lift', () => {
     const { commands, status, stdout } = await lift(scratch, {
       args   : ['--write'],
       files  : { 'package.json': manifest, 'tests/plugin/vet/floor/package.json': floor },
-      live   : SETTLED,
       canned : {
         ...CURRENT,
         'bun info --json homebridge time'     : json({ '2.5.0': ago(5) }),
@@ -793,7 +795,6 @@ describe.concurrent('lock:lift', () => {
   test('lifts a pin the Homebridge UI package holds into its own manifest', async ({ expect, scratch }) => {
     const { status, stdout } = await lift(scratch, {
       args   : ['--write'],
-      live   : SETTLED,
       canned : {
         ...CURRENT,
         'bun info --json homebridge-config-ui-x time' : json({ '5.30.0': ago(4) }),
@@ -892,7 +893,6 @@ describe.concurrent('lock:lift', () => {
         canned : Object.fromEntries(calls.map((call) => [ignoring(call), CANNED[call] ?? {}])),
         env    : { AUDIT_IGNORE: ignore },
         live   : {
-          ...LIVE,
           [`advisories/${IGNORED[0]}`] : advisory(null),
           [`advisories/${IGNORED[1]}`] : advisory(patched)
         }
@@ -932,10 +932,7 @@ describe.concurrent('lock:lift', () => {
     const ignoring   = (call: string): string => call.replace(/ --json$/, `${suffix} --json`)
     const { stdout } = await lift(scratch, {
       env    : { AUDIT_IGNORE: ids.map((id) => `  ${id}   Waits on a patch `).join('\n') + '\n' },
-      live   : {
-        ...LIVE,
-        ...Object.fromEntries(ids.map((id) => [`advisories/${id}`, { vulnerabilities: [] }]))
-      },
+      live   : Object.fromEntries(ids.map((id) => [`advisories/${id}`, { vulnerabilities: [] }])),
       canned : {
         ...Object.fromEntries(calls.map((call) => [ignoring(call), CANNED[call] ?? {}])),
         [ignoring('bun audit --cwd tests/plugin/homebridge --json')]: json(ADVISORIES, 1)
