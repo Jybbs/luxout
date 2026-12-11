@@ -3,16 +3,16 @@
 #MISE description = "Typecheck the site's TypeScript and its suite under `tests/site`, each under its own `tsconfig.json`"
 #MISE dir         = "site"
 #MISE sources     = [
-#MISE   ".mise/**",
-#MISE   "bun.lock",
-#MISE   "config.schema.json",
-#MISE   "package.json",
-#MISE   "site/**",
-#MISE   "src/**",
-#MISE   "tests/**",
+#MISE   "**",
+#MISE   "../.mise/**",
+#MISE   "../bun.lock",
+#MISE   "../config.schema.json",
+#MISE   "../package.json",
+#MISE   "../src/**",
+#MISE   "../tests/**",
 #MISE   "!**/node_modules/**",
-#MISE   "!site/.vitepress/.temp/**",
-#MISE   "!site/.vitepress/dist/**"
+#MISE   "!.vitepress/.temp/**",
+#MISE   "!.vitepress/dist/**"
 #MISE ]
 
 tsc -p .vitepress

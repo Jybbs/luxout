@@ -3,19 +3,19 @@
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Record the README's Day Estimate preview and draw its start cards and its credit again from the site's drawings, rewriting the files under `site/public/readme/` that the site's suite pins"
 #MISE dir         = "site"
-#MISE outputs     = ["site/public/readme/**"]
+#MISE outputs     = ["public/readme/**"]
 #MISE sources     = [
-#MISE   ".mise/config.toml",
-#MISE   ".mise/mise.lock",
-#MISE   "bun.lock",
-#MISE   "package.json",
-#MISE   "site/**",
-#MISE   "src/**",
-#MISE   "tests/**",
+#MISE   "**",
+#MISE   "../.mise/config.toml",
+#MISE   "../.mise/mise.lock",
+#MISE   "../bun.lock",
+#MISE   "../package.json",
+#MISE   "../src/**",
+#MISE   "../tests/**",
 #MISE   "!**/node_modules/**",
-#MISE   "!site/.vitepress/.temp/**",
-#MISE   "!site/.vitepress/dist/**",
-#MISE   "!site/public/readme/**"
+#MISE   "!.vitepress/.temp/**",
+#MISE   "!.vitepress/dist/**",
+#MISE   "!public/readme/**"
 #MISE ]
 
 vitest run \
