@@ -9,7 +9,7 @@ import { createMarkdownRenderer, disposeMdItInstance } from 'vitepress'
  * later caller, so each build clears it first and the files sharing a worker
  * each get the folder and options they name.
  */
-export async function renderer(srcDir: string, options: MarkdownOptions | undefined) {
+export function renderer(srcDir: string, options: MarkdownOptions | undefined) {
   disposeMdItInstance()
   return createMarkdownRenderer(srcDir, options)
 }
