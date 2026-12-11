@@ -15,7 +15,7 @@ interface Setup {
 
 const ADVISORY  = 'GHSA-aaaa-bbbb-cccc'
 const FOUND     = {
-  [ADVISORY]: [{
+  'engine.io': [{
     id                  : 1,
     url                 : `https://github.com/advisories/${ADVISORY}`,
     vulnerable_versions : '<6.6.12'
@@ -102,6 +102,18 @@ describe.concurrent('lock:audit', () => {
     })
   })
 
+  test('fails on an advisory against a pinned tool with no patched release', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, { mise: json({ ...REPORT, vulnerabilities: [{ ...TOOL, fixed: [] }] }, 1) })
+
+    expect(run).toMatchObject({
+      status : 1,
+      stderr : '`GO-2026-0001` advises against `jq` 1.8.2, no patched release\n'
+    })
+  })
+
   test('fails on an advisory against a package in any lockfile, naming the range it affects', async ({
     expect,
     scratch
@@ -110,7 +122,7 @@ describe.concurrent('lock:audit', () => {
 
     expect(run).toMatchObject({
       status : 1,
-      stderr : `\`${ADVISORY}\` advises against \`${ADVISORY}\` in tests/plugin/vet/pinned, `
+      stderr : `\`${ADVISORY}\` advises against \`engine.io\` in tests/plugin/vet/pinned, `
              + 'affecting <6.6.12\n'
     })
   })

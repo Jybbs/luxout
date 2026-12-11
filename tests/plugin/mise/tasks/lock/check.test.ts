@@ -93,8 +93,8 @@ describe.concurrent('lock:check', () => {
   })
 
   test.for([
-    { found: 'no file', windows: { 'tests/plugin/homebridge': null } },
-    { found: 'undefined', windows: { 'tests/plugin/vet/floor': '[install]\n' } },
+    { found: 'no file bun can read', windows: { 'tests/plugin/homebridge': null } },
+    { found: 'no setting', windows: { 'tests/plugin/vet/floor': '[install]\n' } },
     { found: '86400', windows: { 'tests/plugin/vet/floor': '[install]\nminimumReleaseAge = 86400\n' } },
     { found: '"259200"', windows: { 'tests/plugin/vet/pinned': '[install]\nminimumReleaseAge = "259200"\n' } }
   ])('fails before any install where a package holds the window as $found', async ({ found, windows }, {

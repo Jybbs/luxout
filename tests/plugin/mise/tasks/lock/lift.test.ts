@@ -651,15 +651,18 @@ describe.concurrent('lock:lift', () => {
     })
   })
 
-  test('lists a pin whose newest release is inside the window with its remaining hours', async ({
-    expect,
-    scratch
-  }) => {
+  test.for([
+    { age: 50, left: '22 hours' },
+    { age: 49.5, left: '23 hours' }
+  ])('lists a pin whose newest release is inside the window with its remaining hours, $age h old', async ({
+    age,
+    left
+  }, { expect, scratch }) => {
     const { status, steps, stdout } = await lift(scratch, {
       args   : ['--write'],
       canned : {
         ...CURRENT,
-        'bun info --json unbash time' : json({ '6.0.0': new Date(NOW - 50 * 3_600_000).toISOString() }),
+        'bun info --json unbash time' : json({ '6.0.0': new Date(NOW - age * 3_600_000).toISOString() }),
         'bun outdated --cwd .'        : outdated(['unbash (dev)', '5.0.0', '6.0.0'])
       },
       live: SETTLED
@@ -667,7 +670,7 @@ describe.concurrent('lock:lift', () => {
 
     expect({ last: stdout.split('\n').at(-2), row: row(stdout, 'unbash'), status, steps }).toEqual({
       last   : 'Nothing is lifted, since every pin the table lists is held or still waits',
-      row    : ['unbash', '5.0.0', '6.0.0', 'yes', '2 days', '', '', '22 hours'],
+      row    : ['unbash', '5.0.0', '6.0.0', 'yes', '2 days', '', '', left],
       status : 0,
       steps  : []
     })

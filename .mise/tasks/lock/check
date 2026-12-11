@@ -11,11 +11,13 @@ for dir in $(bun_packages | grep --fixed-strings --invert-match --line-regexp .)
     bun --print \
       'JSON.stringify(require("./" + process.argv[1]).install?.minimumReleaseAge)' \
       "$dir/bunfig.toml" 2>/dev/null
-  ) || window=
+  ) || window="no file bun can read"
+
+  [[ "$window" != undefined ]] || window="no setting"
 
   if [[ "$window" != "$release_age" ]]; then
     echo "$dir/bunfig.toml sets no \`minimumReleaseAge\` of $release_age seconds" \
-         "under \`[install]\`, found ${window:-no file}" >&2
+         "under \`[install]\`, found $window" >&2
     aged=false
   fi
 done
