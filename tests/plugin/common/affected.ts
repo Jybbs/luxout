@@ -33,7 +33,7 @@ const fixtures     = join(import.meta.dirname, '..', 'mise', 'fixtures')
  *
  * The repository at `repo` holds the `planted` files and a copy of each
  * `copied` file, `tests/plugin/common/coverage.ts`,
- * `tests/plugin/common/paths.ts`, `tests/plugin/common/tags.ts`, and
+ * `tests/plugin/common/modules.ts`, `tests/plugin/common/paths.ts`, `tests/plugin/common/tags.ts`, and
  * `tests/plugin/common/triggers.ts`, taken from the repository the suite runs
  * in at the same path. A link at each `linked` path names its target, beside a
  * link to the `node_modules` of the repository the suite runs in. The task
@@ -51,6 +51,7 @@ export async function affected(
     ...[
       ...copied,
       'tests/plugin/common/coverage.ts',
+      'tests/plugin/common/modules.ts',
       'tests/plugin/common/paths.ts',
       'tests/plugin/common/tags.ts',
       'tests/plugin/common/triggers.ts'
