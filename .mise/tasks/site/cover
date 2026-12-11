@@ -2,6 +2,23 @@
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Run the site's suite under coverage as two runs started together, one recording the README previews and one running every other case, each passing any further arguments to Vitest, then merge their reports, failing where either run fails or a metric falls below the share `COVERAGE_FLOOR` sets"
 #MISE dir         = "site"
+#MISE outputs     = ["../.cache/site/coverage/**"]
+#MISE sources     = [
+#MISE   "**",
+#MISE   "../.gitattributes",
+#MISE   "../.github/**",
+#MISE   "../.gitignore",
+#MISE   "../.mise/**",
+#MISE   "../LICENSE",
+#MISE   "../bun.lock",
+#MISE   "../config.schema.json",
+#MISE   "../package.json",
+#MISE   "../src/**",
+#MISE   "../tests/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!.vitepress/.temp/**",
+#MISE   "!.vitepress/dist/**"
+#MISE ]
 
 cover=../.cache/site/cover
 blobs=$cover/blobs

@@ -2,6 +2,22 @@
 #MISE alias       = "test"
 #MISE depends     = ["plugin:bake"]
 #MISE description = "Run the plugin's suites, passing any further arguments to Vitest"
+#MISE sources     = [
+#MISE   ".gitattributes",
+#MISE   ".github/**",
+#MISE   ".gitignore",
+#MISE   ".mise/**",
+#MISE   "LICENSE",
+#MISE   "bun.lock",
+#MISE   "config.schema.json",
+#MISE   "package.json",
+#MISE   "site/**",
+#MISE   "src/**",
+#MISE   "tests/**",
+#MISE   "!**/node_modules/**",
+#MISE   "!site/.vitepress/.temp/**",
+#MISE   "!site/.vitepress/dist/**"
+#MISE ]
 
 release=$(mise tasks info --json "$MISE_TASK_NAME" | jq -r '.tools.node // empty')
 
