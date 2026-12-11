@@ -1,3 +1,5 @@
+release_age=259200
+
 bun_packages() {
   printf '%s\n' . tests/plugin/homebridge tests/plugin/vet/*
 }
@@ -12,4 +14,21 @@ install_seed() {
 
 lifted_packages() {
   bun_packages | grep --fixed-strings --invert-match --line-regexp tests/plugin/vet/floor
+}
+
+ignored_ids() {
+  awk 'NF { print $1 }' <<<"${AUDIT_IGNORE:-}"
+}
+
+patched_releases() {
+  gh api \
+    --jq '
+      [
+        .vulnerabilities[]
+        | select(.first_patched_version)
+        | "`\(.package.name)` \(.first_patched_version)"
+      ]
+      | join(", ")
+    ' \
+    "advisories/$1"
 }
