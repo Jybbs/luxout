@@ -148,6 +148,12 @@ test('drops a run left with an empty irradiance', async ({ scratch }) => {
   expect(await matched(estimator, place, minutes, scratch, hollow)).toEqual([])
 })
 
+test('leaves out a minute with the sun below civil twilight', async ({ scratch }) => {
+  const night = [{ cloud: 10, instant: new Date(Date.UTC(2026, 9, 4, 2, 30)), lux: 1 }]
+
+  expect(await matched(estimator, place, night, scratch, serving())).toEqual([])
+})
+
 it('scores each band by the median error of each model and the difference between them', () => {
   const rows = [row('2026-10-01', 0.3, 0.2), row('2026-10-02', 0.3, 0.2), row('2026-10-03', 0.3, 0.2)]
 
