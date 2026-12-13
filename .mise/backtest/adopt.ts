@@ -10,6 +10,8 @@ import { CLOUDS, TWILIGHT, within, type Band } from './score.ts'
  * error of that change across the days it covers.
  */
 interface Change {
+  after  : number  // The median absolute logarithm of the ratio under the fitted power
+  before : number  // The same under the cloud factor as it is
   change : number
   error  : number
 }
@@ -107,6 +109,11 @@ export function verdict(all: readonly Trial[]): string {
       return `| ${items.join(' | ')} |`
     }),
     '',
+    '| **Sun altitude** | **Scored on** | **Total cloud cover** | **Current error** | **Fitted error** |',
+    '|---|---|---|---|---|',
+    ...all.flatMap(({ band, cells, half }) => cells.map(({ after, before, label }) =>
+      `| ${[band, half === 0 ? 'Even days' : 'Odd days', label, before.toFixed(3), after.toFixed(3)].join(' | ')} |`)),
+    '',
     `Fitted powers replace the current cloud factor: ${adopted(all) ? 'yes' : 'no'}`
   ].join('\n')
 }
@@ -120,9 +127,14 @@ function miss(pair: Pair, power: number): number {
 }
 
 function shift(pairs: readonly Pair[], power: number): Change {
-  const move  = (held: readonly Pair[]): number => (median(held, (pair) => miss(pair, power)) ?? NaN)
-                                                 - (median(held, (pair) => miss(pair, 1)) ?? NaN)
+  const error = (held: readonly Pair[], at: number): number => median(held, (pair) => miss(pair, at)) ?? NaN
+  const move  = (held: readonly Pair[]): number => error(held, power) - error(held, 1)
   const daily = Array.from(group(pairs, ({ day }) => day).values(), move)
 
-  return { change: move(pairs), error: (deviation(daily) ?? NaN) / Math.sqrt(daily.length) }
+  return {
+    after  : error(pairs, power),
+    before : error(pairs, 1),
+    change : move(pairs),
+    error  : (deviation(daily) ?? NaN) / Math.sqrt(daily.length)
+  }
 }

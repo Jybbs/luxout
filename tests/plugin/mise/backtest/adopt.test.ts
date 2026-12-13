@@ -68,6 +68,37 @@ it('keeps the current cloud factor, naming the quarter, where one quarter of clo
   expect(verdict(all)).toContain('| 75% to 100% |')
 })
 
+it('fits each half on the other half’s days and names the half it scored', () => {
+  const all = trials(week((factor) => CLEAR * factor ** 0.5).map((each) =>
+    (Date.parse(each.day) / 86_400_000) % 2 === 1 ? each : { ...each, lux: CLEAR * each.factor ** 0.8 }))
+
+  expect(all.map(({ half, power }) => [half, power]))
+    .toEqual([[0, 0.5], [0, 0.5], [0, 0.5], [1, 0.8], [1, 0.8], [1, 0.8]])
+  expect(verdict(all)).toContain('| -6° to 5° | Even days | 0.50 |')
+})
+
+it('takes the standard error of the change across the scored days', () => {
+  const at = (day: number, factor: number, power: number): Pair =>
+    ({ ...pair(day, 11, 0, () => 0), cloud: undefined, factor, lux: CLEAR * factor ** power })
+  const [even] = trials([at(0, 0.25, 1), at(1, 0.25, 0.5), at(2, 0.64, 1), at(3, 0.64, 0.5)])
+
+  expect(even?.power).toBe(0.5)
+  expect(even?.error).toBeCloseTo(Math.log(0.64 / 0.25) / 4)
+})
+
+it('keeps the current cloud factor where a band falls by less than twice its standard error', () => {
+  const trial = { after: 0, before: 0, band: '', cells: [], change: -0.03, error: 0.02, half: 0, power: 0.5 }
+
+  expect(adopted(BANDS.flatMap(() => [trial, { ...trial, half: 1 }]))).toBe(false)
+})
+
+it('sets each cloud quarter’s error under the current and the fitted cloud factor in a table', () => {
+  const report = verdict(trials(week((factor) => CLEAR * factor ** 0.5)))
+
+  expect(report).toContain('| **Current error** | **Fitted error** |')
+  expect(report).toMatch(/\| -6° to 5° \| Even days \| 0% to 25% \| 0\.\d{3} \| 0\.000 \|/u)
+})
+
 it('keeps the current cloud factor where a band has no pairs to score', () => {
   expect(adopted(trials(week((factor) => CLEAR * factor ** 0.5).filter(({ altitude }) => altitude > 0))))
     .toBe(false)
