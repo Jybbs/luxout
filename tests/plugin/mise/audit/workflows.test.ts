@@ -39,7 +39,7 @@ const CI        = [
   '          - task: plugin:test:22',
   '            tools: bun node@22.23.3',
   '    steps:',
-  `      - uses: actions/checkout@${COMMIT}`,
+  `      - uses: actions/checkout@${COMMIT} # v7.0.1`,
   '      - uses: $/.github/actions/provision',
   '        with:',
   '          tools: ${{ matrix.tools }}',
@@ -312,7 +312,7 @@ describe('a workflow on its own', () => {
       name : 'a job calling a reusable workflow, which takes no `timeout-minutes`',
       text : CI
         .replace('  brief:', `  call:\n    if: ${GUARD}\n`
-                           + `    uses: o/r/.github/workflows/x.yml@${COMMIT}\n  brief:`)
+                           + `    uses: o/r/.github/workflows/x.yml@${COMMIT} # v7.0.1\n  brief:`)
         .replace('[check]', '[call, check]')
     },
     {
@@ -347,7 +347,10 @@ describe('the workflows together', () => {
       line    : 35,
       message : `\`actions/checkout\` pins ${OTHER}, whereas ${FILE}:22 pins ${COMMIT}`,
       name    : 'an action pinned to two commits',
-      text    : CI.replace('mise run gha:brief', `x\n      - uses: actions/checkout@${OTHER}\n      - run: x`)
+      text    : CI.replace(
+        'mise run gha:brief',
+        `x\n      - uses: actions/checkout@${OTHER} # v7.0.0\n      - run: x`
+      )
     },
     {
       line    : 25,
@@ -390,7 +393,7 @@ describe('the workflows together', () => {
 
   test('holds the pins in a composite action to those in every workflow', async ({ scratch }) => {
     const actions = new Actions({
-      '.github/actions/a/action.yml': `runs:\n  steps:\n    - uses: actions/checkout@${OTHER}\n`
+      '.github/actions/a/action.yml': `runs:\n  steps:\n    - uses: actions/checkout@${OTHER} # v7.0.0\n`
     })
 
     expect(await audit(scratch, CI, actions)).toMatchObject([{
@@ -527,7 +530,7 @@ describe('a job that builds the site', () => {
   test('reports nothing on a later step that runs no command', async ({ scratch }) => {
     const step = [
       '',
-      `      - uses: actions/checkout@${COMMIT}`,
+      `      - uses: actions/checkout@${COMMIT} # v7.0.1`,
       "        if: ${{ !cancelled() && steps.press.outcome == 'success' }}"
     ].join('\n')
 
@@ -585,7 +588,7 @@ describe('a job that builds the site', () => {
     const text = LINKS
       .replace('      - name: Bundle\n        run', '      - run')
       .replace('--skip-deps site:inspect', 'site:inspect')
-      .concat(`\n      - uses: actions/checkout@${COMMIT}`)
+      .concat(`\n      - uses: actions/checkout@${COMMIT} # v7.0.1`)
 
     expect((await audit(scratch, text)).map(({ message }) => message)).toEqual([
       expect.stringContaining('Step `mise run site:inspect` runs after'),
