@@ -1,3 +1,5 @@
+import { FORECAST_FIELDS } from '../../../../src/weather/window.ts'
+
 /**
  * One labeled row of the credit, its value linked where `href` names an
  * address and led by the fields `codes` names where it changes them.
@@ -22,12 +24,7 @@ export interface CreditRow {
 export const CREDIT = {
   creator   : 'Patrick Zippenfenig',
   doi       : '10.5281/zenodo.7970649',
-  fields    : [
-    'dew_point_2m',
-    'diffuse_radiation_instant',
-    'direct_normal_irradiance_instant',
-    'shortwave_radiation_instant'
-  ],
+  fields    : FORECAST_FIELDS,
   heading   : 'Credits',
   lede      : 'The forecast behind every reading, and the terms it is shared under.',
   license   : { href: 'https://creativecommons.org/licenses/by/4.0/', text: 'CC BY 4.0' },
