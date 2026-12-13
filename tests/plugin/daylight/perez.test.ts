@@ -16,7 +16,7 @@ it('gives the same efficacy for the same sky whatever the instant within a day',
 
 it.each([
   { bin: { a: 96.63, b: -0.47, c: 11.5,  d: -9.16 }, diffuse: 300, direct: 0,   name: 'the first bin, at 1' },
-  { bin: { a: 92.72, b: 0.56,  c: 8.36,  d: -8.31 }, diffuse: 100, direct: 80,  name: 'the fourth bin, at 1.7' },
+  { bin: { a: 92.72, b: 0.56,  c: 8.36,  d: -8.31 }, diffuse: 100, direct: 80,  name: 'the fourth bin, 1.7' },
   { bin: { a: 99.65, b: 1.86,  c: -4.46, d: -3.15 }, diffuse: 100, direct: 900, name: 'the last bin, at 8.8' }
 ])('takes the coefficients of $name', ({ bin, diffuse, direct }) => {
   expect(perezEfficacy({ ...CLEAR, diffuse, direct })).toBeCloseTo(

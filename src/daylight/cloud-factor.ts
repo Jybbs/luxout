@@ -143,7 +143,9 @@ export class CloudFactor {
 
     const fraction = (instant.getTime() - before.time) / (after.time - before.time)
 
-    return lerp(before.irradiance, after.irradiance, fraction) * lerp(before.efficacy, after.efficacy, fraction)
+    const irradiance = lerp(before.irradiance, after.irradiance, fraction)
+
+    return irradiance * lerp(before.efficacy, after.efficacy, fraction)
   }
 
   /**

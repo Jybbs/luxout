@@ -90,7 +90,7 @@ test('logs the altitude, the clear sky, the factor, and both steps behind a read
   ]])
 })
 
-test('shows the Perez illuminance rather than the clear sky times the factor from 20° of sun', ({ bridge, log }) => {
+test('shows the Perez illuminance, not the clear sky times the factor, at 20° of sun', ({ bridge, log }) => {
   const { reading } = meter(bridge, log, delhi)
   const estimator   = new Estimator(new ClearSky(), new Sun(delhi))
   const window      = spaced(Array(28).fill(600), delhi, '2026-10-11T04:00:00Z')

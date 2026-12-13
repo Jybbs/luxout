@@ -22,11 +22,11 @@ interface Sky {
 const AIR_MASS_OFFSET  = 93.885  // Kasten and Young's zenith angle in degrees where the air mass diverges
 const AIR_MASS_RATE    = 0.15    // Kasten and Young's coefficient of the zenith angle's power
 const AIR_MASS_POWER   = -1.253  // Kasten and Young's exponent of the zenith angle
-const DEW_POINT_OFFSET = 0.075   // The offset of the exponent that turns the dew point into precipitable water
+const DEW_POINT_OFFSET = 0.075   // The offset of the exponent turning the dew point into precipitable water
 const DEW_POINT_RATE   = 0.07    // The slope of that exponent per degree Celsius
-const ECCENTRICITY     = 0.033   // The yearly swing of the Earth's distance from the sun, as a share of the constant
+const ECCENTRICITY     = 0.033   // The yearly swing of the Earth's distance from the sun, as a share
 const KAPPA            = 1.041   // Perez et al.'s coefficient of the cubed zenith angle in radians
-const SOLAR_CONSTANT   = 1367    // Perez et al.'s extraterrestrial normal irradiance, in watts per square meter
+const SOLAR_CONSTANT   = 1367    // Perez et al.'s extraterrestrial normal irradiance, in W/m²
 const YEAR             = 365
 
 /**
@@ -62,7 +62,8 @@ export function perezEfficacy({ altitude, dewPoint, diffuse, direct, time }: Sky
   const zenith     = (90 - altitude) * DEG2RAD
   const cubed      = KAPPA * zenith ** 3
   const clearness  = ((diffuse + direct) / diffuse + cubed) / (1 + cubed)
-  const mass       = 1 / (Math.cos(zenith) + AIR_MASS_RATE * (AIR_MASS_OFFSET - 90 + altitude) ** AIR_MASS_POWER)
+  const degrees    = AIR_MASS_OFFSET - 90 + altitude
+  const mass       = 1 / (Math.cos(zenith) + AIR_MASS_RATE * degrees ** AIR_MASS_POWER)
   const brightness = diffuse * mass / extraterrestrial(time)
   const water      = Math.exp(DEW_POINT_RATE * dewPoint - DEW_POINT_OFFSET)
   const bin        = BINS.findLast(({ from }) => clearness >= from) ?? BINS[0]
