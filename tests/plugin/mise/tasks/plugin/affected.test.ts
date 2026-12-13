@@ -4,9 +4,9 @@ import { join }       from 'node:path'
 
 import { describe } from 'vitest'
 
-import { ARGS, BASE, MERGE, affected, canned, reader } from '../../../common/affected.js'
-import { test }                                        from '../../../common/scratch.js'
-import { info }                                        from '../../../common/sync.js'
+import { ARGS, BASE, FIND, LOCAL, MERGE, affected, canned, reader } from '../../../common/affected.js'
+import { test }                                                     from '../../../common/scratch.js'
+import { info }                                                     from '../../../common/sync.js'
 
 const PLUGIN = ['mise', 'run', 'plugin:test', '--', '--changed', BASE, ...ARGS]
 const STORE  = '.mise/vet/node_modules/.bun/@luxout+base@1.0.0/node_modules/@luxout/base'
@@ -158,12 +158,30 @@ describe.concurrent('plugin:affected', () => {
     scratch
   }) => {
     expect(await canned(scratch, PLUGIN, 'plugin:affected'))
-      .toMatchObject({ commands: [MERGE, PLUGIN], status: 0 })
+      .toMatchObject({ commands: [FIND('origin/main'), MERGE, PLUGIN], status: 0 })
+  })
+
+  test('takes the merge base with a local main where there is no origin/main', async ({ expect, scratch }) => {
+    expect(await canned(scratch, PLUGIN, 'plugin:affected', undefined, ['origin/main']))
+      .toMatchObject({ commands: [FIND('origin/main'), FIND('main'), LOCAL, PLUGIN], status: 0 })
+  })
+
+  test('runs every test, naming the base it could not find, where neither ref exists', async ({
+    expect,
+    scratch
+  }) => {
+    const whole = ['mise', 'run', 'plugin:test', '--', ...ARGS]
+
+    expect(await canned(scratch, whole, 'plugin:affected', undefined, ['origin/main', 'main'])).toMatchObject({
+      commands : [FIND('origin/main'), FIND('main'), whole],
+      status   : 0,
+      stderr   : 'no `origin/main` or `main` to take a base from, so running every plugin test\n'
+    })
   })
 
   test.for([
-    { commands: [MERGE], failing: MERGE, name: '`git merge-base`' },
-    { commands: [MERGE, PLUGIN], failing: PLUGIN, name: '`plugin:test`' }
+    { commands: [FIND('origin/main'), MERGE], failing: MERGE, name: '`git merge-base`' },
+    { commands: [FIND('origin/main'), MERGE, PLUGIN], failing: PLUGIN, name: '`plugin:test`' }
   ])('fails once $name fails', async ({ commands, failing }, { expect, scratch }) => {
     expect(await canned(scratch, PLUGIN, 'plugin:affected', failing)).toMatchObject({ commands, status: 1 })
   })

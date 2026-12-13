@@ -4,10 +4,10 @@ import { join }         from 'node:path'
 
 import { describe } from 'vitest'
 
-import { PACKAGES, VET }                   from '../../../common/mise.js'
-import { plant, test }                     from '../../../common/scratch.js'
-import { type Answer, type SyncRun, sync } from '../../../common/sync.js'
-import { root }                            from '../../../common/paths.js'
+import { PACKAGES, VET }      from '../../../common/mise.js'
+import { plant, test }        from '../../../common/scratch.js'
+import { type SyncRun, sync } from '../../../common/sync.js'
+import { root }               from '../../../common/paths.js'
 
 interface Drift {
   config?  : (text: string) => string
@@ -20,8 +20,7 @@ const AGE      = 'JSON.stringify(require("./" + process.argv[1]).install?.minimu
 const NESTED   = PACKAGES.filter((dir) => dir !== '.')
 const AGES     = NESTED.map((dir) => ['bun', '--print', AGE, `${dir}/bunfig.toml`])
 const BUN      = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'])
-const CHECK    = ['mise', 'lock', '--check']
-const DRY      = ['mise', 'lock', '--dry-run', '--json']
+const EXTRA    = '[[tools.jq]]\nversion = "1.0.0"\nbackend = "aqua:jqlang/jq"\nspecifiers = ["1.0.0"]\n'
 const LINE     = /^tools\s*=\s*\{ node = "(?<release>[^"]+)" \}\n/gm
 const PIN      = (tool: string): RegExp => new RegExp(`^${tool}\\s*=\\s*"(?<release>[^"]+)"\\n`, 'm')
 const PLATFORM = /^\[tools\.watchexec\."platforms\.linux-x64"\]\n(?:.+\n)+\n/m
@@ -35,20 +34,19 @@ const [CONFIG, LINES] = await Promise.all([read('config.toml'), read('tasks/plug
 
 /**
  * Runs the task over scratch copies of `.mise/config.toml`, `.mise/mise.lock`,
- * and `.mise/tasks/`, the last so the dry run counts each tool a task declares,
+ * and `.mise/tasks/`, the last so the check counts each tool a task declares,
  * where `config`, `lock`, and `lines` edit the config, the lockfile, and
  * `.mise/tasks/plugin/lines.toml`, and `windows` replaces the `bunfig.toml` of
  * each package directory it keys, or leaves it out where it holds `null`. The real
- * `mise lock --check` reads the copies offline, and the real
- * `mise lock --dry-run --json` runs offline unless a stand-in answers it with `dry`.
+ * `mise lock --check` and `mise tasks ls` read the copies offline, with no GitHub
+ * token set.
  *
  * Returns:
  *   The run, whose `commands` hold each call the stand-ins received, in order.
  */
 async function check(
   scratch : string,
-  { config = String, lines = String, lock = String, windows = {} } : Drift,
-  dry     : Answer | null = null
+  { config = String, lines = String, lock = String, windows = {} } : Drift
 ): Promise<SyncRun> {
   await cp(join(root, '.mise', 'tasks'), join(scratch, '.mise', 'tasks'), { recursive: true })
   const bunfigs = NESTED.map((dir): [string, string | null | undefined] => [
@@ -65,8 +63,10 @@ async function check(
   })
 
   return sync(scratch, 'lock:check', {
-    canned : { ...Object.fromEntries(BUN.map((call) => [call.join(' '), {}])), [DRY.join(' ')]: dry },
+    canned : Object.fromEntries(BUN.map((call) => [call.join(' '), {}])),
     env    : {
+      GH_TOKEN                  : '',
+      GITHUB_TOKEN              : '',
       MISE_CONFIG_DIR           : join(scratch, 'tmp', 'mise', 'config'),
       MISE_OFFLINE              : '1',
       MISE_QUIET                : '1',
@@ -76,20 +76,11 @@ async function check(
 }
 
 describe.concurrent('lock:check', () => {
-  test('passes where each lockfile matches its manifest and the dry run drops no version', async ({
+  test('passes where each lockfile matches its manifest and the lock holds nothing stale', async ({
     expect,
     scratch
   }) => {
-    expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN, CHECK, DRY], status: 0 })
-  })
-
-  test('passes where the dry run adds a version and drops none', async ({ expect, scratch }) => {
-    const added = [{ name: 'node', new_versions: ['26.13.1', '26.13.2'], old_versions: ['26.13.1'] }]
-
-    expect(await check(scratch, {}, { stdout: JSON.stringify(added) })).toMatchObject({
-      commands : [...AGES, ...BUN, CHECK, DRY],
-      status   : 0
-    })
+    expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN], status: 0 })
   })
 
   test.for([
@@ -124,7 +115,7 @@ describe.concurrent('lock:check', () => {
     }
   ])('fails through mise lock --check on $kind', async ({ drift, reason }, { expect, scratch }) => {
     expect(await check(scratch, drift)).toMatchObject({
-      commands : [...AGES, ...BUN, CHECK],
+      commands : [...AGES, ...BUN],
       status   : 1,
       stderr   : expect.stringContaining(reason)
     })
@@ -133,37 +124,25 @@ describe.concurrent('lock:check', () => {
   test.for([
     {
       drift : { config: (text: string) => text.replace(PIN('watchexec'), '').replace(PIN('zizmor'), '') },
-      dry   : null,
       kind  : 'each version of a tool the config no longer declares',
       stale : ['watchexec', 'zizmor'].map((tool) => `${tool}@${release(CONFIG, PIN(tool))}`)
     },
     {
       drift : { lines: (text: string) => text.replaceAll(LINE, '') },
-      dry   : null,
       kind  : 'each version left once the tasks drop their tools tables',
       stale : [...LINES.matchAll(LINE)].map(({ groups }) => `node@${groups?.release}`)
     },
     {
-      drift : {},
-      kind  : 'a version the dry run replaces with another',
-      stale : ['node@26.13.1'],
-      dry   : {
-        stdout: JSON.stringify([{ name: 'node', new_versions: ['26.13.2'], old_versions: ['26.13.1'] }])
-      }
+      drift : { lock: (text: string) => `${text}\n${EXTRA}` },
+      kind  : 'a version the lockfile holds beside the one the config declares',
+      stale : ['jq@1.0.0']
     }
-  ])('fails naming $kind', async ({ drift, dry, stale }, { expect, scratch }) => {
-    expect(await check(scratch, drift, dry)).toMatchObject({
-      commands : [...AGES, ...BUN, CHECK, DRY],
+  ])('fails naming $kind', async ({ drift, stale }, { expect, scratch }) => {
+    expect(await check(scratch, drift)).toMatchObject({
+      commands : [...AGES, ...BUN],
       status   : 1,
       stderr   : `.mise/mise.lock locks ${stale.join(', ')}, which nothing in .mise/ declares any `
                + 'longer, so run `mise run relock`\n'
-    })
-  })
-
-  test('fails where the dry run exits nonzero', async ({ expect, scratch }) => {
-    expect(await check(scratch, {}, { status: 1 })).toMatchObject({
-      commands : [...AGES, ...BUN, CHECK, DRY],
-      status   : 1
     })
   })
 })

@@ -24,6 +24,8 @@ interface Checkout {
 export const ARGS  = ['--bail', '1']
 export const BASE  = '5cb3ee2'
 export const MERGE = ['git', 'merge-base', 'origin/main', 'HEAD']
+export const LOCAL = ['git', 'merge-base', 'main', 'HEAD']
+export const FIND  = (ref: string): string[] => ['git', 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`]
 const fixtures     = join(import.meta.dirname, '..', 'mise', 'fixtures')
 
 /**
@@ -86,14 +88,23 @@ export function reader(expression: string): string {
 /**
  * Runs `task` in `scratch` with `ARGS`, beside stand-ins for `git` and `mise`,
  * where the merge base is `BASE`, the `suite` call that runs the tests passes,
- * and the call `failing` names exits 1.
+ * the call `failing` names exits 1, and each ref `missing` names is absent.
  */
-export function canned(scratch: string, suite: string[], task: string, failing?: string[]): Promise<SyncRun> {
+export function canned(
+  scratch  : string,
+  suite    : string[],
+  task     : string,
+  failing? : string[],
+  missing  : string[] = []
+): Promise<SyncRun> {
   return sync(scratch, task, {
     args   : ARGS,
     canned : {
-      [MERGE.join(' ')] : { stdout: `${BASE}\n` },
-      [suite.join(' ')] : {},
+      [FIND('origin/main').join(' ')] : { status: missing.includes('origin/main') ? 1 : 0 },
+      [FIND('main').join(' ')]        : { status: missing.includes('main') ? 1 : 0 },
+      [MERGE.join(' ')]               : { stdout: `${BASE}\n` },
+      [LOCAL.join(' ')]               : { stdout: `${BASE}\n` },
+      [suite.join(' ')]               : {},
       ...failing && { [failing.join(' ')]: { status: 1 } }
     }
   })

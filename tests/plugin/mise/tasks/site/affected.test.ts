@@ -4,8 +4,8 @@ import { join }       from 'node:path'
 
 import { describe } from 'vitest'
 
-import { ARGS, BASE, MERGE, affected, canned, reader } from '../../../common/affected.js'
-import { test }                                        from '../../../common/scratch.js'
+import { ARGS, BASE, FIND, LOCAL, MERGE, affected, canned, reader } from '../../../common/affected.js'
+import { test }                                                     from '../../../common/scratch.js'
 
 /**
  * Two site tests, one listing the Markdown files of `guide/` through a module
@@ -187,12 +187,31 @@ describe.concurrent('site:affected', () => {
     expect,
     scratch
   }) => {
-    expect(await canned(scratch, SITE, 'site:affected')).toMatchObject({ commands: [MERGE, SITE], status: 0 })
+    expect(await canned(scratch, SITE, 'site:affected'))
+      .toMatchObject({ commands: [FIND('origin/main'), MERGE, SITE], status: 0 })
+  })
+
+  test('takes the merge base with a local main where there is no origin/main', async ({ expect, scratch }) => {
+    expect(await canned(scratch, SITE, 'site:affected', undefined, ['origin/main']))
+      .toMatchObject({ commands: [FIND('origin/main'), FIND('main'), LOCAL, SITE], status: 0 })
+  })
+
+  test('runs every test, naming the base it could not find, where neither ref exists', async ({
+    expect,
+    scratch
+  }) => {
+    const whole = ['mise', 'run', 'site:test', '--', ...ARGS]
+
+    expect(await canned(scratch, whole, 'site:affected', undefined, ['origin/main', 'main'])).toMatchObject({
+      commands : [FIND('origin/main'), FIND('main'), whole],
+      status   : 0,
+      stderr   : 'no `origin/main` or `main` to take a base from, so running every site test\n'
+    })
   })
 
   test.for([
-    { commands: [MERGE], failing: MERGE, name: '`git merge-base`' },
-    { commands: [MERGE, SITE], failing: SITE, name: '`site:test`' }
+    { commands: [FIND('origin/main'), MERGE], failing: MERGE, name: '`git merge-base`' },
+    { commands: [FIND('origin/main'), MERGE, SITE], failing: SITE, name: '`site:test`' }
   ])('fails once $name fails', async ({ commands, failing }, { expect, scratch }) => {
     expect(await canned(scratch, SITE, 'site:affected', failing)).toMatchObject({ commands, status: 1 })
   })
