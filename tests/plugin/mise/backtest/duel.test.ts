@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 import { expect, it, vi } from 'vitest'
 
 import { SINGLE, against, gaps, matched, type Matched } from '../../../../.mise/backtest/duel.ts'
@@ -31,7 +33,7 @@ type Hole = (field: string, step: number) => boolean
  * The run of `model` that starts at `time`, with the 25 steps the API serves,
  * leaving empty each field and step `hole` names.
  */
-function run(model: keyof typeof IRRADIANCE, time: string, hole: Hole = () => false): Response {
+function run(model: keyof typeof IRRADIANCE, time: string, hole: Hole = () => false, scale = 1): Response {
   const start = Date.parse(`${time}Z`) / 1000
   const field = (name: string, value: number) =>
     Array.from({ length: 25 }, (_, step) => hole(name, step) ? null : value)
@@ -39,9 +41,9 @@ function run(model: keyof typeof IRRADIANCE, time: string, hole: Hole = () => fa
   return Response.json({
     minutely_15: {
       dew_point_2m                     : field('dew_point_2m', 5),
-      diffuse_radiation_instant        : field('diffuse_radiation_instant', IRRADIANCE[model] * 0.3),
-      direct_normal_irradiance_instant : field('direct_normal_irradiance_instant', IRRADIANCE[model] * 1.2),
-      shortwave_radiation_instant      : field('shortwave_radiation_instant', IRRADIANCE[model]),
+      diffuse_radiation_instant        : field('diffuse_radiation_instant', IRRADIANCE[model] * scale * 0.3),
+      direct_normal_irradiance_instant : field('direct_normal_irradiance_instant', IRRADIANCE[model] * scale * 1.2),
+      shortwave_radiation_instant      : field('shortwave_radiation_instant', IRRADIANCE[model] * scale),
       time                             : Array.from({ length: 25 }, (_, step) => start + step * 900)
     }
   })
@@ -189,12 +191,18 @@ test('dates an evening minute by the station’s day and carries the earlier run
   scratch
 }) => {
   const dusk = [{ cloud: 10, instant: new Date(Date.UTC(2026, 9, 4, 0, 30)), lux: 100 }]
-  const rows = await matched(estimator, place, dusk, scratch, serving())
-  const held = rows.filter(({ lead }) => lead === 0)
+  const read = async (scale: number) => {
+    const dimmed = serving((model, time) => time === '2026-10-03T21:00'
+      ? run(model, time, undefined, scale)
+      : undefined)
+    const rows   = await matched(estimator, place, dusk, join(scratch, String(scale)), dimmed)
 
-  expect(rows.map(({ day }) => day)).toEqual(Array(rows.length).fill('2026-10-03'))
-  expect(held).toHaveLength(1)
-  expect(held[0]?.hrrr).not.toBe(held[0]?.rrfs)
+    return rows.find(({ lead }) => lead === 0)
+  }
+  const [bright, dim] = [await read(1), await read(0.05)]
+
+  expect([bright?.day, dim?.day]).toEqual(['2026-10-03', '2026-10-03'])
+  expect(dim?.hrrr).not.toBe(bright?.hrrr)
 })
 
 it('sets the gaps out as a table whose change is the RRFS error less the HRRR error', () => {
