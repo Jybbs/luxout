@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL }                                 from 'no
 import type * as Experimental from 'rolldown/experimental'
 import type * as Utils        from 'rolldown/utils'
 import stripJsonComments      from 'strip-json-comments'
+import { defaultExclude }     from 'vitest/config'
 import type { Vitest }        from 'vitest/node'
 
 /**
@@ -451,7 +452,8 @@ function programs(top: string): Map<string, string[]> {
 }
 
 /**
- * Lists each test file `include` matches under `root` that reads one of
+ * Lists each test file `include` matches under `root`, less Vitest's
+ * `defaultExclude`, that reads one of
  * `changed`. A test reads a file where its own source, or a module it imports
  * outside `node_modules`, holds a string naming the file or a program that
  * names it in turn, per `rooted`, or reads the pages of a VitePress site the
@@ -559,7 +561,7 @@ async function readers(changed: string[], include: string[], root: string, top: 
     return false
   }
 
-  const tests = globSync(include, { cwd: root }).map((file) => join(root, file))
+  const tests = globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file))
   const kept  = await Promise.all(tests.map(reads))
 
   return tests.filter((_, index) => kept[index])
@@ -844,7 +846,7 @@ export function traced(root: string, include: string[]): Traced {
 
   const cache    = new TsconfigCache()
   const data     = new Set<string>()
-  const modules  = new Set(globSync(include, { cwd: root }).map((file) => join(root, file)))
+  const modules  = new Set(globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file)))
   const reads    = new Set<string>()
   const resolver = new ResolverFactory(RESOLVING)
   const extender = resolver.cloneWithOptions({
