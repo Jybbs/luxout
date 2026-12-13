@@ -37,8 +37,9 @@ export class SampleDay {
   readonly cloud      : CloudFactor
   readonly date       : string
   readonly factors    : readonly number[]  // The cloud factor at each minute from midnight
+  readonly raw        : readonly number[]  // The lux before the clamp at each minute from midnight
   readonly readings   : readonly number[]  // The clamped lux at each minute from midnight
-  readonly sky        : ClearSky
+  readonly sky       : ClearSky
   readonly steps      : readonly (Interpolation['steps'] | undefined)[]  // The steps around each minute
   readonly sun        : Sun
   readonly window     : ForecastWindow
@@ -69,8 +70,9 @@ export class SampleDay {
     this.cloud      = factor
     this.date       = dateFormat.format(instant(0))
     this.factors    = estimates.map(({ factor }) => factor)
-    this.readings   = estimates.map(({ lux }) => clampLux(lux))
-    this.sky        = sky
+    this.raw        = estimates.map(({ reading }) => reading)
+    this.readings   = this.raw.map(clampLux)
+    this.sky       = sky
     this.steps      = estimates.map(({ steps }) => steps)
     this.sun        = sun
     this.window     = window

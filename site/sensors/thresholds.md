@@ -8,7 +8,7 @@ A sensor switches on at one level and off only once the reading passes the other
 
 <!-- gap-direction -->
 
-A sensor whose on level of 74,000 lux sits above its off level of 70,000 turns on as the reading rises to the on level and off once it falls below the off level.
+A sensor whose on level of 71,500 lux sits above its off level of 67,500 turns on as the reading rises to the on level and off once it falls below the off level.
 
 <!-- /gap-direction -->
 
@@ -20,10 +20,10 @@ A sensor whose on level sits below its off level runs the other way, turning on 
 
 | **From 11:15 to 13:00** | **Without a gap** | **With a gap** |
 |---|---|---|
-| On at | 74,000 lux | 74,000 lux |
-| Off below | 74,000 lux | 70,000 lux |
+| On at | 71,500 lux | 71,500 lux |
+| Off below | 71,500 lux | 67,500 lux |
 | Switches | 5 | 1 |
-| Switches at | 11:42, 11:50, 12:06, 12:21, 12:53 | 11:42 |
+| Switches at | 11:35, 11:55, 12:06, 12:20, 12:50 | 11:35 |
 
 <!-- /gap-table -->
 

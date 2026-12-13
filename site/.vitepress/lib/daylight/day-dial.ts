@@ -3,7 +3,8 @@ import { scaleLog }                                   from 'd3-scale'
 
 import { TWILIGHT }                     from '../../../../src/daylight/clear-sky.ts'
 import { CLOUD_TUNING }                 from '../../../../src/daylight/cloud-factor.ts'
-import { DIAL, type DialMarks }         from './dial-lens.ts'
+import { PEREZ_FLOOR }                  from '../../../../src/daylight/perez.ts'
+import { DIAL, type DialMarks }       from './dial-lens.ts'
 import * as format                      from './format.ts'
 import { luxRange }                     from './homekit.ts'
 import { SampleDay, crossings, runsOf } from './sample-day.ts'
@@ -128,7 +129,9 @@ export function dayDial(day: SampleDay): DayDial {
       name    : 'Day',
       to      : set,
       why     : 'By day, the clear sky follows the sun’s height, and the reading follows the clear sky, '
-              + `under it by the forecast’s share until ${day.clock(to)} and on it from then to sunset.`
+              + `under it until ${day.clock(to)}, by the forecast’s share below ${PEREZ_FLOOR}° of sun and `
+              + 'at the forecast’s sunlight times the Perez efficacy from there up, and on it from then to '
+              + 'sunset.'
     },
     {
       caption : `decades down in ${floorSet - set} min`,

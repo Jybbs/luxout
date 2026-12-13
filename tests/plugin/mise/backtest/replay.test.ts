@@ -38,7 +38,7 @@ it('holds the clamp to the range HomeKit’s ambient light level declares', () =
 it('reads the clear sky under a forecast far above it, clamped to the top of the range', async () => {
   const [noon] = await replay(estimator, place, steps(5000), [minute(43, 90_000)])
 
-  expect(noon).toMatchObject({ cloud: 50, lux: 90_000, reading: maxValue })
+  expect(noon).toMatchObject({ clearSky: maxValue, cloud: 50, lux: 90_000, reading: maxValue })
   expect(noon?.altitude).toBeGreaterThan(60)
   expect(noon?.estimate ?? 0).toBeGreaterThan(RANGE.max)
 })
@@ -91,7 +91,7 @@ it('reads the Perez efficacy from 20° of sun and the clear-sky efficacy below i
 })
 
 it('dates each minute by the station’s day', async () => {
-  const [pair] = await replay(estimator, place, steps(600), [minute(43, 90_000)])
+  const pairs = await replay(estimator, place, steps(600), [minute(26, 90_000), minute(43, 90_000)])
 
-  expect(pair?.day).toBe('2025-06-15')
+  expect(pairs.map(({ day }) => day)).toEqual(['2025-06-14', '2025-06-15'])
 })

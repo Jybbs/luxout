@@ -1,6 +1,6 @@
 # The Cloud Factor
 
-The cloud factor is the share of a clear sky's sunlight that reaches the ground, from 0 to 1, and the reading is the clear-sky curve times that share. Each fetch brings [Open-Meteo](https://open-meteo.com/en/docs)'s forecast of sunlight at the ground in steps of 15 minutes, and each minute takes the factor on the straight line between the two steps around it, so the reading moves every minute, with the sun and along that line.
+The cloud factor is the share of a clear sky's sunlight that reaches the ground, from 0 to 1, and below 20° of sun the reading is the clear-sky curve times that share. Each fetch brings [Open-Meteo](https://open-meteo.com/en/docs)'s forecast of sunlight at the ground in steps of 15 minutes, and each minute takes the factor on the straight line between the two steps around it, so the reading moves every minute, with the sun and along that line.
 
 ## The Share the Clouds Let Through
 
@@ -74,7 +74,7 @@ In no band does the Perez error rise by more than its standard error across the 
 
 ## The Ceiling
 
-The share holds at 1, so the clear-sky curve is the ceiling, and a cloud's bright edge never reads above a clear sky.
+The share holds at 1, so below 20° of sun the clear-sky curve is the ceiling, and a cloud's bright edge never reads above a clear sky. From 20° up the reading follows the forecast's sunlight, which can pass a clear sky's.
 
 [^reno2012]: Reno, Hansen, and Stein. 2012. "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis." Sandia National Laboratories, SAND2012-2389. <https://doi.org/10.2172/1039404>
 

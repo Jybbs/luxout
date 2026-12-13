@@ -33,11 +33,20 @@ class Estimate {
   }
 
   /**
-   * Takes the Perez illuminance from `PEREZ_FLOOR` degrees of sun upward where
-   * the forecast gives one, and `lux` otherwise, in lux and before any clamp.
+   * Takes the Perez illuminance from `PEREZ_FLOOR` degrees of sun upward, in
+   * lux and before any clamp, `undefined` below it or where the forecast gives
+   * none.
+   */
+  get perezReading(): number | undefined {
+    return this.altitude >= PEREZ_FLOOR ? this.perez : undefined
+  }
+
+  /**
+   * Takes `perezReading` where it holds a value and `lux` otherwise, in lux and
+   * before any clamp.
    */
   get reading(): number {
-    return this.altitude >= PEREZ_FLOOR ? this.perez ?? this.lux : this.lux
+    return this.perezReading ?? this.lux
   }
 }
 

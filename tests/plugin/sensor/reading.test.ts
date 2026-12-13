@@ -18,6 +18,9 @@ const MINUTE   = 60_000
 const TEMPLATE = {
   covered   : 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
             + 'and a cloud factor of %s interpolated between %s at %s and %s at %s',
+  perez     : 'Outside reads %s lux from the forecast\'s sunlight at the Perez efficacy, at a solar '
+            + 'altitude of %s°, beside a clear-sky illuminance of %s lux and a cloud factor of %s '
+            + 'interpolated between %s at %s and %s at %s',
   uncovered : 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
             + 'and a cloud factor of %s, since no forecast covers the minute'
 }
@@ -98,8 +101,9 @@ test('shows the Perez illuminance rather than the clear sky times the factor fro
   reading.use(window)
   reading.start(new AbortController().signal)
 
-  const [, lux] = vi.mocked(log.debug).mock.calls[0] as unknown as [string, string]
+  const [template, lux] = vi.mocked(log.debug).mock.calls[0] as unknown as [string, string]
 
+  expect(template).toBe(TEMPLATE.perez)
   expect(estimate.altitude).toBeGreaterThan(20)
   expect(lux).toBe(figure.format(estimate.reading))
   expect(estimate.reading).not.toBeCloseTo(estimate.lux, -2)

@@ -53,7 +53,7 @@ const days = (clearSky: number, perez: number, count: number, altitude = 40, clo
   Array.from({ length: count * 10 }, (_, index) => ({
     ...pair(altitude, clearSky, 100, cloud),
     day     : `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
-    reading : perez * (index % 20 < 10 ? 1 : 1.5) // the days differ, so the standard error is not zero
+    reading : perez
   }))
 
 it('compares the two readings per band beside the standard error of the clear-sky error across days', () => {
@@ -62,6 +62,16 @@ it('compares the two readings per band beside the standard error of the clear-sk
   expect(band).toMatchObject({ days: 4, label: '30° to 60°', minutes: 40 })
   expect(band?.clearSky).toBe(0)
   expect(band?.standardError).toBe(0)
+})
+
+it('takes the standard error of the clear-sky error’s daily medians over the root of the days', () => {
+  const pairs  = Array.from({ length: 20 }, (_, index) => ({
+    ...pair(40, index < 10 ? 100 : Math.E * 100, 100, 80),
+    day: `2025-06-0${1 + Math.floor(index / 10)}`
+  }))
+  const [band] = compare(pairs, ALTITUDES, ({ altitude }) => altitude)
+
+  expect(band?.standardError).toBeCloseTo(0.5, 9)
 })
 
 it('leaves a day holding fewer than ten minutes of a band out of the standard error', () => {
@@ -81,6 +91,12 @@ it.each([
        perez: Math.log(100 / (perez ?? 1)), standardError: 0.01 }))
 
   expect(holds([], bands)).toBe(expected)
+})
+
+it('holds the Perez error to falling in the 50% to 75% quarter', () => {
+  const band = { clearSky: 0.3, days: 5, from: 50, label: '', minutes: 50, perez: 0.31, standardError: 0.05 }
+
+  expect(holds([], [band])).toBe(false)
 })
 
 it('fails a band whose error rises by more than its standard error', () => {

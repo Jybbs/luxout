@@ -78,7 +78,7 @@ function borrowedWords(clock: string, day: SampleDay, factor: number, sun: strin
 function heldWords(clear: string, clock: string, forecast: string, ratio: number, sun: string): StepWords {
   return {
     how  : `Open-Meteo’s sunlight over the Haurwitz clear sky at ${sun}, each in ${format.IRRADIANCE}, `
-         + 'held at 1 so a cloud’s bright edge never reads above a clear sky.',
+         + 'held at 1 so the share never passes a clear sky’s.',
     lead : ` at ${clock}, where the forecast runs slightly past a clear sky and the share holds at 1.`,
     sum  : `${forecast} ÷ ${clear} = ${format.formatFactor(ratio)}, held at 1`
   }
