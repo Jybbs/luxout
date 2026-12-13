@@ -1,12 +1,12 @@
 # The Forecast Window
 
-A forecast window is what one fetch brings back and the plugin stores, the forecast of sunlight at the ground at your place in steps of 15 minutes. Each minute's reading uses the window the plugin holds and sends no request, and one fetch an hour replaces it.
+A forecast window is what one fetch brings back and the plugin stores, the forecast of sunlight at the ground and the dew point at your place in steps of 15 minutes. Each minute's reading uses the window the plugin holds and sends no request, and one fetch an hour replaces it.
 
 ## One Request
 
 <!-- window-request -->
 
-Each fetch sends one request to [Open-Meteo's forecast API](https://open-meteo.com/en/docs) for `shortwave_radiation_instant` under `minutely_15`, covering 4 steps before the current step and 24 counted from it, so the window starts 1 hour back and its last step starts 5 hours and 45 minutes ahead.
+Each fetch sends one request to [Open-Meteo's forecast API](https://open-meteo.com/en/docs) for `shortwave_radiation_instant`, `diffuse_radiation_instant`, `direct_normal_irradiance_instant`, and `dew_point_2m` under `minutely_15`, covering 4 steps before the current step and 24 counted from it, so the window starts 1 hour back and its last step starts 5 hours and 45 minutes ahead.
 
 <!-- /window-request -->
 

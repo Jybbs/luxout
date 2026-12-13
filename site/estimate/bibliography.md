@@ -24,6 +24,7 @@ Location data from [GeoNames](https://www.geonames.org/), offered under [Creativ
 - [The Clear-Sky Curve](./clear-sky.md) is the sun illuminance model of U.S. Naval Observatory Circular 171.[^janiczek1987]
 - [The Clear-Sky Curve](./clear-sky.md) is also checked against the cases the suite of the [`skylight`](https://cran.r-project.org/package=skylight) package pins, and this paper is the citation that package gives.[^hufkens2023]
 - [The Cloud Factor](./cloud-factor.md) divides by the Haurwitz clear-sky model, with the constants of this Sandia report.[^reno2012]
+- [The Cloud Factor](./cloud-factor.md) turns the forecast's sunlight into lux from 20° of sun upward with the luminous efficacy of this model.[^perez1990]
 - [The Sun's Altitude](./altitude.md) is held to the Solar Position Algorithm of this report.[^reda2008]
 
 [^zippenfenig2024]: Zippenfenig. 2024. "Open-Meteo.com Weather API." Zenodo. <https://doi.org/10.5281/zenodo.7970649>
@@ -35,5 +36,7 @@ Location data from [GeoNames](https://www.geonames.org/), offered under [Creativ
 [^hufkens2023]: Hufkens et al. 2023. "Evaluating the effects of moonlight on the vertical flight profiles of three western palaearctic swifts." *Proceedings of the Royal Society B* 290 (2010): 20230957. <https://doi.org/10.1098/rspb.2023.0957>
 
 [^reno2012]: Reno, Hansen, and Stein. 2012. "Global Horizontal Irradiance Clear Sky Models: Implementation and Analysis." Sandia National Laboratories, SAND2012-2389. <https://doi.org/10.2172/1039404>
+
+[^perez1990]: Perez et al. 1990. "Modeling daylight availability and irradiance components from direct and global irradiance." *Solar Energy* 44 (5): 271-289. <https://doi.org/10.1016/0038-092X(90)90055-H>
 
 [^reda2008]: Reda and Andreas. 2008. "Solar Position Algorithm for Solar Radiation Applications (Revised)." National Renewable Energy Laboratory, NREL/TP-560-34302. <https://doi.org/10.2172/15003974>

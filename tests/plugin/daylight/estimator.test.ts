@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 import { ClearSky }    from '../../../src/daylight/clear-sky.js'
 import { CloudFactor } from '../../../src/daylight/cloud-factor.js'
 import { Estimator }   from '../../../src/daylight/estimator.js'
+import { PEREZ_FLOOR } from '../../../src/daylight/perez.js'
 import { Sun }         from '../../../src/daylight/sun.js'
 import { delhi }       from '../common/places.js'
 import { parsed }      from '../common/window.js'
@@ -27,6 +28,7 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
       "altitude": 15.869171114189513,
       "clearSky": 22187.473330905093,
       "factor": 0.4421582988441151,
+      "perez": 12632.284617230842,
       "steps": [
         {
           "factor": 0.44645215980201053,
@@ -40,6 +42,15 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
     }
   `)
   expect(estimate.lux).toMatchInlineSnapshot(`9810.375463642169`)
+})
+
+it('reads the clear-sky share below 20° of sun and the Perez illuminance from it', () => {
+  const below = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
+  const above = estimator.estimate(new Date('2026-10-11T04:30:00Z'), morning)
+
+  expect(below.reading).toBe(below.lux)
+  expect(above.altitude).toBeGreaterThan(PEREZ_FLOOR)
+  expect(above.reading).toBe(above.perez)
 })
 
 it.each([

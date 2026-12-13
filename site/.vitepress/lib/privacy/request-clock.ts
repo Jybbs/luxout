@@ -169,7 +169,8 @@ export function requestClock(day: SampleDay): RequestClock {
         name    : 'What it carries',
         small   : 'the place each request carries',
         text    : `Each request carries the place rounded to two decimals, ${pair}, which resolves it to `
-                + `about a kilometer, and fetches sunlight at the ground every ${STEP_MINUTES} minutes, from `
+                + `about a kilometer, and fetches the sunlight at the ground, its diffuse and direct parts, `
+                + `and the dew point every ${STEP_MINUTES} minutes, from `
                 + `${formatSteps(past)} before the current step to the step `
                 + `${formatSteps(forecast - 1)} after it.`
       },
