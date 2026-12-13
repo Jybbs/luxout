@@ -443,7 +443,7 @@ write() {
 
   tools=$(jq --raw-output '[.[] | select(.lift == "mise").pin] | join(" ")' <<<"$rows")
 
-  [[ -z "$tools" ]] || (cd "$dir" && mise upgrade --bump $tools) || return
+  [[ -z "$tools" ]] || (cd "$dir" && MISE_LOCKED=0 mise upgrade --bump $tools) || return
   pin_actions "$dir"
 }
 
