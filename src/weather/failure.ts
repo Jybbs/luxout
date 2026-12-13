@@ -14,6 +14,7 @@ const LINES = {
  */
 export class FetchFailure {
   readonly kind    : Kind
+  readonly reason  : string | undefined  // The reason an error body gave, if it gave one
   readonly #detail : string | undefined
 
   /**
@@ -28,8 +29,9 @@ export class FetchFailure {
     return new FetchFailure('network', code(error))
   }
 
-  constructor(kind: Kind, detail?: string) {
+  constructor(kind: Kind, detail?: string, reason?: string) {
     this.kind    = kind
+    this.reason  = reason
     this.#detail = detail
   }
 

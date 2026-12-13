@@ -49,8 +49,9 @@ const HAURWITZ_PEAK        = 1098   // The irradiance that equation scales by co
  * Sandia report SAND2012-2389 and runs at the refracted altitude `ClearSky`
  * applies.
  *
- * A step whose refracted altitude sits below the floor takes the mean factor of
- * the daylight steps closest to it, as many as the tuning's `nearest`, from
+ * A step whose refracted altitude sits below the floor, or whose irradiance is
+ * 0 or less, since the sky never gives no sunlight at or above the floor, takes
+ * the mean factor of the daylight steps closest to it, as many as the tuning's `nearest`, from
  * `behind` before it to `ahead` after it, and 1 where none lies in that span.
  * Each daylight step comes from this window, or from `earlier` where it
  * precedes this window's first step and `earlier`'s window holds the same
@@ -77,9 +78,11 @@ export class CloudFactor {
     const daylight = window.times.flatMap((time, index) => {
       const altitude = sky.refracted(sun.altitude(new Date(time)))
 
-      if (altitude < tuning.floor) return []
+      const irradiance = window.irradiances[index] ?? 0
 
-      const share = (window.irradiances[index] ?? 0) / haurwitz(altitude)
+      if (altitude < tuning.floor || irradiance <= 0) return []
+
+      const share = irradiance / haurwitz(altitude)
 
       return [{ factor: Math.min(Math.max(share, 0), 1), time }]
     })

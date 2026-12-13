@@ -26,7 +26,7 @@ const minute = (hour: number, lux: number): Minute =>
 
 it('reads the forecast at every minute of the hour, its last quarter included', async () => {
   const late   = { cloud: 50, instant: new Date(START + (43 * 60 + 55) * 60_000), lux: 1 }
-  const [pair] = await replay(estimator, place, steps(0), [late])
+  const [pair] = await replay(estimator, place, steps(1e-9), [late])
 
   expect(pair?.reading).toBe(minValue)
 })
@@ -50,9 +50,9 @@ it('keeps the clear-sky illuminance and the cloud factor before its power beside
   expect(pair?.clearSky).toBe(Math.min((pair?.curve ?? NaN) * (pair?.factor ?? NaN), RANGE.max))
 })
 
-it('reads the floor of the range at night and under a forecast of nothing by day', async () => {
+it('reads the floor of the range at night and under a forecast of next to nothing by day', async () => {
   const night = await replay(estimator, place, steps(5000), [minute(33, 1)])
-  const day   = await replay(estimator, place, steps(0), [minute(43, 1)])
+  const day   = await replay(estimator, place, steps(1e-9), [minute(43, 1)])
 
   expect([night[0]?.reading, day[0]?.reading]).toEqual([minValue, minValue])
 })

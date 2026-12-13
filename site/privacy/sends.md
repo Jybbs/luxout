@@ -24,7 +24,7 @@ Open-Meteo's [terms](https://open-meteo.com/en/terms#privacy) say its free API m
 
 ## The Fields Each Request Asks For
 
-Each request names four fields under `minutely_15` and no others, and Open-Meteo sends back one value of each for every 15-minute step.
+Each request names four fields under `minutely_15` and no others, beside the `models` name of RRFS's 15-minute model for a place on its grid, and Open-Meteo sends back one value of each field for every 15-minute step.
 
 | **Field** | **What It Holds** | **What the Plugin Uses It For** |
 |---|---|---|
@@ -41,7 +41,7 @@ Each request carries the place rounded to two decimal places, and one forecast c
 
 <!-- /place-lede -->
 
-Open-Meteo's 15-minute forecast over the contiguous United States comes from RRFS, a model whose cells run 3 km on a side, as its [GFS and RRFS documentation](https://open-meteo.com/en/docs/gfs-api) lists, so the rounding costs the reading nothing a cell could resolve.
+Over the contiguous United States, the request names RRFS's 15-minute model, `ncep_rrfs_conus_15min`, whose cells run 3 km on a side, as Open-Meteo's [GFS and RRFS documentation](https://open-meteo.com/en/docs/gfs-api) lists, so the rounding is held to RRFS's grid and costs the reading nothing a cell could resolve. Open-Meteo refuses that request for a place off the grid, so the first fetch after Homebridge starts sends a second request there that names no model, which Open-Meteo answers from Best Match, and each fetch after that sends the one request alone.
 
 ![One forecast cell tiled by the areas that round to each pair of coordinates, with the place and its rounded pair marked](./rounded-place.svg)
 

@@ -9,19 +9,66 @@ import forecast                           from './fixtures/forecast.json' with {
 const ADDRESS = 'https://api.open-meteo.com/v1/forecast'
               + '?forecast_minutely_15=24&latitude=42.36&longitude=-71.06'
               + '&minutely_15=dew_point_2m%2Cdiffuse_radiation_instant%2Cdirect_normal_irradiance_instant'
-              + '%2Cshortwave_radiation_instant&past_minutely_15=4&timeformat=unixtime'
+              + '%2Cshortwave_radiation_instant&models=ncep_rrfs_conus_15min&past_minutely_15=4'
+              + '&timeformat=unixtime'
 const REFUSAL = {
   error  : true,
   reason : 'Cannot initialize WeatherVariable from invalid String value tempeture_2m for key hourly'
 }
 const place = new Place(42.35843, -71.05977)
 
-it('requests each 15-minute step from an hour back to six hours ahead, with no key', async () => {
+it('requests each 15-minute step from an hour back to six hours ahead from RRFS, with no key', async () => {
   const fetch = answering(Response.json(forecast))
 
   await new ForecastClient(fetch).fetch(place)
 
   expect(fetch).toHaveBeenCalledExactlyOnceWith(ADDRESS, { signal: expect.any(AbortSignal) })
+})
+
+it('asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later fetch', async () => {
+  const fetch  = vi.fn<typeof fetch>()
+    .mockImplementationOnce(async () => offGrid())
+    .mockImplementation(async () => Response.json(forecast))
+  const client = new ForecastClient(fetch)
+
+  expect(await client.fetch(place)).toEqual(parsed(forecast, place))
+  await client.fetch(place)
+  await client.fetch(place)
+
+  const models = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('models'))
+
+  expect(models).toEqual(['ncep_rrfs_conus_15min', null, null, null])
+})
+
+it('asks for RRFS on each fetch of a place it answered for', async () => {
+  const fetch  = vi.fn<typeof fetch>(async () => Response.json(forecast))
+  const client = new ForecastClient(fetch)
+
+  await client.fetch(place)
+  await client.fetch(place)
+
+  const models = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('models'))
+
+  expect(models).toEqual(['ncep_rrfs_conus_15min', 'ncep_rrfs_conus_15min'])
+})
+
+it('asks for RRFS at a place other than the one it holds off the grid', async () => {
+  const fetch  = vi.fn<typeof fetch>()
+    .mockImplementationOnce(async () => offGrid())
+    .mockImplementation(async () => Response.json(forecast))
+  const client = new ForecastClient(fetch)
+
+  await client.fetch(place)
+  await client.fetch(new Place(39.74, -105.18))
+
+  expect(new URL(String(fetch.mock.calls[2]?.[0])).searchParams.get('models')).toBe('ncep_rrfs_conus_15min')
+})
+
+it('sends no second request for a failure other than the refusal of RRFS', async () => {
+  const fetch = vi.fn<typeof fetch>(async () => new Response('<html>Bad Gateway</html>', { status: 502 }))
+
+  expect(await new ForecastClient(fetch).fetch(place)).toMatchObject({ kind: 'status' })
+  expect(fetch).toHaveBeenCalledOnce()
 })
 
 it('returns the window Open-Meteo sends for the place', async () => {
@@ -128,6 +175,10 @@ function hanging() {
     init?.signal?.throwIfAborted()
     init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
   }))
+}
+
+function offGrid(): Response {
+  return Response.json({ error: true, reason: 'No data is available for this location' }, { status: 400 })
 }
 
 function unreachable(): Error {
