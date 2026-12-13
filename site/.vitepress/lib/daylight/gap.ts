@@ -92,8 +92,8 @@ const LAYOUTS = [
 ]
 const LEFT       = 34
 const LUX_DOMAIN = [66_000, 77_000]
-const OFF_LUX    = 70_000
-const ON_LUX     = 74_000
+const OFF_LUX    = 67_500
+const ON_LUX     = 71_500
 const TO         = 780  // 13:00, in minutes from midnight
 const TOP        = 14
 
