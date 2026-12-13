@@ -1,14 +1,16 @@
+import { FORECAST_FIELDS } from '../../../../src/weather/window.ts'
+
 /**
  * One labeled row of the credit, its value linked where `href` names an
- * address and led by the field `code` names where it changes one.
+ * address and led by the fields `codes` names where it changes them.
  *
- * The site sets the sentence `detail` holds in place of `code` and `value`
+ * The site sets the sentence `detail` holds in place of `codes` and `value`
  * where a row carries one, setting each span between backticks as code.
  */
 export interface CreditRow {
   label    : string
   value    : string
-  code?    : string
+  codes?   : readonly string[]
   detail?  : string
   href?    : string
 }
@@ -22,15 +24,17 @@ export interface CreditRow {
 export const CREDIT = {
   creator   : 'Patrick Zippenfenig',
   doi       : '10.5281/zenodo.7970649',
+  fields    : FORECAST_FIELDS,
   heading   : 'Credits',
   lede      : 'The forecast behind every reading, and the terms it is shared under.',
   license   : { href: 'https://creativecommons.org/licenses/by/4.0/', text: 'CC BY 4.0' },
   publisher : 'Zenodo',
   source    : { href: 'https://open-meteo.com/', text: 'Weather data by Open-Meteo.com' },
   step      : '15 min',
-  variable  : 'shortwave_radiation_instant',
   year      : 2024
 }
+
+const list = (fields: readonly string[]) => fields.map((field) => `\`${field}\``).join(', ')
 
 /**
  * Writes the credit as the one sentence a screen reader announces for an image
@@ -52,7 +56,7 @@ export function creditRim({ creator, license, year } = CREDIT): { bottom: string
  * Lists the credit's labeled rows in the order each place sets them out.
  */
 export function creditRows(
-  { creator, doi, license, publisher, source, step, variable, year } = CREDIT
+  { creator, doi, fields, license, publisher, source, step, year } = CREDIT
 ): CreditRow[] {
   return [
     { href: source.href, label: 'Data', value: source.text },
@@ -61,11 +65,11 @@ export function creditRows(
     { label: 'Published', value: `${publisher}, ${year}` },
     { href: license.href, label: 'License', value: license.text },
     {
-      code   : variable,
-      detail : `Reads \`${variable}\` at each \`${step}\` step`
-             + ' and divides it by a clear sky’s to give the cloud factor',
+      codes  : fields,
+      detail : `Reads ${list(fields)} at each \`${step}\` step, divides the sunlight by a clear sky’s`
+             + ' to give the cloud factor, and from 20° of sun multiplies it by the Perez luminous efficacy',
       label  : 'Changed',
-      value  : '÷ clear sky'
+      value  : '÷ clear sky × Perez efficacy'
     }
   ]
 }
