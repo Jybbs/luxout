@@ -72,6 +72,21 @@ The table gives each band's error on the photometer replay over 2025, the median
 
 In no band does the Perez error rise by more than its standard error across the replay's days.
 
+## A Power Fitted to the Low Sun
+
+Under a forecast of cloud, the reading below 20° of sun runs darker than the photometer. Raising the share to a power below 1 lifts a cloudy reading and leaves a clear forecast's alone, since a share of 1 stays 1. The replay fitted one power per band, from 0.2 to 1 in steps of 0.01, on the odd days of 2025 and scored it on the even days, then the reverse.
+
+| **Sun Altitude** | **Scored On** | **Power** | **Error Change** | **Twice Its Standard Error** |
+|---|---|---|---|---|
+| -6° to 5° | Even days | 0.45 | -0.023 | 0.030 |
+| 5° to 10° | Even days | 0.40 | -0.042 | 0.033 |
+| 10° to 20° | Even days | 0.54 | -0.011 | 0.017 |
+| -6° to 5° | Odd days | 0.34 | -0.039 | 0.030 |
+| 5° to 10° | Odd days | 0.29 | -0.036 | 0.040 |
+| 10° to 20° | Odd days | 0.34 | -0.018 | 0.031 |
+
+The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. In no cloud quarter of any band did the error rise by more than its standard error. The reading takes the powers only where each band's error falls by more than twice its standard error in both halves, and four of the six cells fall short, so the reading keeps the share as it is, and the errors in the tables above are the reading's.
+
 ## The Ceiling
 
 The share holds at 1, so below 20° of sun the clear-sky curve is the ceiling, and a cloud's bright edge never reads above a clear sky. From 20° up the reading follows the forecast's sunlight, which can pass a clear sky's.
