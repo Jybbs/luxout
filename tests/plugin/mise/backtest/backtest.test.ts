@@ -114,7 +114,10 @@ test('reads the runs of both models for the days it is given and tabulates their
       }
     })
   }
-  const noon   = ['Year,DOY,MST,Global Photometric LI-210 [klux],Total Cloud Cover [%]', '2026,276,1200,50,10']
+  const noon   = [
+    'Year,DOY,MST,Global Photometric LI-210 [klux],Total Cloud Cover [%]',
+    '2026,276,1200,50,10'
+  ]
   const report = await backtest(
     [
       '--cache', scratch,

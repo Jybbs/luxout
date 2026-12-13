@@ -42,7 +42,9 @@ function run(model: keyof typeof IRRADIANCE, time: string, hole: Hole = () => fa
     minutely_15: {
       dew_point_2m                     : field('dew_point_2m', 5),
       diffuse_radiation_instant        : field('diffuse_radiation_instant', IRRADIANCE[model] * scale * 0.3),
-      direct_normal_irradiance_instant : field('direct_normal_irradiance_instant', IRRADIANCE[model] * scale * 1.2),
+      direct_normal_irradiance_instant : field(
+        'direct_normal_irradiance_instant', IRRADIANCE[model] * scale * 1.2
+      ),
       shortwave_radiation_instant      : field('shortwave_radiation_instant', IRRADIANCE[model] * scale),
       time                             : Array.from({ length: 25 }, (_, step) => start + step * 900)
     }
@@ -168,7 +170,11 @@ it('scores each band by the median error of each model and the difference betwee
 })
 
 it('scores one lead and one cloud quarter at a time, leaving out a band no minute falls in', () => {
-  const rows = [row('2026-10-01', 0.3, 0.2), row('2026-10-01', 0.9, 0.1, 1), row('2026-10-02', 0.5, 0.4, 0, 80)]
+  const rows = [
+    row('2026-10-01', 0.3, 0.2),
+    row('2026-10-01', 0.9, 0.1, 1),
+    row('2026-10-02', 0.5, 0.4, 0, 80)
+  ]
 
   expect(against(rows, CLOUDS, ({ cloud }) => cloud, 0).map(({ label, minutes: held }) => [label, held]))
     .toEqual([['0% to 25%', 1], ['75% to 100%', 1]])
@@ -193,23 +199,25 @@ it('draws the standard error of the RRFS error less the HRRR error rather than o
   expect(against(rows, ALTITUDES, ({ altitude }) => altitude, 0)[0]?.standardError).toBeCloseTo(0, 6)
 })
 
-test('dates an evening minute by the station’s day and carries the earlier run’s daylight into its dusk', async ({
-  scratch
-}) => {
-  const dusk = [{ cloud: 10, instant: new Date(Date.UTC(2026, 9, 4, 0, 30)), lux: 100 }]
-  const read = async (scale: number) => {
-    const dimmed = serving((model, time) => time === '2026-10-03T21:00'
-      ? run(model, time, undefined, scale)
-      : undefined)
-    const rows   = await matched(estimator, place, dusk, join(scratch, String(scale)), dimmed)
+test(
+  'dates an evening minute by the station’s day '
+  + 'and carries the earlier run’s daylight into its dusk',
+  async ({ scratch }) => {
+    const dusk = [{ cloud: 10, instant: new Date(Date.UTC(2026, 9, 4, 0, 30)), lux: 100 }]
+    const read = async (scale: number) => {
+      const dimmed = serving((model, time) => time === '2026-10-03T21:00'
+        ? run(model, time, undefined, scale)
+        : undefined)
+      const rows   = await matched(estimator, place, dusk, join(scratch, String(scale)), dimmed)
 
-    return rows.find(({ lead }) => lead === 0)
+      return rows.find(({ lead }) => lead === 0)
+    }
+    const [bright, dim] = [await read(1), await read(0.05)]
+
+    expect([bright?.day, dim?.day]).toEqual(['2026-10-03', '2026-10-03'])
+    expect(dim?.hrrr).not.toBe(bright?.hrrr)
   }
-  const [bright, dim] = [await read(1), await read(0.05)]
-
-  expect([bright?.day, dim?.day]).toEqual(['2026-10-03', '2026-10-03'])
-  expect(dim?.hrrr).not.toBe(bright?.hrrr)
-})
+)
 
 it('sets the gaps out as a table whose change is the RRFS error less the HRRR error', () => {
   expect(gaps('Sun altitude', [
