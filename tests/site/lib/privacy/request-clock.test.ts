@@ -78,6 +78,7 @@ it('describes the face to a screen reader through the hour it draws', () => {
 
 it('spans the request from the hour before the current step to its last step', () => {
   expect(clock.states[1]!.text).toBe('Each request carries the place rounded to two decimals, 42.36, −71.06, '
-    + 'which resolves it to about a kilometer, and fetches sunlight at the ground every 15 minutes, from 1 '
-    + 'hour before the current step to the step 5 hours and 45 minutes after it.')
+    + 'which resolves it to about a kilometer, and fetches the sunlight at the ground, its diffuse and '
+    + 'direct parts, and the dew point every 15 minutes, from 1 hour before the current step to the '
+    + 'step 5 hours and 45 minutes after it.')
 })

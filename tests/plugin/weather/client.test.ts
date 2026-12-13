@@ -8,7 +8,8 @@ import forecast                           from './fixtures/forecast.json' with {
 
 const ADDRESS = 'https://api.open-meteo.com/v1/forecast'
               + '?forecast_minutely_15=24&latitude=42.36&longitude=-71.06'
-              + '&minutely_15=shortwave_radiation_instant&past_minutely_15=4&timeformat=unixtime'
+              + '&minutely_15=dew_point_2m%2Cdiffuse_radiation_instant%2Cdirect_normal_irradiance_instant'
+              + '%2Cshortwave_radiation_instant&past_minutely_15=4&timeformat=unixtime'
 const REFUSAL = {
   error  : true,
   reason : 'Cannot initialize WeatherVariable from invalid String value tempeture_2m for key hourly'
@@ -112,7 +113,7 @@ it.each([
   {
     fetch : answering(Response.json({ minutely_15: { ...forecast.minutely_15, time: [] } })),
     line  : 'Open-Meteo sent an answer that fails validation '
-          + '(custom_error at .minutely_15 (the step times and the irradiances differ in length))',
+          + '(custom_error at .minutely_15 (the step times and the forecast fields differ in length))',
     name  : 'a body that fails validation'
   }
 ])('reports $name in one line naming neither the address nor the coordinates', async ({ fetch, line }) => {

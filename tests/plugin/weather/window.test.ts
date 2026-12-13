@@ -17,8 +17,11 @@ const around   = fc.integer({ max: LAST + DAY, min: FIRST - DAY })
 const inside   = fc.integer({ max: LAST, min: FIRST })
 const window   = parsed(forecast, place)
 
-it('holds one time in milliseconds and one irradiance per step of the forecast', () => {
+it('holds one time in milliseconds, three irradiances, and a dew point per step of the forecast', () => {
   expect(window).toMatchObject({
+    dewPoints   : steps.dew_point_2m,
+    diffuses    : steps.diffuse_radiation_instant,
+    directs     : steps.direct_normal_irradiance_instant,
     irradiances : steps.shortwave_radiation_instant,
     place       : place,
     times       : steps.time.map((seconds) => seconds * 1000)
@@ -46,17 +49,22 @@ it('fails a body missing minutely_15', () => {
 
 it.each([
   {
-    message : 'missing_value at .minutely_15.shortwave_radiation_instant (missing value)',
-    name    : 'steps missing the irradiances',
+    message : 'missing_value at .minutely_15.dew_point_2m (missing value) (+ 3 other issues)',
+    name    : 'steps missing the forecast fields',
     steps   : { time: steps.time }
+  },
+  {
+    message : 'missing_value at .minutely_15.diffuse_radiation_instant (missing value)',
+    name    : 'steps missing the diffuse sunlight',
+    steps   : without('diffuse_radiation_instant')
   },
   {
     message : 'missing_value at .minutely_15.time (missing value)',
     name    : 'steps missing the times',
-    steps   : { shortwave_radiation_instant: steps.shortwave_radiation_instant }
+    steps   : without('time')
   },
   {
-    message : 'custom_error at .minutely_15 (the step times and the irradiances differ in length)',
+    message : 'custom_error at .minutely_15 (the step times and the forecast fields differ in length)',
     name    : 'arrays that differ in length',
     steps   : { ...steps, time: steps.time.slice(1) }
   },
@@ -135,4 +143,8 @@ it('fails a stored window missing the coordinates of its place', () => {
 
 function nulled(values: number[], index: number): (number | null)[] {
   return values.map((value, at) => at === index ? null : value)
+}
+
+function without(field: keyof typeof steps): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(steps).filter(([key]) => key !== field))
 }

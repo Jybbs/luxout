@@ -1,6 +1,7 @@
 import type { ForecastWindow }             from '../weather/window.js'
 import type { ClearSky }                   from './clear-sky.js'
 import { CloudFactor, type Interpolation } from './cloud-factor.js'
+import { PEREZ_FLOOR }                     from './perez.js'
 import type { Sun }                        from './sun.js'
 
 /**
@@ -31,13 +32,21 @@ class Estimate {
   readonly altitude : number  // The sun's geometric altitude in degrees
   readonly clearSky : number  // The clear-sky illuminance at that altitude, in lux
   readonly factor   : number  // The interpolated cloud factor, before its power
+  readonly perez    : number | undefined  // The forecast's global sunlight times the Perez efficacy, in lux
   readonly power    : number  // The power the altitude's band raises the factor to
   readonly steps    : Interpolation['steps'] | undefined
 
-  constructor(altitude: number, clearSky: number, power: number, interpolation?: Interpolation) {
+  constructor(
+    altitude       : number,
+    clearSky       : number,
+    power          : number,
+    interpolation? : Interpolation,
+    perez?         : number
+  ) {
     this.altitude = altitude
     this.clearSky = clearSky
     this.factor   = interpolation?.factor ?? 1
+    this.perez    = perez
     this.power    = power
     this.steps    = interpolation?.steps
   }
@@ -48,6 +57,23 @@ class Estimate {
    */
   get lux(): number {
     return this.clearSky * this.factor ** this.power
+  }
+
+  /**
+   * Takes the Perez illuminance from `PEREZ_FLOOR` degrees of sun upward, in
+   * lux and before any clamp, `undefined` below it or where the forecast gives
+   * none.
+   */
+  get perezReading(): number | undefined {
+    return this.altitude >= PEREZ_FLOOR ? this.perez : undefined
+  }
+
+  /**
+   * Takes `perezReading` where it holds a value and `lux` otherwise, in lux and
+   * before any clamp.
+   */
+  get reading(): number {
+    return this.perezReading ?? this.lux
   }
 }
 
@@ -82,8 +108,9 @@ export class Estimator {
    */
   estimate(instant: Date, factor?: CloudFactor): Estimate {
     const altitude = this.#sun.altitude(instant)
+    const clearSky = this.#sky.illuminance(altitude)
     const power    = this.#powers.find(({ below }) => altitude < below)?.power ?? 1
 
-    return new Estimate(altitude, this.#sky.illuminance(altitude), power, factor?.at(instant))
+    return new Estimate(altitude, clearSky, power, factor?.at(instant), factor?.perez(instant))
   }
 }

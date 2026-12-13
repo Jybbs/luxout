@@ -4,20 +4,21 @@ import type { Estimator }   from '../../src/daylight/estimator.ts'
 import { REQUEST_TUNING }   from '../../src/weather/client.ts'
 import { ForecastWindow }   from '../../src/weather/window.ts'
 import type { Steps }       from './archive.ts'
-import { stationDay, type Minute } from './station.ts'
+import { MST, type Minute } from './station.ts'
 
 /**
  * One minute's reading beside the photometer's lux for it.
  */
 export interface Pair {
-  altitude : number
-  clearSky : number                // The clear-sky illuminance in lux
-  cloud    : number | undefined
-  day      : number                // The station's day since the Unix epoch
-  estimate : number
-  factor   : number                // The cloud factor before its power
-  lux      : number
-  reading  : number
+  altitude  : number
+  clearSky  : number                // The clear-sky efficacy's reading, clamped
+  cloud     : number | undefined
+  curve     : number                // The clear-sky illuminance at the sun's altitude, in lux
+  day       : string                // The station's day, as `YYYY-MM-DD`
+  estimate  : number
+  factor    : number                // The interpolated cloud factor, before its power
+  lux       : number
+  reading   : number                // The Perez efficacy's reading from 20° of sun, clamped
 }
 
 const HOUR = 3_600_000
@@ -34,6 +35,8 @@ const REACH = { ahead: REQUEST_TUNING.forecast, behind: REQUEST_TUNING.past }
  * asserts a cipher at load that Bun's crypto lacks; a test reads it from HAP.
  */
 export const RANGE = { max: 100_000, min: 0.0001 }
+
+const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read
@@ -56,10 +59,9 @@ export async function replay(
     const current = Math.floor((hour - (steps.time[0] ?? 0) * 1000) / STEP)
     const from    = Math.max(current - REACH.behind, 0)
     const slice   = {
-      minutely_15: {
-        shortwave_radiation_instant : steps.shortwave_radiation_instant.slice(from, current + REACH.ahead),
-        time                        : steps.time.slice(from, current + REACH.ahead)
-      }
+      minutely_15: Object.fromEntries(
+        Object.entries(steps).map(([field, values]) => [field, values.slice(from, current + REACH.ahead)])
+      )
     }
     const parsed  = ForecastWindow.parse(slice, place)
 
@@ -74,13 +76,14 @@ export async function replay(
 
       pairs.push({
         altitude : estimate.altitude,
-        clearSky : estimate.clearSky,
+        clearSky : clamp(estimate.lux),
         cloud,
-        day      : stationDay(instant),
-        estimate : estimate.lux,
+        curve    : estimate.clearSky,
+        day      : new Date(instant.getTime() - MST).toISOString().slice(0, 10),
+        estimate : estimate.reading,
         factor   : estimate.factor,
         lux,
-        reading  : Math.min(Math.max(estimate.lux, RANGE.min), RANGE.max)
+        reading  : clamp(estimate.reading)
       })
     }
   }

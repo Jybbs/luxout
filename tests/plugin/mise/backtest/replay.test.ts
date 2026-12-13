@@ -13,9 +13,13 @@ const { maxValue, minValue } = new Characteristic.CurrentAmbientLightLevel().pro
 const START     = Date.UTC(2025, 5, 14)
 const place     = new Place(39.7423, -105.1785)
 const estimator = new Estimator(new ClearSky(), new Sun(place))
+const flat      = (value: number): number[] => Array.from({ length: 192 }, () => value)
 const steps     = (irradiance: number): Steps => ({
-  shortwave_radiation_instant : Array.from({ length: 192 }, () => irradiance),
-  time                        : Array.from({ length: 192 }, (_, index) => START / 1000 + index * 900)
+  dew_point_2m                     : flat(5),
+  diffuse_radiation_instant        : flat(irradiance * 0.3),
+  direct_normal_irradiance_instant : flat(irradiance * 1.2),
+  shortwave_radiation_instant      : flat(irradiance),
+  time                             : Array.from({ length: 192 }, (_, index) => START / 1000 + index * 900)
 })
 const minute = (hour: number, lux: number): Minute =>
   ({ cloud: 50, instant: new Date(START + (hour * 60 + 5) * 60_000), lux })
@@ -34,17 +38,16 @@ it('holds the clamp to the range HomeKit’s ambient light level declares', () =
 it('reads the clear sky under a forecast far above it, clamped to the top of the range', async () => {
   const [noon] = await replay(estimator, place, steps(5000), [minute(43, 90_000)])
 
-  expect(noon).toMatchObject({ cloud: 50, lux: 90_000, reading: maxValue })
+  expect(noon).toMatchObject({ clearSky: maxValue, cloud: 50, lux: 90_000, reading: maxValue })
   expect(noon?.altitude).toBeGreaterThan(60)
   expect(noon?.estimate ?? 0).toBeGreaterThan(RANGE.max)
 })
 
-it('keeps the clear sky, the cloud factor before its power, and the station’s day beside each reading', async () => {
+it('keeps the clear-sky illuminance and the cloud factor before its power beside each reading', async () => {
   const [pair] = await replay(estimator, place, steps(300), [minute(43, 1)])
 
-  expect(pair?.clearSky).toBe(new ClearSky().illuminance(pair?.altitude ?? NaN))
-  expect(pair?.estimate).toBe((pair?.clearSky ?? NaN) * (pair?.factor ?? NaN))
-  expect(pair?.day).toBe(Math.floor((START + (43 * 60 + 5) * 60_000 - 25_200_000) / 86_400_000))
+  expect(pair?.curve).toBe(new ClearSky().illuminance(pair?.altitude ?? NaN))
+  expect(pair?.clearSky).toBe(Math.min((pair?.curve ?? NaN) * (pair?.factor ?? NaN) ** 1, RANGE.max))
 })
 
 it('reads the floor of the range at night and under a forecast of nothing by day', async () => {
@@ -63,8 +66,8 @@ it('replays each hour of the span in order whatever order the minutes come in', 
 it('derives each hour’s cloud factor from the daylight steps of the hours before it', async () => {
   const evening = Date.UTC(2025, 5, 15, 2) / 1000
   const dusk    = {
-    shortwave_radiation_instant : steps(0).time.map((time) => time < evening ? 10 : 0),
-    time                        : steps(0).time
+    ...steps(0),
+    shortwave_radiation_instant: steps(0).time.map((time) => time < evening ? 10 : 0)
   }
   const twilight = (await replay(estimator, place, dusk, [minute(24, 1), minute(27, 1)])).at(-1)
 
@@ -74,10 +77,28 @@ it('derives each hour’s cloud factor from the daylight steps of the hours befo
 
 it('fails naming the hour whose window the forecast steps do not make', async () => {
   const bad = {
-    shortwave_radiation_instant : [1, 1, 1],
-    time                        : [START / 1000, START / 1000 + 900, START / 1000 + 5000]
+    dew_point_2m                     : [5, 5, 5],
+    diffuse_radiation_instant        : [1, 1, 1],
+    direct_normal_irradiance_instant : [1, 1, 1],
+    shortwave_radiation_instant      : [1, 1, 1],
+    time                             : [START / 1000, START / 1000 + 900, START / 1000 + 5000]
   }
 
   await expect(replay(estimator, place, bad, [minute(0, 1)]))
     .rejects.toThrow('The forecast at 2025-06-14T00:00:00.000Z fails validation')
+})
+
+it('reads the Perez efficacy from 20° of sun and the clear-sky efficacy below it', async () => {
+  const [low, high] = await replay(estimator, place, steps(600), [minute(36, 1000), minute(38, 90_000)])
+
+  expect(high?.altitude).toBeGreaterThan(20)
+  expect(high?.reading).not.toBe(high?.clearSky)
+  expect(low?.altitude).toBeLessThan(20)
+  expect(low?.reading).toBe(low?.clearSky)
+})
+
+it('dates each minute by the station’s day', async () => {
+  const pairs = await replay(estimator, place, steps(600), [minute(26, 90_000), minute(43, 90_000)])
+
+  expect(pairs.map(({ day }) => day)).toEqual(['2025-06-14', '2025-06-15'])
 })

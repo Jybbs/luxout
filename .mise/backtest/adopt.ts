@@ -2,7 +2,7 @@ import { deviation, group, least, median } from 'd3-array'
 
 import { CLOUD_POWERS }                       from '../../src/daylight/estimator.ts'
 import { RANGE, type Pair }                   from './replay.ts'
-import { CLOUDS, TWILIGHT, holds, type Band } from './score.ts'
+import { CLOUDS, TWILIGHT, within, type Band } from './score.ts'
 
 /**
  * How far the median absolute logarithm of the ratio moved under a fitted
@@ -21,7 +21,7 @@ interface Change {
 export interface Trial extends Change {
   band   : string
   cells  : readonly (Change & { label: string })[]
-  half   : number  // 0 for the days whose station day count is even, 1 for the odd
+  half   : number  // 0 for the days whose count since the Unix epoch is even, 1 for the odd
   power  : number
 }
 
@@ -35,6 +35,7 @@ export const BANDS: readonly Band[] = CLOUD_POWERS.map(({ below }, index) => {
   return { from, label: `${from}° to ${below}°`, to: below }
 })
 
+const DAY    = 86_400_000
 const HALVES = [0, 1]
 const POWERS = Array.from({ length: 81 }, (_, index) => (20 + index) / 100)
 
@@ -63,18 +64,18 @@ export function fit(pairs: readonly Pair[]): number {
  */
 export function trials(pairs: readonly Pair[]): Trial[] {
   return HALVES.flatMap((half) => {
-    const scored = pairs.filter(({ day }) => day % 2 === half)
-    const fitted = pairs.filter(({ day }) => day % 2 !== half)
+    const scored = pairs.filter((pair) => parity(pair) === half)
+    const fitted = pairs.filter((pair) => parity(pair) !== half)
 
     return BANDS.flatMap((band) => {
-      const inBand = (pair: Pair): boolean => holds(band, pair.altitude)
+      const inBand = (pair: Pair): boolean => within(band, pair.altitude)
       const held   = scored.filter(inBand)
 
       if (held.length === 0) return []
 
       const power = fit(fitted.filter(inBand))
       const cells = CLOUDS.flatMap((cloud) => {
-        const here = shift(held.filter((pair) => holds(cloud, pair.cloud)), power)
+        const here = shift(held.filter((pair) => within(cloud, pair.cloud)), power)
 
         return Number.isNaN(here.error) ? [] : [{ ...here, label: cloud.label }]
       })
@@ -110,8 +111,12 @@ export function verdict(all: readonly Trial[]): string {
   ].join('\n')
 }
 
+function parity({ day }: Pair): number {
+  return (Date.parse(day) / DAY) % 2
+}
+
 function miss(pair: Pair, power: number): number {
-  const reading = Math.min(Math.max(pair.clearSky * pair.factor ** power, RANGE.min), RANGE.max)
+  const reading = Math.min(Math.max(pair.curve * pair.factor ** power, RANGE.min), RANGE.max)
 
   return Math.abs(Math.log(reading / pair.lux))
 }

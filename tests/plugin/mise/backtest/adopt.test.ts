@@ -11,9 +11,10 @@ const pair = (day: number, altitude: number, quarter: number, lux: (factor: numb
 
   return {
     altitude,
-    clearSky : CLEAR,
+    clearSky : CLEAR * factor,
     cloud    : (CLOUDS[quarter]?.from ?? NaN) + 1,
-    day,
+    curve    : CLEAR,
+    day      : new Date(day * 86_400_000).toISOString().slice(0, 10),
     estimate : CLEAR * factor,
     factor,
     lux      : lux(factor),
