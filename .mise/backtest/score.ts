@@ -5,7 +5,7 @@ import type { Pair } from './replay.ts'
 /**
  * A stretch of one measure, from `from` up to but not including `to`.
  */
-interface Band {
+export interface Band {
   from  : number
   label : string
   to    : number
@@ -22,11 +22,13 @@ interface Score {
 }
 
 /**
- * The sun's geometric altitude in degrees, from civil twilight's end, below
- * which the photometer's one-lux steps hold no signal against the reading.
+ * The sun's geometric altitude in degrees at civil twilight's end, below which
+ * the photometer's one-lux steps hold no signal against the reading.
  */
+export const TWILIGHT = -6
+
 export const ALTITUDES: readonly Band[] = [
-  { from: -6, label: '-6° to 5°', to: 5 },
+  { from: TWILIGHT, label: '-6° to 5°', to: 5 },
   { from: 5, label: '5° to 15°', to: 15 },
   { from: 15, label: '15° to 30°', to: 30 },
   { from: 30, label: '30° to 60°', to: 60 },
@@ -41,6 +43,14 @@ export const CLOUDS: readonly Band[] = [
 ]
 
 /**
+ * Reports whether `value` lies in `band`, holding its lower edge and leaving
+ * its upper edge to the next band, and holding no missing value.
+ */
+export function holds({ from, to }: Band, value: number | undefined): boolean {
+  return (value ?? NaN) >= from && (value ?? NaN) < to
+}
+
+/**
  * Scores `pairs` in each band of `bands` by the `measure` it reads off a pair,
  * against the estimate `read` takes from it (the clamped reading by default),
  * leaving out a band no pair falls in.
@@ -51,19 +61,15 @@ export function score(
   measure : (pair: Pair) => number | undefined,
   read    : (pair: Pair) => number = ({ reading }) => reading
 ): Score[] {
-  return bands.flatMap(({ from, label, to }) => {
-    const held = pairs.filter((pair) => {
-      const value = measure(pair) ?? NaN
-
-      return value >= from && value < to
-    })
+  return bands.flatMap((band) => {
+    const held = pairs.filter((pair) => holds(band, measure(pair)))
 
     if (held.length === 0) return []
 
     return [{
       bias    : median(held, (pair) => read(pair) / pair.lux) ?? NaN,
       error   : median(held, (pair) => Math.abs(Math.log(read(pair) / pair.lux))) ?? NaN,
-      label,
+      label   : band.label,
       minutes : held.length
     }]
   })

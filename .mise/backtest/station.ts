@@ -33,6 +33,14 @@ const MST        = 25_200_000  // Seven hours in milliseconds, the station's off
 const PHOTOMETER = 'Global Photometric LI-210 [klux]'
 
 /**
+ * Counts the days since the Unix epoch at the station's time, up to the one
+ * `instant` falls in.
+ */
+export function stationDay(instant: Date): number {
+  return Math.floor((instant.getTime() - MST) / DAY)
+}
+
+/**
  * Reads the station's minutes through its raw data API, one request per day in
  * the station's own time, and keeps each day it reads under `cache`.
  */

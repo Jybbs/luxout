@@ -4,15 +4,18 @@ import type { Estimator }   from '../../src/daylight/estimator.ts'
 import { REQUEST_TUNING }   from '../../src/weather/client.ts'
 import { ForecastWindow }   from '../../src/weather/window.ts'
 import type { Steps }       from './archive.ts'
-import type { Minute }      from './station.ts'
+import { stationDay, type Minute } from './station.ts'
 
 /**
  * One minute's reading beside the photometer's lux for it.
  */
 export interface Pair {
   altitude : number
+  clearSky : number                // The clear-sky illuminance in lux
   cloud    : number | undefined
+  day      : number                // The station's day since the Unix epoch
   estimate : number
+  factor   : number                // The cloud factor before its power
   lux      : number
   reading  : number
 }
@@ -71,8 +74,11 @@ export async function replay(
 
       pairs.push({
         altitude : estimate.altitude,
+        clearSky : estimate.clearSky,
         cloud,
+        day      : stationDay(instant),
         estimate : estimate.lux,
+        factor   : estimate.factor,
         lux,
         reading  : Math.min(Math.max(estimate.lux, RANGE.min), RANGE.max)
       })

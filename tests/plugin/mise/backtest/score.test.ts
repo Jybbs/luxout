@@ -4,7 +4,7 @@ import type { Pair }                       from '../../../../.mise/backtest/repl
 import { ALTITUDES, CLOUDS, score, table } from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({ altitude, cloud, estimate: reading, lux, reading })
+  ({ altitude, clearSky: reading, cloud, day: 0, estimate: reading, factor: 1, lux, reading })
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(
@@ -20,7 +20,7 @@ it('scores each band by the median ratio and the median absolute log ratio', () 
 })
 
 it('scores what `read` takes from a pair in place of its clamped reading', () => {
-  const high = { altitude: 70, cloud: undefined, estimate: 120_000, lux: 100_000, reading: 100_000 }
+  const high = { ...pair(70, 100_000, 100_000), clearSky: 120_000, estimate: 120_000 }
 
   expect(score([high], ALTITUDES, ({ altitude }) => altitude, ({ estimate }) => estimate))
     .toEqual([{ bias: 1.2, error: Math.log(1.2), label: 'Above 60°', minutes: 1 }])

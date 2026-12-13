@@ -1,13 +1,13 @@
 import { fc, test }   from '@fast-check/vitest'
 import { expect, it } from 'vitest'
 
-import { ClearSky }    from '../../../src/daylight/clear-sky.js'
-import { CloudFactor } from '../../../src/daylight/cloud-factor.js'
-import { Estimator }   from '../../../src/daylight/estimator.js'
-import { Sun }         from '../../../src/daylight/sun.js'
-import { delhi }       from '../common/places.js'
-import { parsed }      from '../common/window.js'
-import dawn            from './fixtures/dawn.json' with { type: 'json' }
+import { ClearSky }                from '../../../src/daylight/clear-sky.js'
+import { CloudFactor }             from '../../../src/daylight/cloud-factor.js'
+import { CLOUD_POWERS, Estimator } from '../../../src/daylight/estimator.js'
+import { Sun }                     from '../../../src/daylight/sun.js'
+import { delhi }                   from '../common/places.js'
+import { parsed }                  from '../common/window.js'
+import dawn                        from './fixtures/dawn.json' with { type: 'json' }
 
 const instants = fc.date({
   max           : new Date('2026-10-11T06:45:00Z'),
@@ -27,6 +27,7 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
       "altitude": 15.869171114189513,
       "clearSky": 22187.473330905093,
       "factor": 0.4421582988441151,
+      "power": 1,
       "steps": [
         {
           "factor": 0.44645215980201053,
@@ -40,6 +41,21 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
     }
   `)
   expect(estimate.lux).toMatchInlineSnapshot(`9810.375463642169`)
+})
+
+it.each([
+  { name: 'the band holding it',                  power: 0.6, powers: [{ below: 10, power: 0.4 }, { below: 20, power: 0.6 }] },
+  { name: 'the first band whose limit lies above', power: 0.4, powers: [{ below: 16, power: 0.4 }, { below: 20, power: 0.6 }] },
+  { name: 'none where every limit lies below it',  power: 1,   powers: [{ below: 10, power: 0.4 }, { below: 15, power: 0.6 }] }
+])('raises the cloud factor, at 15.9° of sun, to the power of $name', ({ power, powers }) => {
+  const estimate = new Estimator(sky, sun, powers).estimate(new Date('2026-10-11T02:07:30Z'), morning)
+
+  expect(estimate.power).toBe(power)
+  expect(estimate.lux).toBe(estimate.clearSky * estimate.factor ** power)
+})
+
+it('leaves the cloud factor as it is under the powers the sensor holds', () => {
+  expect(CLOUD_POWERS.map(({ power }) => power)).toEqual([1, 1, 1])
 })
 
 it.each([
