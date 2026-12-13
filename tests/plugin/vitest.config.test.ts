@@ -404,6 +404,16 @@ test('selects no test file inside an installed package', async ({ scratch }) => 
   expect(files).not.toContain('sub/node_modules/pkg/dep.test.ts')
 })
 
+test('names no test file inside an installed package among the rerun triggers', async ({ scratch }) => {
+  await checkout('notes/a.md', scratch)
+  await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
+
+  const files = triggers(scratch, ['**/*.test.ts']).map((file) => relative(scratch, file))
+
+  expect(files).not.toEqual([])
+  expect(files.filter((file) => file.startsWith('sub/node_modules'))).toEqual([])
+})
+
 test('selects each test reading the pages of a site where a branch adds a page', async ({ scratch }) => {
   await site('notes.txt', join(root, 'node_modules'), scratch)
   await plant(scratch, { 'pages/guide/b.md': '# B\n' })
