@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL }                                 from 'no
 import type * as Experimental from 'rolldown/experimental'
 import type * as Utils        from 'rolldown/utils'
 import stripJsonComments      from 'strip-json-comments'
+import { defaultExclude }     from 'vitest/config'
 import type { Vitest }        from 'vitest/node'
 
 /**
@@ -451,17 +452,17 @@ function programs(top: string): Map<string, string[]> {
 }
 
 /**
- * Lists each test file `include` matches under `root` that reads one of
- * `changed`. A test reads a file where its own source, or a module it imports
- * outside `node_modules`, holds a string naming the file or a program that
- * names it in turn, per `rooted`, or reads the pages of a VitePress site the
- * file is one of. A module of the site, one under its `.vitepress` or, where
- * `root` is the site, one outside any `.vitepress`, reads them where it
- * imports `resolveConfig` from `vitepress`, a test of the site reads them
- * where its own statements list them, per `listings`, and any module reads
- * them where it imports an export `listings` names, by name or through a
- * namespace or dynamic import. VitePress takes only `.md` files as pages, so
- * a run changing none resolves no site.
+ * Lists each test file `include` matches under `root`, less Vitest's
+ * `defaultExclude`, that reads one of `changed`. A test reads a file where its
+ * own source, or a module it imports outside `node_modules`, holds a string
+ * naming the file or a program that names it in turn, per `rooted`, or reads
+ * the pages of a VitePress site the file is one of. A module of the site, one
+ * under its `.vitepress` or, where `root` is the site, one outside any
+ * `.vitepress`, reads them where it imports `resolveConfig` from `vitepress`,
+ * a test of the site reads them where its own statements list them, per
+ * `listings`, and any module reads them where it imports an export `listings`
+ * names, by name or through a namespace or dynamic import. VitePress takes
+ * only `.md` files as pages, so a run changing none resolves no site.
  *
  * Args:
  *   changed : The absolute path of each file the branch changes.
@@ -559,7 +560,7 @@ async function readers(changed: string[], include: string[], root: string, top: 
     return false
   }
 
-  const tests = globSync(include, { cwd: root }).map((file) => join(root, file))
+  const tests = testFiles(include, root)
   const kept  = await Promise.all(tests.map(reads))
 
   return tests.filter((_, index) => kept[index])
@@ -685,6 +686,14 @@ function strings(program: Utils.ESTree.Program, Visitor: typeof Utils.Visitor): 
   }).visit(program)
 
   return found
+}
+
+/**
+ * Lists the absolute path of each test file `include` matches under `root`,
+ * less Vitest's `defaultExclude`.
+ */
+function testFiles(include: string[], root: string): string[] {
+  return globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file))
 }
 
 /**
@@ -819,8 +828,8 @@ export async function site(dir: string): Promise<Site> {
 }
 
 /**
- * Follows each import from the test files `include` matches under `root`
- * through every module outside `node_modules`.
+ * Follows each import from the test files `include` matches under `root`,
+ * less Vitest's `defaultExclude`, through every module outside `node_modules`.
  *
  * Args:
  *   include : The suite's test file globs, relative to `root`.
@@ -844,7 +853,7 @@ export function traced(root: string, include: string[]): Traced {
 
   const cache    = new TsconfigCache()
   const data     = new Set<string>()
-  const modules  = new Set(globSync(include, { cwd: root }).map((file) => join(root, file)))
+  const modules  = new Set(testFiles(include, root))
   const reads    = new Set<string>()
   const resolver = new ResolverFactory(RESOLVING)
   const extender = resolver.cloneWithOptions({
