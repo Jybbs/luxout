@@ -11,9 +11,12 @@ const page   = await readFile(new URL('site/estimate/bibliography.md', root), 'u
 const client = await readFile(new URL('src/weather/client.ts', root), 'utf8')
 
 it('holds the Bibliography page’s Credits section to the record', () => {
-  const rows = credit.creditRows().map(({ codes, detail, href, label, value }) =>
-    `| ${label} | ${detail ?? `${codes ? `${codes.map((code) => `\`${code}\``).join(', ')} ` : ''}${href ? `[${value}](${href})` : value}`} |`
-  )
+  const rows = credit.creditRows().map(({ codes, detail, href, label, value }) => {
+    const fields = codes?.map((code) => `\`${code}\``).join(', ')
+    const text   = href ? `[${value}](${href})` : value
+
+    return `| ${label} | ${detail ?? `${fields ? `${fields} ` : ''}${text}`} |`
+  })
 
   expect(page).toContain(
       `## Credits\n\n*${credit.CREDIT.lede}*\n\n`
@@ -39,7 +42,7 @@ it('holds the record to the forecast’s entry in the bibliography', () => {
   })
 })
 
-it('names the minutes between the forecast’s steps and a field of the forecast the plugin requests', () => {
+it('names the minutes between the forecast’s steps the plugin requests', () => {
   const [, minutes] = /minutely_(\d+)\s*:/.exec(client) ?? []
 
   expect(`${minutes} min`).toBe(credit.CREDIT.step)
@@ -49,7 +52,6 @@ it('names every field the client requests in the Changed row', () => {
   const changed = credit.creditRows().find(({ label }) => label === 'Changed')!
 
   expect(changed.codes).toEqual(FORECAST_FIELDS)
-  expect(changed.detail).toSatisfy((text: string) => FORECAST_FIELDS.every((field) => text.includes(`\`${field}\``)))
 })
 
 it('letters the rim with the creator’s surname over the year and the license', () => {

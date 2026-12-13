@@ -3,10 +3,10 @@ import { expect, vi } from 'vitest'
 import { h }          from 'vue'
 
 import { FORECAST_FIELDS } from '../../../../../src/weather/window.ts'
-import { creditRows }     from '../../../../../site/.vitepress/lib/credit/credit.ts'
-import { Credits }    from '../../../../../site/.vitepress/theme/components/credit/credits.tsx'
-import { data }       from '../../../common/data/credit.ts'
-import { test }       from '../../../common/mount.ts'
+import { creditRows }      from '../../../../../site/.vitepress/lib/credit/credit.ts'
+import { Credits }         from '../../../../../site/.vitepress/theme/components/credit/credits.tsx'
+import { data }            from '../../../common/data/credit.ts'
+import { test }            from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/credit/credit.data.ts',
@@ -20,8 +20,8 @@ test('sets each row of the credit beside its label, linking each value with an a
     [...host.querySelectorAll(selector)].map(({ textContent }) => textContent)
 
   expect(texts('dt')).toEqual(rows.map(({ label }) => label))
-  expect(texts('dd')).toEqual(rows.map(({ code, detail, value }) =>
-    detail?.replaceAll('`', '') ?? (code ? `${code} ${value}` : value)
+  expect(texts('dd')).toEqual(rows.map(({ codes, detail, value }) =>
+    detail?.replaceAll('`', '') ?? (codes ? `${codes.join(', ')} ${value}` : value)
   ))
   expect([...host.querySelectorAll('dd a')].map((link) => link.getAttribute('href')))
     .toEqual(rows.flatMap(({ href }) => href ? [href] : []))
@@ -49,7 +49,7 @@ test('holds the section’s words beside the seal', ({ mount }) => {
   expect(host.querySelector('.credits-words p')!.textContent).toBe('The forecast')
 })
 
-test('sets the plugin’s change as the site’s sentence, its field and its step as code', ({ mount }) => {
+test('sets the plugin’s change as the site’s sentence, its fields and its step as code', ({ mount }) => {
   const changed = [...mount(Credits).querySelectorAll('dd')].at(-1)!
 
   expect([...changed.querySelectorAll('code')].map(({ textContent }) => textContent))

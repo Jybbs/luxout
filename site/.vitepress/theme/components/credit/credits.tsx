@@ -51,5 +51,7 @@ export const Credits = defineComponent({
 function value({ codes, detail, href, value: text }: CreditRow): (VNode | string)[] {
   if (detail) return codeSpans(detail)
 
-  return [...codes ? [...codes.flatMap((code) => [<code>{code}</code>, ', ']).slice(0, -1), ' '] : [], href ? <a href={href}>{text}</a> : text]
+  const fields = codes?.flatMap((code, index) => [...index ? [', '] : [], <code>{code}</code>]) ?? []
+
+  return [...fields, ...fields.length ? [' '] : [], href ? <a href={href}>{text}</a> : text]
 }
