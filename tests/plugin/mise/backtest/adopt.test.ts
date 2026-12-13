@@ -95,8 +95,9 @@ it('keeps the current cloud factor where a band falls by less than twice its sta
 it('sets each cloud quarter’s error under the current and the fitted cloud factor in a table', () => {
   const report = verdict(trials(week((factor) => CLEAR * factor ** 0.5)))
 
-  expect(report).toContain('| **Current error** | **Fitted error** |')
-  expect(report).toMatch(/\| -6° to 5° \| Even days \| 0% to 25% \| 0\.\d{3} \| 0\.000 \|/u)
+  expect(report).toContain('| -6° to 5° | Even days | 0% to 25% | 0.735 | 0.000 |')
+  expect(report).toContain('| 10° to 20° | Odd days | 75% to 100% | 0.087 | 0.000 |')
+  expect(report.match(/\| (?:Even|Odd) days \| \d+% to \d+% \|/gu)).toHaveLength(24)
 })
 
 it('keeps the current cloud factor where a band has no pairs to score', () => {
