@@ -36,7 +36,7 @@ const REACH = { ahead: REQUEST_TUNING.forecast, behind: REQUEST_TUNING.past }
  */
 export const RANGE = { max: 100_000, min: 0.0001 }
 
-const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
+export const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read

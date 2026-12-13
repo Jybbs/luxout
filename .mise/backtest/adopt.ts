@@ -1,7 +1,7 @@
 import { deviation, group, least, median } from 'd3-array'
 
 import { CLOUD_POWERS }                        from '../../src/daylight/estimator.ts'
-import { RANGE, type Pair }                    from './replay.ts'
+import { clamp, type Pair }                    from './replay.ts'
 import { CLOUDS, TWILIGHT, within, type Band } from './score.ts'
 
 /**
@@ -116,9 +116,7 @@ function parity({ day }: Pair): number {
 }
 
 function miss(pair: Pair, power: number): number {
-  const reading = Math.min(Math.max(pair.curve * pair.factor ** power, RANGE.min), RANGE.max)
-
-  return Math.abs(Math.log(reading / pair.lux))
+  return Math.abs(Math.log(clamp(pair.curve * pair.factor ** power) / pair.lux))
 }
 
 function shift(pairs: readonly Pair[], power: number): Change {

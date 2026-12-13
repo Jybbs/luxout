@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { BANDS, adopted, fit, trials, verdict } from '../../../../.mise/backtest/adopt.ts'
-import type { Pair }                            from '../../../../.mise/backtest/replay.ts'
+import { RANGE, type Pair }                     from '../../../../.mise/backtest/replay.ts'
 import { CLOUDS }                               from '../../../../.mise/backtest/score.ts'
 
 const CLEAR = 1000
@@ -32,6 +32,10 @@ it('holds a band for each limit the sensor raises the cloud factor below', () =>
 
 it('fits the power that the photometer’s readings follow', () => {
   expect(fit(week((factor) => CLEAR * factor ** 0.5))).toBe(0.5)
+})
+
+it('scores a reading past the top of the range as the top of the range', () => {
+  expect(fit([{ ...pair(0, 0, 0, () => RANGE.max), curve: 10 * RANGE.max }])).toBe(0.2)
 })
 
 it('fits a power of 1 to no pairs', () => {

@@ -20,7 +20,7 @@ export interface CloudPower {
 export const CLOUD_POWERS: readonly CloudPower[] = [
   { below: 5, power: 1 },
   { below: 10, power: 1 },
-  { below: 20, power: 1 }
+  { below: PEREZ_FLOOR, power: 1 }
 ]
 
 /**
