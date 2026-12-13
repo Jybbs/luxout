@@ -1,5 +1,7 @@
 type Kind = keyof typeof LINES
 
+const OFF_GRID = 'No data is available for this location'
+
 const LINES = {
   body    : 'Open-Meteo sent an answer that fails validation',
   network : 'Open-Meteo could not be reached',
@@ -15,6 +17,7 @@ const LINES = {
 export class FetchFailure {
   readonly kind    : Kind
   readonly #detail : string | undefined
+  readonly #reason : string | undefined  // The reason an error body gave, if it gave one
 
   /**
    * Builds the failure a rejected `fetch` or body read stands for, reading a
@@ -28,9 +31,15 @@ export class FetchFailure {
     return new FetchFailure('network', code(error))
   }
 
-  constructor(kind: Kind, detail?: string) {
+  constructor(kind: Kind, detail?: string, reason?: string) {
     this.kind    = kind
     this.#detail = detail
+    this.#reason = reason
+  }
+
+  /** Whether Open-Meteo refused the request for a place outside the grid of the model it names. */
+  get offGrid(): boolean {
+    return this.#reason === OFF_GRID
   }
 
   get line(): string {

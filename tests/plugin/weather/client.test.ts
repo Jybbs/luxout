@@ -9,19 +9,72 @@ import forecast                           from './fixtures/forecast.json' with {
 const ADDRESS = 'https://api.open-meteo.com/v1/forecast'
               + '?forecast_minutely_15=24&latitude=42.36&longitude=-71.06'
               + '&minutely_15=dew_point_2m%2Cdiffuse_radiation_instant%2Cdirect_normal_irradiance_instant'
-              + '%2Cshortwave_radiation_instant&past_minutely_15=4&timeformat=unixtime'
+              + '%2Cshortwave_radiation_instant&models=ncep_rrfs_conus_15min&past_minutely_15=4'
+              + '&timeformat=unixtime'
 const REFUSAL = {
   error  : true,
   reason : 'Cannot initialize WeatherVariable from invalid String value tempeture_2m for key hourly'
 }
 const place = new Place(42.35843, -71.05977)
 
-it('requests each 15-minute step from an hour back to six hours ahead, with no key', async () => {
+it('requests each 15-minute step from an hour back to six hours ahead from RRFS, with no key', async () => {
   const fetch = answering(Response.json(forecast))
 
   await new ForecastClient(fetch).fetch(place)
 
   expect(fetch).toHaveBeenCalledExactlyOnceWith(ADDRESS, { signal: expect.any(AbortSignal) })
+})
+
+it(
+  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later fetch',
+  async () => {
+    const sent   = refusedOnce()
+    const client = new ForecastClient(sent)
+
+    expect(await client.fetch(place)).toEqual(parsed(forecast, place))
+    await client.fetch(place)
+    await client.fetch(place)
+
+    expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', null, null, null])
+  }
+)
+
+it('asks for RRFS on each fetch of a place it answered for', async () => {
+  const sent   = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(forecast)))
+  const client = new ForecastClient(sent)
+
+  await client.fetch(place)
+  await client.fetch(place)
+
+  expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', 'ncep_rrfs_conus_15min'])
+})
+
+it('asks for RRFS at a place other than the one it holds off the grid', async () => {
+  const sent   = refusedOnce()
+  const client = new ForecastClient(sent)
+
+  await client.fetch(place)
+  await client.fetch(new Place(39.74, -105.18))
+
+  expect(models(sent.mock.calls).at(-1)).toBe('ncep_rrfs_conus_15min')
+})
+
+it('returns the failure of the Best Match request where it fails too, after one retry alone', async () => {
+  const sent = vi.fn<typeof fetch>()
+    .mockImplementationOnce(() => Promise.resolve(offGrid()))
+    .mockImplementation(() => Promise.resolve(new Response('<html>Bad Gateway</html>', { status: 502 })))
+
+  expect(await new ForecastClient(sent).fetch(place)).toMatchObject({
+    line : 'Open-Meteo answered with an error (status 502)'
+  })
+  expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', null])
+})
+
+it('sends no second request for a failure other than the refusal of RRFS', async () => {
+  const sent = answering(new Response('<html>Bad Gateway</html>', { status: 502 }))
+
+  expect(await new ForecastClient(sent).fetch(place)).toMatchObject({ kind: 'status' })
+  expect(sent).toHaveBeenCalledOnce()
 })
 
 it('returns the window Open-Meteo sends for the place', async () => {
@@ -128,6 +181,20 @@ function hanging() {
     init?.signal?.throwIfAborted()
     init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
   }))
+}
+
+function models(calls: readonly (readonly unknown[])[]): (string | null)[] {
+  return calls.map(([url]) => new URL(typeof url === 'string' ? url : '').searchParams.get('models'))
+}
+
+function offGrid(): Response {
+  return Response.json({ error: true, reason: 'No data is available for this location' }, { status: 400 })
+}
+
+function refusedOnce() {
+  return vi.fn<typeof fetch>()
+    .mockImplementationOnce(() => Promise.resolve(offGrid()))
+    .mockImplementation(() => Promise.resolve(Response.json(forecast)))
 }
 
 function unreachable(): Error {

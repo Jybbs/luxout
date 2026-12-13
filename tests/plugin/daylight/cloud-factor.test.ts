@@ -65,11 +65,8 @@ it('divides a daylight step’s irradiance by the Haurwitz irradiance of equatio
   expect(factors(evening).slice(0, 4)).toEqual(EVENING.map((share) => expect.closeTo(share, 6)))
 })
 
-it.each([
-  { factor: 1, irradiance: 2000, name: 'above the clear sky' },
-  { factor: 0, irradiance: -10,  name: 'at a negative irradiance' }
-])('clamps the factor of a daylight step $name to $factor', ({ factor, irradiance }) => {
-  expect(factors(spaced([irradiance, irradiance], delhi, '2026-10-11T06:00:00Z'))).toEqual([factor, factor])
+it('clamps the factor of a daylight step above the clear sky to 1', () => {
+  expect(factors(spaced([2000, 2000], delhi, '2026-10-11T06:00:00Z'))).toEqual([1, 1])
 })
 
 it('gives every step of a dusk the mean factor of the evening’s last four daylight steps', () => {
@@ -128,6 +125,18 @@ it('takes 1 through a day the sun never climbs to the floor', () => {
 it('counts a step at the tuning’s floor as daylight', () => {
   expect(at(tuned(0), '2026-10-11T01:30:00Z')).toBeCloseTo(MORNING[0], 6)
 })
+
+it.each([0, -3])(
+  'gives a step at or above the floor forecasting %d W/m² the mean factor of the daylight steps nearest it',
+  (irradiance) => {
+    const dark     = morning.irradiances.map((value, index) => index === 9 ? irradiance : value)
+    const forecast = spaced(dark, delhi, morning.times[0]!)
+    const nearest  = [7, 8, 10, 11].map((index) => at(derive(morning), morning.times[index]!) ?? NaN)
+
+    expect(at(derive(forecast), morning.times[9]!)).toBeCloseTo(mean(nearest), 6)
+    expect(mean(nearest)).toBeGreaterThan(0.4)
+  }
+)
 
 it('gives a step a hair below the tuning’s floor the mean factor of the four daylight steps after it', () => {
   const factor = derive(morning)
