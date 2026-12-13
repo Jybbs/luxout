@@ -51,6 +51,7 @@ it('names the minutes between the forecast’s steps the plugin requests', () =>
 it('names every field the client requests in the Changed row', () => {
   const changed = credit.creditRows().find(({ label }) => label === 'Changed')!
 
+  expect(client).toMatch(/minutely_15\s*:\s*FORECAST_FIELDS\.join\(/)
   expect(changed.codes).toEqual(FORECAST_FIELDS)
 })
 
