@@ -66,7 +66,7 @@ function selected(
   const repo     = join(scratch, folder)
   const checkout = {
     changed : changed,
-    copied  : ['site/.vitepress/vitest.config.ts'],
+    copied  : ['site/.vitepress/vitest.config.ts', 'tests/site/common/modules.ts'],
     cwd     : join(repo, 'site'),
     deleted : deleted,
     linked  : {},
@@ -170,7 +170,7 @@ function run(
   const repo     = join(scratch, 'repo')
   const checkout = {
     changed : changed,
-    copied  : ['site/.vitepress/vitest.config.ts'],
+    copied  : ['site/.vitepress/vitest.config.ts', 'tests/site/common/modules.ts'],
     cwd     : join(repo, 'site'),
     deleted : deleted,
     linked  : {},

@@ -22,6 +22,7 @@ description = "Run every check task a pull request runs in CI, which `repo:verif
 hide        = true
 run         = [
   { tasks = [
+    "lock:audit",
     "lock:check",
     "plugin:build",
     "plugin:cover",

@@ -1,4 +1,4 @@
-min_version = "2026.11.10"
+min_version = "2026.11.12"
 
 [doctor.checks.bash]
 description = "`bash` is on the path, since every task script and the suites' configurations run through it and `.mise/config.toml` pins no release of it"
@@ -21,6 +21,8 @@ hint        = "Run `mise install` from the repository root."
 run         = 'test -z "$(mise ls --missing --no-global --no-header)"'
 
 [env]
+AUDIT_IGNORE = ""
+
 COVERAGE_FLOOR            = "95"
 NPM_CONFIG_IGNORE_SCRIPTS = "true"
 _.path                    = ".mise/bin"

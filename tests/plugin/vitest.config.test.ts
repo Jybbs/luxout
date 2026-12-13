@@ -239,6 +239,10 @@ function spawns(file: string, follows: (path: string) => boolean, seen = new Set
   })
 }
 
+it('shares one module environment across files, resetting cached modules at the start of each', () => {
+  expect(config.test).toMatchObject({ isolate: false, setupFiles: ['tests/plugin/common/modules.ts'] })
+})
+
 it('fails a case with no assertion, shuffles the order, and undoes every spy and stub', () => {
   expect(config.test).toMatchObject({
     expect        : { requireAssertions: true },
@@ -266,10 +270,12 @@ it('keeps the module cache under .cache/vitest rather than a node_modules a chec
 
 it('reruns every test after a change to the runtime pins or a file read beside the imported modules', () => {
   const triggers = config.test?.forceRerunTriggers?.filter(existsSync).map((file) => relative(root, file))
+    .filter((file) => !file.includes('node_modules'))
 
   expect(new Set(triggers)).toEqual(new Set([
     '.mise/audit/tsconfig.json', '.mise/backtest/tsconfig.json', '.mise/config.toml', '.mise/mise.lock',
-    '.mise/vet/tsconfig.json', 'bun.lock', 'package.json', 'site/.vitepress/vitest.config.ts',
+    '.mise/vet/tsconfig.json', 'bun.lock', 'package.json', 'site/.vitepress/tsconfig.json',
+    'site/.vitepress/vitest.config.ts',
     'src/tsconfig.json', 'src/ui/public/tsconfig.json', 'tests/plugin/common/triggers.ts',
     'tests/plugin/homebridge/bun.lock', 'tests/plugin/tsconfig.json', 'tests/plugin/vet/floor/bun.lock',
     'tests/plugin/vet/pinned/bun.lock', 'tests/plugin/vitest.config.ts'

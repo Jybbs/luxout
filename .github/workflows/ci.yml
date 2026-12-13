@@ -25,7 +25,8 @@ jobs:
       - name : mise run ${{ matrix.task }}
         run  : mise run --report-file "$RUNNER_TEMP/report-run.json" "$TASK"
         env:
-          TASK: ${{ matrix.task }}
+          GH_TOKEN : ${{ github.token }}
+          TASK     : ${{ matrix.task }}
 
       - name : Name the failed task
         if   : ${{ failure() }}
@@ -65,6 +66,10 @@ jobs:
           - name  : ❄️ Lockfile
             task  : lock:check
             tools : bun
+
+          - name  : 🛡️ Advisories
+            task  : lock:audit
+            tools : bun gh jq
 
           - name  : 🗜️ Build
             task  : plugin:build

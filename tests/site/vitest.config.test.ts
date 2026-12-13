@@ -58,6 +58,10 @@ it('runs each test file on a worker thread of its own', () => {
   expect(config.test?.pool).toBe('threads')
 })
 
+it('shares one module environment across files, resetting cached modules at the start of each', () => {
+  expect(config.test).toMatchObject({ isolate: false, setupFiles: ['../tests/site/common/modules.ts'] })
+})
+
 it('fails a case with no assertion, shuffles the order, and undoes every spy and stub', () => {
   expect(config.test).toMatchObject({
     expect        : { requireAssertions: true },

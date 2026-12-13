@@ -1,11 +1,11 @@
 import { join } from 'node:path'
 
-import { createMarkdownRenderer } from 'vitepress'
-import { expect, it }             from 'vitest'
+import { expect, it } from 'vitest'
 
-import config from '../../../../site/.vitepress/config.ts'
+import config       from '../../../../site/.vitepress/config.ts'
+import { renderer } from '../../common/renderer.ts'
 
-const md = await createMarkdownRenderer(join(import.meta.dirname, '../../../../site'), config.markdown)
+const md = await renderer(join(import.meta.dirname, '../../../../site'), config.markdown)
 
 it('names a note, its marker, and its back link for the key the marker cites', () => {
   expect(md.render('Bright[^reda2008].\n\n[^reda2008]: Reda and Andreas.\n')).toMatchSnapshot()

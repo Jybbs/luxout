@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join }     from 'node:path'
 
-import { createMarkdownRenderer } from 'vitepress'
-import { expect, it }             from 'vitest'
+import { expect, it } from 'vitest'
 
 import manifest                      from '../../../../package.json' with { type: 'json' }
 import { CLOUD_TUNING }              from '../../../../src/daylight/cloud-factor.ts'
@@ -25,12 +24,13 @@ import { data as front }             from '../../common/data/front.ts'
 import { data as identity }          from '../../common/data/identity.ts'
 import { data as privacy }           from '../../common/data/privacy.ts'
 import { site }                      from '../../common/paths.ts'
+import { renderer }                  from '../../common/renderer.ts'
 
 const day               = SampleDay.record()
 const { gap, luxScale } = data
 const rows              = await settingRows()
 const dial              = dayDial(day)
-const md                = await createMarkdownRenderer(site, config.markdown)
+const md                = await renderer(site, config.markdown)
 const year              = sunYear(day)
 const pageBlocks: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'estimate/altitude.md'          : { 'sun-lede': blocks.sunLede(year), 'sun-table': blocks.sunTable(year) },
