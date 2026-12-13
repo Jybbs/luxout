@@ -2,7 +2,8 @@
 import { expect, vi } from 'vitest'
 import { h }          from 'vue'
 
-import { creditRows } from '../../../../../site/.vitepress/lib/credit/credit.ts'
+import { FORECAST_FIELDS } from '../../../../../src/weather/window.ts'
+import { creditRows }     from '../../../../../site/.vitepress/lib/credit/credit.ts'
 import { Credits }    from '../../../../../site/.vitepress/theme/components/credit/credits.tsx'
 import { data }       from '../../../common/data/credit.ts'
 import { test }       from '../../../common/mount.ts'
@@ -52,5 +53,5 @@ test('sets the plugin’s change as the site’s sentence, its field and its ste
   const changed = [...mount(Credits).querySelectorAll('dd')].at(-1)!
 
   expect([...changed.querySelectorAll('code')].map(({ textContent }) => textContent))
-    .toEqual(['shortwave_radiation_instant', '15 min'])
+    .toEqual([...FORECAST_FIELDS, '15 min'])
 })

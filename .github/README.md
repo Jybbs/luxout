@@ -58,5 +58,5 @@ sudo hb-service add homebridge-luxout
   <code>CREATORS</code>&nbsp;Patrick Zippenfenig<br>
   <code>PUBLISHED</code>&nbsp;Zenodo, 2024<br>
   <code>LICENSE</code>&nbsp;<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>
-  <code>CHANGED</code>&nbsp;<code>shortwave_radiation_instant</code> ÷ clear sky
+  <code>CHANGED</code>&nbsp;<code>dew_point_2m</code>, <code>diffuse_radiation_instant</code>, <code>direct_normal_irradiance_instant</code>, <code>shortwave_radiation_instant</code> ÷ clear sky × Perez efficacy
 </p>

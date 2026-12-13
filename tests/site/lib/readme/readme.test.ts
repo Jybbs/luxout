@@ -92,8 +92,8 @@ describe('the README', () => {
   })
 
   it('sets out every row of the credit as a centered line, its label held to its value', () => {
-    const lines = credit.creditRows().map(({ code, href, label, value }) =>
-        `<code>${label.toUpperCase()}</code>&nbsp;${code ? `<code>${code}</code> ` : ''}`
+    const lines = credit.creditRows().map(({ codes, href, label, value }) =>
+        `<code>${label.toUpperCase()}</code>&nbsp;${codes ? `${codes.map((code) => `<code>${code}</code>`).join(', ')} ` : ''}`
       + (href ? `<a href="${href}">${value}</a>` : value)
     )
 
