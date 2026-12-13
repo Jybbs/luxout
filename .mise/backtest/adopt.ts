@@ -93,7 +93,8 @@ export function trials(pairs: readonly Pair[]): Trial[] {
  */
 export function verdict(all: readonly Trial[]): string {
   return [
-    '| **Sun altitude** | **Scored on** | **Power** | **Change** | **Twice its standard error** | **Cloud quarters that rose** |',
+    '| **Sun altitude** | **Scored on** | **Power** | **Change** | **Twice its standard error** '
+      + '| **Cloud quarters that rose** |',
     '|---|---|---|---|---|---|',
     ...all.map(({ band, cells, change, error, half, power }) => {
       const rose  = cells.filter((cell) => cell.change > cell.error).map(({ label }) => label)
@@ -112,7 +113,9 @@ export function verdict(all: readonly Trial[]): string {
     '| **Sun altitude** | **Scored on** | **Total cloud cover** | **Current error** | **Fitted error** |',
     '|---|---|---|---|---|',
     ...all.flatMap(({ band, cells, half }) => cells.map(({ after, before, label }) =>
-      `| ${[band, half === 0 ? 'Even days' : 'Odd days', label, before.toFixed(3), after.toFixed(3)].join(' | ')} |`)),
+      `| ${[
+        band, half === 0 ? 'Even days' : 'Odd days', label, before.toFixed(3), after.toFixed(3)
+      ].join(' | ')} |`)),
     '',
     `Fitted powers replace the current cloud factor: ${adopted(all) ? 'yes' : 'no'}`
   ].join('\n')

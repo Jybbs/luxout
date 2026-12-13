@@ -55,9 +55,21 @@ it('reads the clear-sky share below 20° of sun and the Perez illuminance from i
 })
 
 it.each([
-  { name: 'the band holding it',                  power: 0.6, powers: [{ below: 10, power: 0.4 }, { below: 20, power: 0.6 }] },
-  { name: 'the first band whose limit lies above', power: 0.4, powers: [{ below: 16, power: 0.4 }, { below: 20, power: 0.6 }] },
-  { name: 'none where every limit lies below it',  power: 1,   powers: [{ below: 10, power: 0.4 }, { below: 15, power: 0.6 }] }
+  {
+    name:   'the band holding it',
+    power:  0.6,
+    powers: [{ below: 10, power: 0.4 }, { below: 20, power: 0.6 }]
+  },
+  {
+    name:   'the first band whose limit lies above',
+    power:  0.4,
+    powers: [{ below: 16, power: 0.4 }, { below: 20, power: 0.6 }]
+  },
+  {
+    name:   'none where every limit lies below it',
+    power:  1,
+    powers: [{ below: 10, power: 0.4 }, { below: 15, power: 0.6 }]
+  }
 ])('raises the cloud factor, at 15.9° of sun, to the power of $name', ({ power, powers }) => {
   const estimate = new Estimator(sky, sun, powers).estimate(new Date('2026-10-11T02:07:30Z'), morning)
 
