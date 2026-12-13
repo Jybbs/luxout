@@ -270,7 +270,6 @@ it('keeps the module cache under .cache/vitest rather than a node_modules a chec
 
 it('reruns every test after a change to the runtime pins or a file read beside the imported modules', () => {
   const triggers = config.test?.forceRerunTriggers?.filter(existsSync).map((file) => relative(root, file))
-    .filter((file) => !file.includes('node_modules'))
 
   expect(new Set(triggers)).toEqual(new Set([
     '.mise/audit/tsconfig.json', '.mise/backtest/tsconfig.json', '.mise/config.toml', '.mise/mise.lock',
@@ -394,6 +393,26 @@ test.for([
     expect(new Set(await provided(scratch, 'origin/main', PAGED))).toEqual(new Set([changed, ...selected]))
   }
 )
+
+test('selects no test file inside an installed package', async ({ scratch }) => {
+  await checkout('notes/a.md', scratch)
+  await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
+
+  const files = await provided(scratch, 'origin/main', ['**/*.test.ts'])
+
+  expect(files).toContain('var.test.ts')
+  expect(files).not.toContain('sub/node_modules/pkg/dep.test.ts')
+})
+
+test('names no test file inside an installed package among the rerun triggers', async ({ scratch }) => {
+  await checkout('notes/a.md', scratch)
+  await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
+
+  const files = triggers(scratch, ['**/*.test.ts']).map((file) => relative(scratch, file))
+
+  expect(files).not.toEqual([])
+  expect(files.filter((file) => file.startsWith('sub/node_modules'))).toEqual([])
+})
 
 test('selects each test reading the pages of a site where a branch adds a page', async ({ scratch }) => {
   await site('notes.txt', join(root, 'node_modules'), scratch)
