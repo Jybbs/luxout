@@ -4,6 +4,7 @@ import { Place }                           from '../../src/config/place.ts'
 import { ClearSky }                        from '../../src/daylight/clear-sky.ts'
 import { Estimator }                       from '../../src/daylight/estimator.ts'
 import { Sun }                             from '../../src/daylight/sun.ts'
+import { trials, verdict }                 from './adopt.ts'
 import { MODEL, archived, type Fetch }     from './archive.ts'
 import { replay, type Pair }               from './replay.ts'
 import {
@@ -71,6 +72,10 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
     '',
     comparison('Total cloud cover', bands.clouds),
     '',
-    `Requirement 2 ${holds(bands.altitudes, bands.clouds) ? 'holds' : 'fails'}`
+    `Requirement 2 ${holds(bands.altitudes, bands.clouds) ? 'holds' : 'fails'}`,
+    '',
+    'Cloud factor raised to a power below 20° of sun, fitted on one half of the days and scored on the other',
+    '',
+    verdict(trials(pairs))
   ].join('\n')
 }

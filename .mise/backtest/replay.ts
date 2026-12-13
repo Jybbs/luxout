@@ -13,8 +13,10 @@ export interface Pair {
   altitude  : number
   clearSky  : number                // The clear-sky efficacy's reading, clamped
   cloud     : number | undefined
+  curve     : number                // The clear-sky illuminance at the sun's altitude, in lux
   day       : string                // The station's day, as `YYYY-MM-DD`
   estimate  : number
+  factor    : number                // The interpolated cloud factor, before its power
   lux       : number
   reading   : number                // The Perez efficacy's reading from 20° of sun, clamped
 }
@@ -34,7 +36,7 @@ const REACH = { ahead: REQUEST_TUNING.forecast, behind: REQUEST_TUNING.past }
  */
 export const RANGE = { max: 100_000, min: 0.0001 }
 
-const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
+export const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min), RANGE.max)
 
 /**
  * Replays the estimator over a span of minutes as the plugin would have read
@@ -76,8 +78,10 @@ export async function replay(
         altitude : estimate.altitude,
         clearSky : clamp(estimate.lux),
         cloud,
+        curve    : estimate.clearSky,
         day      : new Date(instant.getTime() - MST).toISOString().slice(0, 10),
         estimate : estimate.reading,
+        factor   : estimate.factor,
         lux,
         reading  : clamp(estimate.reading)
       })

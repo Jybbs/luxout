@@ -43,6 +43,13 @@ it('reads the clear sky under a forecast far above it, clamped to the top of the
   expect(noon?.estimate ?? 0).toBeGreaterThan(RANGE.max)
 })
 
+it('keeps the clear-sky illuminance and the cloud factor before its power beside each reading', async () => {
+  const [pair] = await replay(estimator, place, steps(300), [minute(43, 1)])
+
+  expect(pair?.curve).toBe(new ClearSky().illuminance(pair?.altitude ?? NaN))
+  expect(pair?.clearSky).toBe(Math.min((pair?.curve ?? NaN) * (pair?.factor ?? NaN), RANGE.max))
+})
+
 it('reads the floor of the range at night and under a forecast of nothing by day', async () => {
   const night = await replay(estimator, place, steps(5000), [minute(33, 1)])
   const day   = await replay(estimator, place, steps(0), [minute(43, 1)])

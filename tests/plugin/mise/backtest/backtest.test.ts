@@ -96,5 +96,16 @@ test('compares the two efficacies per band, and says whether the Perez efficacy 
   )
 
   expect(report).toContain('Perez efficacy against clear-sky efficacy')
-  expect(report).toMatch(/Requirement 2 (holds|fails)$/u)
+  expect(report).toMatch(/Requirement 2 (holds|fails)\n/u)
+})
+
+test('scores the cloud factor raised to a fitted power on the days it was not fitted on', async ({
+  scratch
+}) => {
+  const report = await backtest(
+    ['--cache', scratch, '--from', '2025-06-15', '--to', '2025-06-15'],
+    async (url) => url.includes('historical-forecast') ? Response.json(FORECAST) : new Response(DAY)
+  )
+
+  expect(report).toMatch(/Fitted powers replace the current cloud factor: (yes|no)$/u)
 })

@@ -6,7 +6,17 @@ import {
 } from '../../../../.mise/backtest/score.ts'
 
 const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({ altitude, clearSky: reading, cloud, day: '2025-06-14', estimate: reading, lux, reading })
+  ({
+    altitude,
+    clearSky : reading,
+    cloud,
+    curve    : reading,
+    day      : '2025-06-14',
+    estimate : reading,
+    factor   : 1,
+    lux,
+    reading
+  })
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(

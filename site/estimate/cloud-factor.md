@@ -72,6 +72,52 @@ The table gives each band's error on the photometer replay over 2025, the median
 
 In no band does the Perez error rise by more than its standard error across the replay's days.
 
+## A Power Fitted to the Low Sun
+
+Under a forecast of cloud, the reading below 20° of sun runs darker than the photometer. Raising the share to a power below 1 lifts a cloudy reading and leaves a clear forecast's alone, since a share of 1 stays 1. The replay fitted one power per band, from 0.2 to 1 in steps of 0.01, on the odd days of 2025 and scored it on the even days, then the reverse.
+
+| **Sun Altitude** | **Scored On** | **Power** | **Error Change** | **Twice Its Standard Error** |
+|---|---|---|---|---|
+| -6° to 5° | Even days | 0.45 | -0.023 | 0.030 |
+| 5° to 10° | Even days | 0.40 | -0.042 | 0.033 |
+| 10° to 20° | Even days | 0.54 | -0.011 | 0.017 |
+| -6° to 5° | Odd days | 0.34 | -0.039 | 0.030 |
+| 5° to 10° | Odd days | 0.29 | -0.036 | 0.040 |
+| 10° to 20° | Odd days | 0.34 | -0.018 | 0.031 |
+
+The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. The reading takes the powers only where each band's error falls by more than twice its standard error in both halves, and four of the six rows fall short, so the reading keeps the share as it is.
+
+The table gives each cloud quarter's error under the share as it is and under the fitted power, band by band. In no cloud quarter of any band did the error rise by more than its standard error.
+
+| **Sun Altitude** | **Scored On** | **Total Cloud Cover** | **Current Error** | **Fitted Error** |
+|---|---|---|---|---|
+| -6° to 5° | Even days | 0% to 25% | 0.334 | 0.303 |
+| -6° to 5° | Even days | 25% to 50% | 0.264 | 0.266 |
+| -6° to 5° | Even days | 50% to 75% | 0.366 | 0.333 |
+| -6° to 5° | Even days | 75% to 100% | 0.509 | 0.342 |
+| 5° to 10° | Even days | 0% to 25% | 0.482 | 0.461 |
+| 5° to 10° | Even days | 25% to 50% | 0.393 | 0.348 |
+| 5° to 10° | Even days | 50% to 75% | 0.392 | 0.339 |
+| 5° to 10° | Even days | 75% to 100% | 0.521 | 0.390 |
+| 10° to 20° | Even days | 0% to 25% | 0.309 | 0.303 |
+| 10° to 20° | Even days | 25% to 50% | 0.290 | 0.273 |
+| 10° to 20° | Even days | 50% to 75% | 0.420 | 0.402 |
+| 10° to 20° | Even days | 75% to 100% | 0.498 | 0.481 |
+| -6° to 5° | Odd days | 0% to 25% | 0.331 | 0.298 |
+| -6° to 5° | Odd days | 25% to 50% | 0.331 | 0.280 |
+| -6° to 5° | Odd days | 50% to 75% | 0.438 | 0.434 |
+| -6° to 5° | Odd days | 75% to 100% | 0.631 | 0.425 |
+| 5° to 10° | Odd days | 0% to 25% | 0.470 | 0.437 |
+| 5° to 10° | Odd days | 25% to 50% | 0.401 | 0.335 |
+| 5° to 10° | Odd days | 50% to 75% | 0.490 | 0.469 |
+| 5° to 10° | Odd days | 75% to 100% | 0.522 | 0.457 |
+| 10° to 20° | Odd days | 0% to 25% | 0.310 | 0.301 |
+| 10° to 20° | Odd days | 25% to 50% | 0.296 | 0.262 |
+| 10° to 20° | Odd days | 50% to 75% | 0.409 | 0.365 |
+| 10° to 20° | Odd days | 75% to 100% | 0.503 | 0.454 |
+
+The reading keeps the share as it is, so the current errors are the reading's.
+
 ## The Ceiling
 
 The share holds at 1, so below 20° of sun the clear-sky curve is the ceiling, and a cloud's bright edge never reads above a clear sky. From 20° up the reading follows the forecast's sunlight, which can pass a clear sky's.
