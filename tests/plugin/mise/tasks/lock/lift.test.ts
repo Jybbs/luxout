@@ -461,6 +461,18 @@ describe.concurrent('lock:lift', () => {
     ]))
   })
 
+  test('fails the trial where mise cannot upgrade a lagging tool', async ({ expect, scratch }) => {
+    const { status, stdout } = await lift(scratch, {
+      args   : ['--try'],
+      canned : { 'mise upgrade --bump bun zizmor': { status: 1 } }
+    })
+
+    expect({ status, stdout }).toEqual({
+      status : 1,
+      stdout : expect.stringContaining('The whole lift fails `mise run ci`')
+    })
+  })
+
   test.for([
     { args: ['--hold'], message: '`--hold` takes the name of a pin the table lists\n' },
     {
