@@ -24,11 +24,10 @@ const EXTRA    = '[[tools.jq]]\nversion = "1.0.0"\nbackend = "aqua:jqlang/jq"\ns
 const LINE     = /^tools\s*=\s*\{ node = "(?<release>[^"]+)" \}\n/gm
 const PIN      = (tool: string): RegExp => new RegExp(`^${tool}\\s*=\\s*"(?<release>[^"]+)"\\n`, 'm')
 const PLATFORM = /^\[tools\.watchexec\."platforms\.linux-x64"\]\n(?:.+\n)+\n/m
+const WINDOW   = '[install]\nminimumReleaseAge = 259200\n'
 
 const read    = (file: string): Promise<string> => readFile(join(root, '.mise', file), 'utf8')
 const release = (text: string, pin: RegExp): string | undefined => pin.exec(text)?.groups?.release
-
-const WINDOW   = '[install]\nminimumReleaseAge = 259200\n'
 
 const [CONFIG, LINES] = await Promise.all([read('config.toml'), read('tasks/plugin/lines.toml')])
 
