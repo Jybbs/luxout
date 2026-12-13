@@ -453,17 +453,16 @@ function programs(top: string): Map<string, string[]> {
 
 /**
  * Lists each test file `include` matches under `root`, less Vitest's
- * `defaultExclude`, that reads one of
- * `changed`. A test reads a file where its own source, or a module it imports
- * outside `node_modules`, holds a string naming the file or a program that
- * names it in turn, per `rooted`, or reads the pages of a VitePress site the
- * file is one of. A module of the site, one under its `.vitepress` or, where
- * `root` is the site, one outside any `.vitepress`, reads them where it
- * imports `resolveConfig` from `vitepress`, a test of the site reads them
- * where its own statements list them, per `listings`, and any module reads
- * them where it imports an export `listings` names, by name or through a
- * namespace or dynamic import. VitePress takes only `.md` files as pages, so
- * a run changing none resolves no site.
+ * `defaultExclude`, that reads one of `changed`. A test reads a file where its
+ * own source, or a module it imports outside `node_modules`, holds a string
+ * naming the file or a program that names it in turn, per `rooted`, or reads
+ * the pages of a VitePress site the file is one of. A module of the site, one
+ * under its `.vitepress` or, where `root` is the site, one outside any
+ * `.vitepress`, reads them where it imports `resolveConfig` from `vitepress`,
+ * a test of the site reads them where its own statements list them, per
+ * `listings`, and any module reads them where it imports an export `listings`
+ * names, by name or through a namespace or dynamic import. VitePress takes
+ * only `.md` files as pages, so a run changing none resolves no site.
  *
  * Args:
  *   changed : The absolute path of each file the branch changes.
@@ -821,8 +820,8 @@ export async function site(dir: string): Promise<Site> {
 }
 
 /**
- * Follows each import from the test files `include` matches under `root`
- * through every module outside `node_modules`.
+ * Follows each import from the test files `include` matches under `root`,
+ * less Vitest's `defaultExclude`, through every module outside `node_modules`.
  *
  * Args:
  *   include : The suite's test file globs, relative to `root`.
