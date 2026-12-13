@@ -2,10 +2,11 @@ import { max, range }            from 'd3-array'
 import { scaleLinear, scaleLog } from 'd3-scale'
 import { area, line }            from 'd3-shape'
 
-import * as format   from './format.ts'
-import { luxRange }  from './homekit.ts'
-import { SampleDay } from './sample-day.ts'
-import { tenth }     from './tenth.ts'
+import { PEREZ_FLOOR } from '../../../../src/daylight/perez.ts'
+import * as format     from './format.ts'
+import { luxRange }    from './homekit.ts'
+import { SampleDay }   from './sample-day.ts'
+import { tenth }       from './tenth.ts'
 
 /**
  * The clear-sky curve against the sun's altitude, with the position of the
@@ -155,7 +156,7 @@ function rangePlot({ clearSkies, readings }: SampleDay): RangePlot {
  * quantity holds, beside the plot each term opens.
  */
 export function factorDay(day: SampleDay): FactorDay {
-  const { altitudes, clearSkies, factors, readings, steps } = day
+  const { altitudes, clearSkies, factors, raw, readings, steps } = day
 
   const minutes = range(SampleDay.MINUTES)
   const clocks  = minutes.map((minute) => day.clock(minute))
@@ -202,9 +203,10 @@ export function factorDay(day: SampleDay): FactorDay {
         figures : minutes.map((minute) => format.formatLux(readings[minute]!)),
         label   : `HomeKit’s range from ${span} lux, the clear sky above it and the reading on it`,
         name    : 'Reading',
-        note    : `HomeKit accepts ${span} lux, so the plugin clamps the clear sky times the factor into `
-                + 'that range before writing it.',
-        sources : minutes.map((minute) => heldWord(clearSkies[minute]! * factors[minute]!)),
+        note    : `HomeKit accepts ${span} lux, so the plugin clamps into that range the clear sky times `
+                + `the factor below ${PEREZ_FLOOR}° of sun, or the forecast’s sunlight times the Perez `
+                + 'efficacy from there up, before writing it.',
+        sources : minutes.map((minute) => heldWord(raw[minute]!)),
         unit    : 'lux'
       }
     ]

@@ -3,6 +3,7 @@
 #MISE depends     = ["site:press"]
 #MISE description = "Check every link and fragment in the built site against the files the build wrote, with no network"
 #MISE dir         = "site"
+#MISE sources     = ["../.mise/config.toml", "../.mise/mise.lock", ".vitepress/dist/**"]
 
 lychee \
   --fallback-extensions html \

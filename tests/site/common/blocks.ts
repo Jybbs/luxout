@@ -2,6 +2,7 @@ import { capitalize } from 'vue'
 
 import { BRIDGE_SPAN, type ClearSky, TWILIGHT } from '../../../src/daylight/clear-sky.ts'
 import type { CLOUD_TUNING }                    from '../../../src/daylight/cloud-factor.ts'
+import { PEREZ_FLOOR }                          from '../../../src/daylight/perez.ts'
 import type { REQUEST_TUNING }                  from '../../../src/weather/client.ts'
 import type { Section }                         from '../../../site/.vitepress/lib/config/sections.ts'
 import type { Source }                          from '../../../site/.vitepress/lib/config/sources.ts'
@@ -120,9 +121,10 @@ export function dialLede({ date, stretches }: DayDial): string {
 
   return `The dial draws ${date} at the zip code [Finding Your Place](../install/place.md) searches for. `
        + `The reading holds at HomeKit's floor of ${format.formatLux(luxRange.min)} lux from ${nightFrom} to `
-       + `${nightTo} and climbs and falls through each twilight. It runs under the clear sky by the `
-       + `forecast's share inside the one stored window, ${from} to ${to}, and follows the clear-sky curve `
-       + 'alone outside it, as the plugin does wherever no stored window covers a minute.'
+       + `${nightTo} and climbs and falls through each twilight. It runs under the clear sky inside the one `
+       + `stored window, ${from} to ${to}, by the forecast's share below ${PEREZ_FLOOR}° of sun and at the `
+       + `forecast's sunlight times the Perez efficacy from there up, and follows the clear-sky curve alone `
+       + 'outside it, as the plugin does wherever no stored window covers a minute.'
 }
 
 /**
@@ -392,7 +394,8 @@ export function placeTable({ marks }: RoundedPlace): string {
  */
 export function requestWords({ forecast, past }: typeof REQUEST_TUNING): string {
   return "Each fetch sends one request to [Open-Meteo's forecast API](https://open-meteo.com/en/docs) for "
-       + '`shortwave_radiation_instant` under `minutely_15`, covering '
+       + '`shortwave_radiation_instant`, `diffuse_radiation_instant`, `direct_normal_irradiance_instant`, '
+       + 'and `dew_point_2m` under `minutely_15`, covering '
        + `${past} steps before the current step and ${forecast} counted from it, so the window starts `
        + `${format.formatSteps(past)} back and its last step starts `
        + `${format.formatSteps(forecast - 1)} ahead.`

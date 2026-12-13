@@ -1,16 +1,15 @@
 import { join } from 'node:path'
 
-import type { Place } from '../../src/config/place.ts'
+import type { Place }           from '../../src/config/place.ts'
+import { FORECAST_FIELDS }      from '../../src/weather/window.ts'
 import { cached }     from './cache.ts'
 
 /**
  * The 15-minute steps of a past forecast in Unix seconds, beside the irradiance
- * each step forecasts in watts per square meter.
+ * each step forecasts in watts per square meter and its dew point in degrees
+ * Celsius.
  */
-export interface Steps {
-  shortwave_radiation_instant : number[]
-  time                        : number[]
-}
+export type Steps = Record<(typeof FORECAST_FIELDS)[number] | 'time', number[]>
 
 export type Fetch = (url: string) => Promise<Response>
 
@@ -39,13 +38,13 @@ export async function archived(
 ): Promise<Steps> {
   const start = new Date(Date.parse(from) - DAY).toISOString().slice(0, 10)
   const end   = new Date(Date.parse(to) + 2 * DAY).toISOString().slice(0, 10)
-  const file  = join(cache, `${MODEL.id}-${place.latitude}-${place.longitude}-${start}-${end}.json`)
+  const file  = join(cache, `${MODEL.id}-${place.latitude}-${place.longitude}-${start}-${end}-perez.json`)
   return cached(file, async () => {
     const query    = new URLSearchParams({
       end_date    : end,
       latitude    : String(place.latitude),
       longitude   : String(place.longitude),
-      minutely_15 : 'shortwave_radiation_instant',
+      minutely_15 : FORECAST_FIELDS.join(','),
       models      : MODEL.id,
       start_date  : start,
       timeformat  : 'unixtime'

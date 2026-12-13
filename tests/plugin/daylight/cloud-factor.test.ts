@@ -245,3 +245,22 @@ function tuned(above: number): CloudFactor {
     nearest : 4
   })
 }
+
+it('multiplies the forecast’s global sunlight by the Perez efficacy, interpolating each', () => {
+  const factor = new CloudFactor(sky, new Sun(delhi), morning)
+  const middle = (morning.times[8]! + morning.times[9]!) / 2
+  const lux    = factor.perez(new Date(middle))
+  const global = (morning.irradiances[8]! + morning.irradiances[9]!) / 2
+
+  expect(lux).toBeGreaterThan(global * 90)
+  expect(lux).toBeLessThan(global * 125)
+  expect(factor.perez(new Date(morning.times[8]!)) ?? NaN)
+    .toBeGreaterThan(morning.irradiances[8]! * 90)
+})
+
+it.each([
+  { instant: '2026-10-10T23:00:00Z', name: 'an instant before the window' },
+  { instant: '2026-10-11T00:07:30Z', name: 'a step with the sun below the horizon' }
+])('gives no Perez illuminance at $name', ({ instant }) => {
+  expect(new CloudFactor(sky, new Sun(delhi), morning).perez(new Date(instant))).toBeUndefined()
+})
