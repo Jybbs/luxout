@@ -429,6 +429,14 @@ async function pageChanged(
 }
 
 /**
+ * Lists the absolute path of each test file `include` matches under `root`,
+ * less Vitest's `defaultExclude`.
+ */
+function testFiles(include: string[], root: string): string[] {
+  return globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file))
+}
+
+/**
  * Maps each program Git tracks under `top` to the paths its text spells, glob
  * tokens aside, where a program is a file Git records as executable or a `.sh`
  * file.
@@ -560,7 +568,7 @@ async function readers(changed: string[], include: string[], root: string, top: 
     return false
   }
 
-  const tests = globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file))
+  const tests = testFiles(include, root)
   const kept  = await Promise.all(tests.map(reads))
 
   return tests.filter((_, index) => kept[index])
@@ -845,7 +853,7 @@ export function traced(root: string, include: string[]): Traced {
 
   const cache    = new TsconfigCache()
   const data     = new Set<string>()
-  const modules  = new Set(globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file)))
+  const modules  = new Set(testFiles(include, root))
   const reads    = new Set<string>()
   const resolver = new ResolverFactory(RESOLVING)
   const extender = resolver.cloneWithOptions({
