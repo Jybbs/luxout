@@ -1,7 +1,7 @@
 import { deviation, group, least, median } from 'd3-array'
 
-import { CLOUD_POWERS }                       from '../../src/daylight/estimator.ts'
-import { RANGE, type Pair }                   from './replay.ts'
+import { CLOUD_POWERS }                        from '../../src/daylight/estimator.ts'
+import { RANGE, type Pair }                    from './replay.ts'
 import { CLOUDS, TWILIGHT, within, type Band } from './score.ts'
 
 /**

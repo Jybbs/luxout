@@ -47,7 +47,7 @@ it('keeps the clear-sky illuminance and the cloud factor before its power beside
   const [pair] = await replay(estimator, place, steps(300), [minute(43, 1)])
 
   expect(pair?.curve).toBe(new ClearSky().illuminance(pair?.altitude ?? NaN))
-  expect(pair?.clearSky).toBe(Math.min((pair?.curve ?? NaN) * (pair?.factor ?? NaN) ** 1, RANGE.max))
+  expect(pair?.clearSky).toBe(Math.min((pair?.curve ?? NaN) * (pair?.factor ?? NaN), RANGE.max))
 })
 
 it('reads the floor of the range at night and under a forecast of nothing by day', async () => {

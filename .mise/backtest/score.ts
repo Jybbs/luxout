@@ -66,7 +66,7 @@ export const CLOUDS: readonly Band[] = [
  * its upper edge to the next band, and holding no missing value.
  */
 export function within({ from, to }: Band, value: number | undefined): boolean {
-  return (value ?? NaN) >= from && (value ?? NaN) < to
+  return value !== undefined && value >= from && value < to
 }
 
 /**
