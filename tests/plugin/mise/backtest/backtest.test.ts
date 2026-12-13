@@ -126,7 +126,7 @@ test('reads the runs of both models for the days it is given and tabulates their
 
   expect(lines).toContain('Read from the run at most 3 hours before the minute, a lead of 0 to 3 hours')
   expect(lines).toContain('Read from the run 3 hours before that one, a lead of 3 to 6 hours')
-  expect(lines.filter((line) => /^\| 30° to 60° \| 1 \| 1 \| /u.test(line))).toHaveLength(2)
+  expect(lines.filter((line) => line.startsWith('| 30° to 60° | 1 | 1 | '))).toHaveLength(2)
 })
 
 test('reports the clamped and the unclamped bias apart where the forecast passes the range', async ({

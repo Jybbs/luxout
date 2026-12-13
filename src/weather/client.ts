@@ -7,7 +7,6 @@ import { FORECAST_FIELDS, ForecastWindow } from './window.js'
 type Tuning = typeof REQUEST_TUNING
 
 const ENDPOINT              = 'https://api.open-meteo.com/v1/forecast'
-const OFF_GRID              = 'No data is available for this location'  // What a request for RRFS answers off its grid
 const RRFS                  = 'ncep_rrfs_conus_15min'
 export const REQUEST_TUNING = {
   forecast : 24,     // The 15-minute steps a request covers from the current one on
@@ -69,8 +68,8 @@ export abstract class OpenMeteoClient {
  *
  * A place's first request names the RRFS 15-minute model. Open-Meteo refuses
  * that request off the model's grid over the contiguous United States, so the
- * client then asks for Best Match, and it remembers the place's answer, sending
- * each later fetch for the place as one request.
+ * client then asks for Best Match, and records the refusal for the place, so
+ * each later fetch for the place sends one request.
  */
 export class ForecastClient extends OpenMeteoClient {
   readonly #offGrid = new Set<string>()
@@ -93,7 +92,7 @@ export class ForecastClient extends OpenMeteoClient {
     const key   = `${place.latitude},${place.longitude}`
     let outcome = await this.#send(place, !this.#offGrid.has(key), signal)
 
-    if (outcome instanceof FetchFailure && outcome.reason === OFF_GRID) {
+    if (outcome instanceof FetchFailure && outcome.offGrid) {
       this.#offGrid.add(key)
       outcome = await this.#send(place, false, signal)
     }

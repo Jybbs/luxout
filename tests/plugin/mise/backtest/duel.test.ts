@@ -47,13 +47,15 @@ function run(model: keyof typeof IRRADIANCE, time: string, hole: Hole = () => fa
   })
 }
 
-function serving(answer: (model: keyof typeof IRRADIANCE, time: string) => Response | undefined = () => undefined) {
-  return vi.fn(async (url: string) => {
+function serving(
+  answer: (model: keyof typeof IRRADIANCE, time: string) => Response | undefined = () => undefined
+) {
+  return vi.fn<(url: string) => Promise<Response>>((url) => {
     const { searchParams } = new URL(url)
     const model            = searchParams.get('models') as keyof typeof IRRADIANCE
     const time             = searchParams.get('run') ?? ''
 
-    return answer(model, time) ?? run(model, time)
+    return Promise.resolve(answer(model, time) ?? run(model, time))
   })
 }
 
@@ -119,14 +121,18 @@ test('fails with the reason Open-Meteo gives for any other refusal', async ({ sc
 test('takes a run’s empty first step from the step the run before it forecast for that time', async ({
   scratch
 }) => {
-  const hollow = serving((model, time) => model === RRFS ? run(model, time, (_, step) => step === 0) : undefined)
+  const hollow = serving((model, time) => model === RRFS
+    ? run(model, time, (_, step) => step === 0)
+    : undefined)
 
   expect((await matched(estimator, place, minutes, scratch, hollow)).map(({ lead }) => lead))
     .toEqual([0, 1, 0, 1])
 })
 
 test('takes an empty dew point from the other model’s run', async ({ scratch }) => {
-  const hollow = serving((model, time) => model === HRRR ? run(model, time, (name) => name === 'dew_point_2m') : undefined)
+  const hollow = serving((model, time) => model === HRRR
+    ? run(model, time, (name) => name === 'dew_point_2m')
+    : undefined)
 
   expect((await matched(estimator, place, minutes, scratch, hollow)).map(({ lead }) => lead))
     .toEqual([0, 1, 0, 1])

@@ -21,7 +21,7 @@ export interface Matched {
   cloud    : number | undefined
   day      : string             // The station's day, as `YYYY-MM-DD`
   hrrr     : number
-  lead     : number             // 0 for a run at most 3 hours before the minute, 1 for the run 3 hours earlier
+  lead     : number             // 0 for a run at most 3 hours before the minute, 1 for 3 hours earlier
   rrfs     : number
 }
 
@@ -29,7 +29,7 @@ export interface Matched {
  * The two models' median errors in one band at one lead, beside the standard
  * error of the difference between them from a bootstrap over days.
  */
-export interface Gap {
+interface Gap {
   days          : number
   hrrr          : number
   label         : string
@@ -79,7 +79,8 @@ export async function matched(
   const times = minutes.map(({ instant }) => instant.getTime())
   const first = Math.floor(((times[0] ?? Infinity) - LEAD) / RUN) * RUN + RUN
   const last  = Math.floor((times.at(-1) ?? -Infinity) / RUN) * RUN
-  const runs  = Array.from({ length: Math.max((last - first) / RUN + 1, 0) }, (_, index) => first + index * RUN)
+  const count = Math.max((last - first) / RUN + 1, 0)
+  const runs  = Array.from({ length: count }, (_, index) => first + index * RUN)
     .filter((run) => Array.from({ length: STEPS }, (_, step) => run + step * STEP)
       .some((time) => estimator.estimate(new Date(time)).altitude >= TWILIGHT))
   const served = {
@@ -179,7 +180,8 @@ const error = (rows: readonly Matched[], model: Model): number => median(rows, (
 
 /** Keeps `steps` where it holds every step with a number in each field. */
 const whole = (steps: Steps | undefined): Steps | undefined =>
-  steps?.time.length === STEPS && FORECAST_FIELDS.every((field) => steps[field].every((x) => typeof x === 'number'))
+  steps?.time.length === STEPS
+  && FORECAST_FIELDS.every((field) => steps[field].every((x) => typeof x === 'number'))
     ? steps
     : undefined
 
@@ -234,7 +236,7 @@ function replay(
     const factor = estimator.derive(parsed.value, previous === run - RUN ? earlier : undefined)
     const held   = new Map<number, number>()
 
-    for (let at = bisectLeft(times, run); at < times.length && (times[at] ?? Infinity) < run + LEAD; at += 1) {
+    for (let at = bisectLeft(times, run); (times[at] ?? Infinity) < run + LEAD; at += 1) {
       const time = times[at] ?? NaN
 
       held.set(time, clamp(estimator.estimate(new Date(time), factor).reading))
@@ -312,7 +314,7 @@ async function single(
 }
 
 function stitch(steps: Steps | undefined, earlier: Steps | undefined): Steps | undefined {
-  if (steps === undefined || earlier?.time[NEXT] !== steps.time[0]) return steps
+  if (steps === undefined || earlier === undefined || earlier.time[NEXT] !== steps.time[0]) return steps
 
   return Object.fromEntries(Object.entries(steps).map(([field, series]) => [
     field,

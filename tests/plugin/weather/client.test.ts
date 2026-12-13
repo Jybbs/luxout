@@ -25,50 +25,56 @@ it('requests each 15-minute step from an hour back to six hours ahead from RRFS,
   expect(fetch).toHaveBeenCalledExactlyOnceWith(ADDRESS, { signal: expect.any(AbortSignal) })
 })
 
-it('asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later fetch', async () => {
-  const fetch  = vi.fn<typeof fetch>()
-    .mockImplementationOnce(async () => offGrid())
-    .mockImplementation(async () => Response.json(forecast))
-  const client = new ForecastClient(fetch)
+it(
+  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later fetch',
+  async () => {
+    const sent   = refusedOnce()
+    const client = new ForecastClient(sent)
 
-  expect(await client.fetch(place)).toEqual(parsed(forecast, place))
-  await client.fetch(place)
-  await client.fetch(place)
+    expect(await client.fetch(place)).toEqual(parsed(forecast, place))
+    await client.fetch(place)
+    await client.fetch(place)
 
-  const models = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('models'))
-
-  expect(models).toEqual(['ncep_rrfs_conus_15min', null, null, null])
-})
+    expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', null, null, null])
+  }
+)
 
 it('asks for RRFS on each fetch of a place it answered for', async () => {
-  const fetch  = vi.fn<typeof fetch>(async () => Response.json(forecast))
-  const client = new ForecastClient(fetch)
+  const sent   = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(forecast)))
+  const client = new ForecastClient(sent)
 
   await client.fetch(place)
   await client.fetch(place)
 
-  const models = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('models'))
-
-  expect(models).toEqual(['ncep_rrfs_conus_15min', 'ncep_rrfs_conus_15min'])
+  expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', 'ncep_rrfs_conus_15min'])
 })
 
 it('asks for RRFS at a place other than the one it holds off the grid', async () => {
-  const fetch  = vi.fn<typeof fetch>()
-    .mockImplementationOnce(async () => offGrid())
-    .mockImplementation(async () => Response.json(forecast))
-  const client = new ForecastClient(fetch)
+  const sent   = refusedOnce()
+  const client = new ForecastClient(sent)
 
   await client.fetch(place)
   await client.fetch(new Place(39.74, -105.18))
 
-  expect(new URL(String(fetch.mock.calls[2]?.[0])).searchParams.get('models')).toBe('ncep_rrfs_conus_15min')
+  expect(models(sent.mock.calls).at(-1)).toBe('ncep_rrfs_conus_15min')
+})
+
+it('returns the failure of the Best Match request where it fails too, after one retry alone', async () => {
+  const sent = vi.fn<typeof fetch>()
+    .mockImplementationOnce(() => Promise.resolve(offGrid()))
+    .mockImplementation(() => Promise.resolve(new Response('<html>Bad Gateway</html>', { status: 502 })))
+
+  expect(await new ForecastClient(sent).fetch(place)).toMatchObject({
+    line : 'Open-Meteo answered with an error (status 502)'
+  })
+  expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', null])
 })
 
 it('sends no second request for a failure other than the refusal of RRFS', async () => {
-  const fetch = vi.fn<typeof fetch>(async () => new Response('<html>Bad Gateway</html>', { status: 502 }))
+  const sent = answering(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
-  expect(await new ForecastClient(fetch).fetch(place)).toMatchObject({ kind: 'status' })
-  expect(fetch).toHaveBeenCalledOnce()
+  expect(await new ForecastClient(sent).fetch(place)).toMatchObject({ kind: 'status' })
+  expect(sent).toHaveBeenCalledOnce()
 })
 
 it('returns the window Open-Meteo sends for the place', async () => {
@@ -177,8 +183,18 @@ function hanging() {
   }))
 }
 
+function models(calls: readonly (readonly unknown[])[]): (string | null)[] {
+  return calls.map(([url]) => new URL(typeof url === 'string' ? url : '').searchParams.get('models'))
+}
+
 function offGrid(): Response {
   return Response.json({ error: true, reason: 'No data is available for this location' }, { status: 400 })
+}
+
+function refusedOnce() {
+  return vi.fn<typeof fetch>()
+    .mockImplementationOnce(() => Promise.resolve(offGrid()))
+    .mockImplementation(() => Promise.resolve(Response.json(forecast)))
 }
 
 function unreachable(): Error {
