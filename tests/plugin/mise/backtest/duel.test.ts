@@ -178,6 +178,25 @@ it('draws the standard error of the difference from resamples of the days, the s
   expect(against(rows, ALTITUDES, ({ altitude }) => altitude, 0)[0]?.standardError).toBe(first?.standardError)
 })
 
+it('draws the standard error of the RRFS error less the HRRR error rather than of their sum', () => {
+  const rows = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04']
+    .map((day, index) => row(day, 0.1 * (index + 1), 0.1 * (index + 1) - 0.05))
+
+  expect(against(rows, ALTITUDES, ({ altitude }) => altitude, 0)[0]?.standardError).toBeCloseTo(0, 6)
+})
+
+test('dates an evening minute by the station’s day and carries the earlier run’s daylight into its dusk', async ({
+  scratch
+}) => {
+  const dusk = [{ cloud: 10, instant: new Date(Date.UTC(2026, 9, 4, 0, 30)), lux: 100 }]
+  const rows = await matched(estimator, place, dusk, scratch, serving())
+  const held = rows.filter(({ lead }) => lead === 0)
+
+  expect(rows.map(({ day }) => day)).toEqual(Array(rows.length).fill('2026-10-03'))
+  expect(held).toHaveLength(1)
+  expect(held[0]?.hrrr).not.toBe(held[0]?.rrfs)
+})
+
 it('sets the gaps out as a table whose change is the RRFS error less the HRRR error', () => {
   expect(gaps('Sun altitude', [
     { days: 3, hrrr: 0.3, label: '30° to 60°', minutes: 1234, rrfs: 0.2, standardError: 0.0123 }

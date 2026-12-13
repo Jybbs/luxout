@@ -95,6 +95,11 @@ test('reads the runs of both models for the days it is given and tabulates their
 }) => {
   const run = (url: string) => {
     const query = new URL(url).searchParams
+
+    if (query.get('run') === '2026-10-03T15:00' && query.get('models') === 'ncep_hrrr_conus') {
+      return Response.json({ error: true, reason: 'Run is not available' }, { status: 400 })
+    }
+
     const start = Date.parse(`${query.get('run')}Z`) / 1000
     const field = (value: number) => Array.from({ length: 25 }, () => value)
     const watts = query.get('models') === 'ncep_rrfs_conus_15min' ? 300 : 500
@@ -126,7 +131,11 @@ test('reads the runs of both models for the days it is given and tabulates their
 
   expect(lines).toContain('Read from the run at most 3 hours before the minute, a lead of 0 to 3 hours')
   expect(lines).toContain('Read from the run 3 hours before that one, a lead of 3 to 6 hours')
-  expect(lines.filter((line) => line.startsWith('| 30° to 60° | 1 | 1 | '))).toHaveLength(2)
+  const heading = (lead: string) => lines.findIndex((line) => line.endsWith(`a lead of ${lead} hours`))
+  const first   = lines.slice(heading('0 to 3'), heading('3 to 6'))
+
+  expect(first.filter((line) => /^\| (30° to 60°|0% to 25%) \| 1 \| 1 \| /u.test(line))).toHaveLength(2)
+  expect(lines.slice(heading('3 to 6')).some((line) => line.startsWith('| 30° to 60°'))).toBe(false)
 })
 
 test('reports the clamped and the unclamped bias apart where the forecast passes the range', async ({
