@@ -98,7 +98,10 @@ describe.concurrent('lock:check', () => {
       `jq = { version = "${release(text, PIN('jq'))}" } # reads JSON\n`
     )
 
-    expect(await check(scratch, { config })).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
+    expect(await check(scratch, { config })).toMatchObject({
+      commands: [...AGES, ...BUN, DECLARED],
+      status  : 0
+    })
   })
 
   test('passes where a tool version is set in the environment', async ({ expect, scratch }) => {

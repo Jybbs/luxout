@@ -191,7 +191,10 @@ describe.concurrent('site:affected', () => {
       .toMatchObject({ commands: [FIND('origin/main'), MERGE, SITE], status: 0 })
   })
 
-  test('takes the merge base with a local main where there is no origin/main', async ({ expect, scratch }) => {
+  test('takes the merge base with a local main where there is no origin/main', async ({
+    expect,
+    scratch
+  }) => {
     expect(await canned(scratch, SITE, 'site:affected', undefined, ['origin/main']))
       .toMatchObject({ commands: [FIND('origin/main'), FIND('main'), LOCAL, SITE], status: 0 })
   })

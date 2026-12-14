@@ -161,7 +161,10 @@ describe.concurrent('plugin:affected', () => {
       .toMatchObject({ commands: [FIND('origin/main'), MERGE, PLUGIN], status: 0 })
   })
 
-  test('takes the merge base with a local main where there is no origin/main', async ({ expect, scratch }) => {
+  test('takes the merge base with a local main where there is no origin/main', async ({
+    expect,
+    scratch
+  }) => {
     expect(await canned(scratch, PLUGIN, 'plugin:affected', undefined, ['origin/main']))
       .toMatchObject({ commands: [FIND('origin/main'), FIND('main'), LOCAL, PLUGIN], status: 0 })
   })
@@ -172,7 +175,9 @@ describe.concurrent('plugin:affected', () => {
   }) => {
     const whole = ['mise', 'run', 'plugin:test', '--', ...ARGS]
 
-    expect(await canned(scratch, whole, 'plugin:affected', undefined, ['origin/main', 'main'])).toMatchObject({
+    const refs = ['origin/main', 'main']
+
+    expect(await canned(scratch, whole, 'plugin:affected', undefined, refs)).toMatchObject({
       commands : [FIND('origin/main'), FIND('main'), whole],
       status   : 0,
       stderr   : 'no `origin/main` or `main` to take a base from, so running every plugin test\n'
