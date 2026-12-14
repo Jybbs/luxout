@@ -57,7 +57,7 @@ The task also scores RRFS against HRRR over each minute from 2026-09-27 to 2026-
 | 75% to 100% | 0 to 3 hours | 48 | 0.5021 | 0.5224 | 0.0203 | 0.0330 |
 | 75% to 100% | 3 to 6 hours | 48 | 0.4889 | 0.5019 | 0.0130 | 0.0372 |
 
-RRFS reads closer than HRRR from 15° of sun up and in clear and partly cloudy skies, and no altitude band reads worse by more than its standard error. In the 75% to 100% cloud quarter RRFS reads further from the photometer than HRRR, by 0.0203 at the shorter lead and 0.0130 at the longer, each within its standard error, so heavy cloud is the one place RRFS does not read closer. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
+RRFS reads closer than HRRR from 15° of sun up and in clear and partly cloudy skies, and no altitude band reads worse by more than its standard error. RRFS reads further from the photometer than HRRR in the 75% to 100% cloud quarter, by 0.0203 at the shorter lead and 0.0130 at the longer, and from 5° to 15° of sun at the longer lead, by 0.0090, each within its standard error. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
 
 ## At Your Own Spot
 

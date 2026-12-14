@@ -128,10 +128,10 @@ export function dayDial(day: SampleDay): DayDial {
       from    : rise,
       name    : 'Day',
       to      : set,
-      why     : 'By day, the clear sky follows the sun’s height, and the reading follows the clear sky, '
-              + `under it until ${day.clock(to)}, by the forecast’s share below ${PEREZ_FLOOR}° of sun and `
-              + 'at the forecast’s sunlight times the Perez efficacy from there up, and on it from then to '
-              + 'sunset.'
+      why     : `By day, the clear sky follows the sun’s height, and until ${day.clock(to)} the reading is the `
+              + `clear sky times the forecast’s share below ${PEREZ_FLOOR}° of sun and the forecast’s sunlight `
+              + 'times the Perez efficacy from there up, which can pass the clear sky, and from then to sunset '
+              + 'it is the clear sky.'
     },
     {
       caption : `decades down in ${floorSet - set} min`,
