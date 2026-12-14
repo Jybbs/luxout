@@ -1,6 +1,6 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "lockfile"
-#MISE description = "Verify the `bun.lock` of each package `.mise/lib/lock.sh` lists against its manifest and the `bunfig.toml` of each package below the root against the release window, and `.mise/mise.lock` against `.mise/config.toml` through `mise lock --check`, failing on a locked version that nothing in `.mise/` declares any longer"
+#MISE description = "Verify the `bun.lock` of each package `.mise/lib/lock.sh` lists against its manifest and the `bunfig.toml` of each package below the root against the release window, and `.mise/mise.lock` against `.mise/config.toml` through `mise lock --check`, failing on a locked version that nothing in `.mise/` declares any longer, read from the checkout alone"
 #MISE sources     = [
 #MISE   ".mise/**",
 #MISE   "bun.lock",
@@ -41,10 +41,47 @@ done
 
 mise lock --check
 
+locked=$(
+  awk '
+    /^\[\[tools\./ {
+      name = $0
+      sub(/^\[\[tools\./, "", name)
+      sub(/\]\]$/, "", name)
+      gsub(/"/, "", name)
+      next
+    }
+    name && /^specifiers = / {
+      list = $0
+      sub(/^[^[]*\[/, "", list)
+      sub(/\].*$/, "", list)
+      count = split(list, specs, /, */)
+      for (i = 1; i <= count; i++) {
+        gsub(/"/, "", specs[i])
+        print name "@" specs[i]
+      }
+      name = ""
+    }
+  ' .mise/mise.lock | sort --unique
+)
+
+pins='Object.entries(require("./.mise/config.toml").tools ?? {})'
+pins+='.flatMap(([tool, pins]) =>'
+pins+=' [pins].flat().map((pin) => `${tool}@${pin.version ?? pin}`))'
+pins+='.join("\n")'
+
+declared=$(
+  {
+    bun --print "$pins"
+
+    mise tasks ls --hidden --json --no-global \
+      | jq --raw-output '.[] | (.tools // {}) | to_entries[] | "\(.key)@\(.value)"'
+  } | sort --unique
+)
+
 stale=$(
-  mise lock --dry-run --json \
-    | jq --raw-output \
-        'map(.name + "@" + (.old_versions - .new_versions)[]) | join(", ")'
+  comm -23 <(printf '%s\n' "$locked") <(printf '%s\n' "$declared") \
+    | paste -sd, - \
+    | sed 's/,/, /g'
 )
 
 if [[ -n "$stale" ]]; then

@@ -1,6 +1,14 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Run the site's tests Vitest selects through `--changed` against the merge base of `HEAD` with `origin/main`, passing any further arguments to Vitest"
+#MISE description = "Run the site's tests Vitest selects through `--changed` against the merge base of `HEAD` with `origin/main`, else with a local `main`, running every test where neither exists, and passing any further arguments to Vitest"
 
-base=$(git merge-base origin/main HEAD)
+for ref in origin/main main; do
+  if git rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then
+    base=$(git merge-base "$ref" HEAD)
+    mise run site:test -- --changed "$base" "$@"
+    exit
+  fi
+done
 
-mise run site:test -- --changed "$base" "$@"
+echo 'no `origin/main` or `main` to take a base from, so running every site test' >&2
+
+mise run site:test -- "$@"
