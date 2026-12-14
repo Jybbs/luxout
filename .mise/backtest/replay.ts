@@ -13,7 +13,7 @@ export interface Pair {
   altitude  : number
   clearSky  : number                // The clear-sky efficacy's reading, clamped
   cloud     : number | undefined
-  curve     : number                // The clear-sky illuminance at the sun's altitude, in lux
+  curve     : number                // The clear-sky illuminance at the sun's altitude, corrected from -6° to 5°, in lux
   day       : string                // The station's day, as `YYYY-MM-DD`
   estimate  : number
   factor    : number                // The interpolated cloud factor, before its power

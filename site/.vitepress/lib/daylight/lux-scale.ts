@@ -63,7 +63,6 @@ const EVERYDAY = [
   { high: 25_000, low: 10_000, name: 'Full daylight, not direct sun' },
   { high: 100_000, low: 32_000, name: 'Direct sunlight' }
 ]
-const TWILIGHT_TOP = 0.1  // Degrees of altitude a decade's top stays under to count as twilight
 const floor        = Math.round(Math.log10(luxRange.min))
 const top          = Math.round(Math.log10(luxRange.max))
 const exponents    = range(floor, top)
@@ -145,7 +144,7 @@ export function luxScale(day: SampleDay): DecadeScale {
   const marks    = curveMarks(day)
   const reach    = altitudeAt(day)
   const decades  = exponents.map((exponent) => decadeAt(day, exponent, marks, reach))
-  const twilight = decades.filter((_, index) => index > 0 && reach(10 ** (floor + index + 1)) <= TWILIGHT_TOP)
+  const twilight = decades.filter((_, index) => index > 0 && reach(10 ** (floor + index)) < 0)
     .map(({ minutes }) => minutes)
   const [fewest, most] = extent(twilight)
 

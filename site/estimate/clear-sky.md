@@ -20,11 +20,11 @@ A threshold sensor's level is usually set against one of these moments on the cu
 
 <!-- bridge-words -->
 
-Below an altitude of −5/6°, the circular's refraction correction adds nothing, so its refracted altitude steps by about 0.61° there and its lux jumps. The plugin keeps the circular's curve at and below −6°, the end of civil twilight, and at and above −5/6°. Between the two, the logarithm of the lux runs in a straight line against the altitude, from the circular's 2.99 lux to its 662 lux, so the reading climbs through the cutoff without a step.
+Before the twilight correction, below an altitude of −5/6°, the circular's refraction correction adds nothing, so its refracted altitude steps by about 0.61° there and its lux jumps. The plugin keeps the circular's curve at and below −6°, the end of civil twilight, and at and above −5/6°. Between the two, the logarithm of the lux runs in a straight line against the altitude, from the circular's 2.99 lux to its 662 lux, so the reading climbs through the cutoff without a step.
 
 <!-- /bridge-words -->
 
-![The clear-sky curve, corrected below 5° of sun, from −6° to 12° on a logarithmic lux scale, climbing from 3.24 lux to 625 lux across the washed span up to −5/6° and through that cutoff without a step](./twilight-bridge.svg)
+![The clear-sky curve, corrected below 5° of sun, from −6° to 12° on a logarithmic lux scale, climbing from 3.24 lux to 625 lux across the washed span up to −5/6° and through that cutoff without a step, then dropping where the correction ends at 5°](./twilight-bridge.svg)
 
 <!-- bridge-table -->
 

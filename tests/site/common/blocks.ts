@@ -89,7 +89,7 @@ export function bridgeWords(sky: ClearSky): string {
   const low  = format.formatLux(sky.illuminance(BRIDGE_SPAN[0]))
   const high = format.formatLux(sky.illuminance(BRIDGE_SPAN[1]))
 
-  return `Below an altitude of ${curve.SUNSET_WORD}, the circular's refraction correction adds nothing, so `
+  return `Before the twilight correction, below an altitude of ${curve.SUNSET_WORD}, the circular's refraction correction adds nothing, so `
        + `its refracted altitude steps by about ${step}° there and its lux jumps. The plugin keeps the `
        + `circular's curve at and below ${format.signed(BRIDGE_SPAN[0])}°, the end of civil twilight, and at `
        + `and above ${curve.SUNSET_WORD}. Between the two, the logarithm of the lux runs in a straight line `

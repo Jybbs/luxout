@@ -8,7 +8,7 @@ The plugin writes that reading to [`CurrentAmbientLightLevel`](https://developer
 
 <!-- lux-lede -->
 
-Each decade is one tenfold step of lux, and on October 4, the reading spends hours in the darkest and brightest steps and only **22 to 24 minutes** in each step of twilight.
+Each decade is one tenfold step of lux, and on October 4, the reading spends hours in the darkest and brightest steps and only **22 to 36 minutes** in each step of twilight.
 
 <!-- /lux-lede -->
 

@@ -51,13 +51,13 @@ The ratio means little while the sun sits low, where both figures run close to z
 
 ## The Efficacy Each Band of Sun Uses
 
-The factor sets how much sunlight reaches the ground, and an efficacy turns each watt of it into lux. From 20° of sun upward the reading takes the forecast's total sunlight times the Perez efficacy of global sunlight,[^perez1990] which the sky's clearness and brightness and the dew point set, so it follows the clouds. Below 20° it takes the clear-sky efficacy that [the clear-sky curve](./clear-sky.md) pairs with the sun's altitude, since the Perez efficacy raised the error there, from 0.31 to 0.37 under 5°.
+The factor sets how much sunlight reaches the ground, and an efficacy turns each watt of it into lux. From 20° of sun upward the reading takes the forecast's total sunlight times the Perez efficacy of global sunlight,[^perez1990] which the sky's clearness and brightness and the dew point set, so it follows the clouds. Below 20° it takes the clear-sky efficacy that [the clear-sky curve](./clear-sky.md) pairs with the sun's altitude, since the Perez efficacy raised the error there.
 
 The table gives each band's error on the photometer replay over 2025, the median absolute logarithm of the ratio of the reading to the photometer, for the clear-sky efficacy alone and for the reading with the Perez efficacy from 20° upward.
 
 | **Sun Altitude** | **Efficacy Used** | **Clear-Sky Error** | **Perez Error** |
 |---|---|---|---|
-| -6° to 5° | Clear-sky | 0.31 | 0.31 |
+| -6° to 5° | Clear-sky | 0.22 | 0.22 |
 | 5° to 15° | Clear-sky | 0.42 | 0.42 |
 | 15° to 30° | Clear-sky below 20°, Perez from 20° | 0.27 | 0.25 |
 | 30° to 60° | Perez | 0.18 | 0.15 |
@@ -65,10 +65,10 @@ The table gives each band's error on the photometer replay over 2025, the median
 
 | **Total Cloud Cover** | **Clear-Sky Error** | **Perez Error** |
 |---|---|---|
-| 0% to 25% | 0.21 | 0.10 |
+| 0% to 25% | 0.20 | 0.10 |
 | 25% to 50% | 0.13 | 0.11 |
 | 50% to 75% | 0.28 | 0.26 |
-| 75% to 100% | 0.51 | 0.50 |
+| 75% to 100% | 0.50 | 0.50 |
 
 In no band does the Perez error rise by more than its standard error across the replay's days.
 
