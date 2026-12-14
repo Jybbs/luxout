@@ -27,8 +27,8 @@ export const TWILIGHT_BIAS = [
 ] as const
 /**
  * The altitudes in degrees between which `TWILIGHT_BIAS` corrects the curve,
- * from the lower limit of civil twilight to the altitude the Perez efficacy
- * takes over.
+ * from the lower limit of civil twilight to the top of the highest band the
+ * photometer measured.
  */
 export const CORRECTION_SPAN = [TWILIGHT.civil, 5] as const
 const FIRST_CENTER           = CORRECTION_SPAN[0] + 0.5  // Degrees

@@ -29,7 +29,7 @@ const FIGURE: faces.Voice = { axes: { opsz: 24, wght: 800 }, face: 'display' }
  * Lists the minute past midnight each section's card shows, in the sections'
  * reading order, one for each pane of the window.
  */
-export const HOURS       = [391, 401, 450, 720, 1088, 1120]
+export const HOURS       = [392, 401, 450, 720, 1088, 1120]
 const LEFT               = 72  // The left edge of the words, in pixels
 const RING               = 86  // The radius in pixels the rings around the window grow from
 const ROMAN: faces.Voice = { axes: { opsz: 36, wght: 600 }, face: 'display' }

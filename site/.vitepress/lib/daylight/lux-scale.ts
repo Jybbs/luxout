@@ -69,12 +69,12 @@ const top          = Math.round(Math.log10(luxRange.max))
 const exponents    = range(floor, top)
 
 function altitudeAt({ sky }: SampleDay): (lux: number) => number {
-  const [, top]   = CORRECTION_SPAN
-  const below     = range(-300, top * 10 + 1).map((tenths) => tenths / 10)  // Degrees up to the correction's end
-  const above     = range(top * 10, 901).map((tenths) => tenths / 10)       // Degrees up to the zenith
+  const [, end]   = CORRECTION_SPAN
+  const below     = range(-300, end * 10 + 1).map((tenths) => tenths / 10)  // Degrees up to the correction's end
+  const above     = range(end * 10, 901).map((tenths) => tenths / 10)       // Degrees up to the zenith
   const corrected = scaleLog(below.map((altitude) => sky.corrected(altitude)), below)
   const circular  = scaleLog(above.map((altitude) => sky.illuminance(altitude)), above)
-  const ceiling   = sky.corrected(top)
+  const ceiling   = sky.corrected(end)
 
   return (lux) => lux <= ceiling ? corrected(lux) : circular(lux)
 }

@@ -37,8 +37,8 @@ it('names the section’s place, the hour, the true minus sign, and the reading'
     `INSTALL · 1 OF ${SECTIONS.length}`,
     'The Outside',
     'Sensor in Home',
-    '06:31 · SUN −3°',
-    '52.4',
+    '06:32 · SUN −3°',
+    '63.1',
     'LUX'
   ])
 })

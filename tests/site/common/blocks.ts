@@ -1,6 +1,12 @@
 import { capitalize } from 'vue'
 
-import { BRIDGE_SPAN, type ClearSky, TWILIGHT } from '../../../src/daylight/clear-sky.ts'
+import {
+  BRIDGE_SPAN,
+  CORRECTION_SPAN,
+  type ClearSky,
+  TWILIGHT,
+  TWILIGHT_BIAS
+} from '../../../src/daylight/clear-sky.ts'
 import type { CLOUD_TUNING }                    from '../../../src/daylight/cloud-factor.ts'
 import { PEREZ_FLOOR }                          from '../../../src/daylight/perez.ts'
 import type { REQUEST_TUNING }                  from '../../../src/weather/client.ts'
@@ -58,6 +64,20 @@ export function bridgeTable(sky: ClearSky): string {
       `${format.formatLux(sky.illuminance(altitude))} lux`,
       `${format.formatLux(sky.corrected(altitude))} lux`
     ])
+  )
+}
+
+/**
+ * Writes the correction's exponent at the center of each band it is measured
+ * in.
+ */
+export function biasTable(): string {
+  const centers = TWILIGHT_BIAS.map((_, band) => CORRECTION_SPAN[0] + 0.5 + band)
+  const figure  = (bias: number) => `${bias > 0 ? '+' : ''}${format.signed(bias.toFixed(3))}`
+
+  return markdownTable(
+    ["The Sun's Altitude", ...centers.map(curve.altitudeWord)],
+    [['**c**', ...TWILIGHT_BIAS.map(figure)]]
   )
 }
 

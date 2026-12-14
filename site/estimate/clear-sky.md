@@ -47,11 +47,15 @@ Below an altitude of −5/6°, the circular's refraction correction adds nothing
 
 Against the photometer of the [Baseline Measurement System](https://midcdmz.nlr.gov/apps/sitehome.pl?site=BMS) at Golden, Colorado, over 2023 to 2025, the circular's curve reads too low from −5° to −2° and from 4° to 5° and too high from −1° to 1° on clear minutes, those under 10% sky cover. The plugin multiplies the curve by e<sup>−c(h)</sup> from −6° to 5° of sun, where c is the median natural logarithm of the curve over the photometer in each 1° band, linear in altitude between the band centers and flat beyond the end ones. The cloud factor and the curve outside that span stay as they are.
 
-| **The Sun's Altitude** | −5.5° | −4.5° | −3.5° | −2.5° | −1.5° | −0.5° | 0.5° | 1.5° | 2.5° | 3.5° | 4.5° |
+<!-- bias-table -->
+
+| **The Sun's Altitude** | **−5.5°** | **−4.5°** | **−3.5°** | **−2.5°** | **−1.5°** | **−0.5°** | **0.5°** | **1.5°** | **2.5°** | **3.5°** | **4.5°** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **c** | −0.080 | −0.235 | −0.347 | −0.310 | −0.070 | +0.120 | +0.029 | −0.063 | −0.158 | −0.259 | −0.387 |
 
-Part of the correction is Golden's rather than the curve's, since the station sits at 1,830 m in dry air, so its gain outside the contiguous United States is small.
+<!-- /bias-table -->
+
+Part of the correction belongs to Golden rather than to the curve, because the station sits at 1,830 m in dry air, and the correction gains little outside the contiguous United States.
 
 [^janiczek1987]: Janiczek and DeYoung. 1987. "Computer Programs for Sun and Moon Illuminance With Contingent Tables and Diagrams." U.S. Naval Observatory, Circular 171. <https://archive.org/details/DTIC_ADA182110>
 
