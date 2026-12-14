@@ -82,6 +82,15 @@ describe.concurrent('lock:check', () => {
     expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN], status: 0 })
   })
 
+  test('passes where a pin is an inline table with a trailing comment', async ({ expect, scratch }) => {
+    const config = (text: string): string => text.replace(
+      PIN('jq'),
+      `jq = { version = "${release(text, PIN('jq'))}" } # reads JSON\n`
+    )
+
+    expect(await check(scratch, { config })).toMatchObject({ commands: [...AGES, ...BUN], status: 0 })
+  })
+
   test.for([
     { found: 'no file bun can read', windows: { 'tests/plugin/homebridge': null } },
     { found: 'no setting', windows: { 'tests/plugin/vet/floor': '[install]\n' } },

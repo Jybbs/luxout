@@ -66,18 +66,9 @@ locked=$(
 
 declared=$(
   {
-    awk '
-      /^\[/ { pinned = ($0 == "[tools]"); next }
-      pinned && /^[^#]*=/ {
-        key = $0
-        sub(/[ \t]*=.*/, "", key)
-        gsub(/"/, "", key)
-        spec = $0
-        sub(/^[^=]*=[ \t]*/, "", spec)
-        gsub(/"/, "", spec)
-        print key "@" spec
-      }
-    ' .mise/config.toml
+    mise ls --current --json --no-global \
+      | jq --raw-output \
+          'to_entries[] | .key as $tool | .value[] | "\($tool)@\(.requested_version)"'
 
     mise tasks ls --hidden --json --no-global \
       | jq --raw-output '.[] | (.tools // {}) | to_entries[] | "\(.key)@\(.value)"'
