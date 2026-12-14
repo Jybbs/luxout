@@ -67,7 +67,7 @@ export function creditRows(
     {
       codes  : fields,
       detail : `Reads ${list(fields)} at each \`${step}\` step, divides the sunlight by a clear sky’s`
-             + ' to give the cloud factor, and from 20° of sun multiplies it by the Perez luminous efficacy',
+             + ' to give the cloud factor, and from 5° of sun multiplies it by the Perez luminous efficacy',
       label  : 'Changed',
       value  : '÷ clear sky × Perez efficacy'
     }

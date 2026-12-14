@@ -88,12 +88,17 @@ it('fails naming the hour whose window the forecast steps do not make', async ()
     .rejects.toThrow('The forecast at 2025-06-14T00:00:00.000Z fails validation')
 })
 
-it('reads the Perez efficacy from 20° of sun and the clear-sky efficacy below it', async () => {
-  const [low, high] = await replay(estimator, place, steps(600), [minute(36, 1000), minute(38, 90_000)])
+it('reads the Perez efficacy from 5° of sun and the clear-sky efficacy below it', async () => {
+  const [low, mid, high] = await replay(
+    estimator, place, steps(600), [minute(35.5, 1000), minute(36.5, 1000), minute(38, 90_000)]
+  )
 
   expect(high?.altitude).toBeGreaterThan(20)
   expect(high?.reading).not.toBe(high?.clearSky)
-  expect(low?.altitude).toBeLessThan(20)
+  expect(mid?.altitude).toBeGreaterThan(5)
+  expect(mid?.altitude).toBeLessThan(20)
+  expect(mid?.reading).not.toBe(mid?.clearSky)
+  expect(low?.altitude).toBeLessThan(5)
   expect(low?.reading).toBe(low?.clearSky)
 })
 

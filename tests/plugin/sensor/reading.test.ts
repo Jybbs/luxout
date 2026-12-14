@@ -81,16 +81,17 @@ test('reads nothing from a signal that has already aborted', ({ bridge, log }) =
 test('logs the altitude, the clear sky, the factor, and both steps behind a reading', ({ bridge, log }) => {
   const { reading } = meter(bridge, log, delhi)
 
-  reading.use(spaced(Array(28).fill(200), delhi, '2026-10-11T01:00:00Z'))
+  vi.setSystemTime(new Date('2026-10-11T01:00:00Z'))
+  reading.use(spaced(Array(28).fill(200), delhi, '2026-10-11T00:00:00Z'))
   reading.start(new AbortController().signal)
 
   expect(vi.mocked(log.debug).mock.calls).toEqual([[
-    TEMPLATE.covered, '18380', '15.87', '22190', '0.8286', '0.9243',
-    '2026-10-11T02:00:00.000Z', '0.7328', '2026-10-11T02:15:00.000Z'
+    TEMPLATE.covered, '1515', '1.454', '1657', '0.9143', '0.9143',
+    '2026-10-11T00:45:00.000Z', '0.9143', '2026-10-11T01:00:00.000Z'
   ]])
 })
 
-test('shows the Perez illuminance, not the clear sky times the factor, at 20° of sun', ({ bridge, log }) => {
+test('shows the Perez illuminance, not the clear sky times the factor, from 5° of sun', ({ bridge, log }) => {
   const { reading } = meter(bridge, log, delhi)
   const estimator   = new Estimator(new ClearSky(), new Sun(delhi))
   const window      = spaced(Array(28).fill(600), delhi, '2026-10-11T04:00:00Z')
@@ -104,7 +105,7 @@ test('shows the Perez illuminance, not the clear sky times the factor, at 20° o
   const [template, lux] = vi.mocked(log.debug).mock.calls[0] as unknown as [string, string]
 
   expect(template).toBe(TEMPLATE.perez)
-  expect(estimate.altitude).toBeGreaterThan(20)
+  expect(estimate.altitude).toBeGreaterThan(5)
   expect(lux).toBe(figure.format(estimate.reading))
   expect(estimate.reading).not.toBeCloseTo(estimate.lux, -2)
 })

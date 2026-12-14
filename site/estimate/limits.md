@@ -15,19 +15,19 @@ The bias is the median of the reading over the measured lux, so 1 is unbiased an
 | **Sun altitude** | **Minutes** | **Bias** | **Bias before the clamp** | **Error** | **Off by a factor of** |
 |---|---|---|---|---|---|
 | −6° to 5° | 45,002 | 0.83 | 0.83 | 0.31 | 1.37 |
-| 5° to 15° | 42,020 | 0.71 | 0.71 | 0.42 | 1.52 |
-| 15° to 30° | 76,903 | 0.82 | 0.82 | 0.27 | 1.31 |
-| 30° to 60° | 98,965 | 0.93 | 0.93 | 0.18 | 1.19 |
-| Above 60° | 25,398 | 0.93 | 1.02 | 0.24 | 1.27 |
+| 5° to 15° | 42,020 | 0.95 | 0.95 | 0.25 | 1.28 |
+| 15° to 30° | 76,903 | 0.94 | 0.94 | 0.18 | 1.19 |
+| 30° to 60° | 98,965 | 0.94 | 0.94 | 0.15 | 1.16 |
+| Above 60° | 25,398 | 0.93 | 0.96 | 0.25 | 1.28 |
 
 | **Total cloud cover** | **Minutes** | **Bias** | **Bias before the clamp** | **Error** | **Off by a factor of** |
 |---|---|---|---|---|---|
-| 0% to 25% | 61,089 | 0.81 | 0.81 | 0.21 | 1.24 |
-| 25% to 50% | 51,629 | 0.90 | 0.91 | 0.13 | 1.14 |
-| 50% to 75% | 30,313 | 0.88 | 0.90 | 0.28 | 1.32 |
-| 75% to 100% | 107,799 | 1.03 | 1.04 | 0.51 | 1.66 |
+| 0% to 25% | 61,089 | 0.93 | 0.93 | 0.08 | 1.08 |
+| 25% to 50% | 51,629 | 0.93 | 0.94 | 0.10 | 1.10 |
+| 50% to 75% | 30,313 | 0.91 | 0.92 | 0.25 | 1.29 |
+| 75% to 100% | 107,799 | 1.12 | 1.12 | 0.51 | 1.66 |
 
-With the sun high, the estimate and the photometer both pass 100,000 lux, which HomeKit cannot hold, so clamping the reading lowers the top altitude band's bias from 1.02 to 0.93. Overcast skies carry the most error, a median of 1.66 times too high or too low.
+With the sun high, the estimate and the photometer both pass 100,000 lux, which HomeKit cannot hold, so clamping the reading lowers the top altitude band's bias from 0.96 to 0.93. Overcast skies carry the most error, a median of 1.66 times too high or too low.
 
 ## Which Model a Fetch Reads
 
@@ -39,25 +39,25 @@ The task also scores RRFS against HRRR over each minute from 2026-09-27 to 2026-
 |---|---|---|---|---|---|---|
 | −6° to 5° | 0 to 3 hours | 69 | 0.3624 | 0.3338 | −0.0286 | 0.0157 |
 | −6° to 5° | 3 to 6 hours | 70 | 0.3448 | 0.3385 | −0.0063 | 0.0121 |
-| 5° to 15° | 0 to 3 hours | 69 | 0.4399 | 0.4302 | −0.0097 | 0.0105 |
-| 5° to 15° | 3 to 6 hours | 70 | 0.4299 | 0.4176 | −0.0123 | 0.0102 |
-| 15° to 30° | 0 to 3 hours | 69 | 0.2203 | 0.2188 | −0.0015 | 0.0110 |
-| 15° to 30° | 3 to 6 hours | 70 | 0.2125 | 0.2184 | 0.0059 | 0.0139 |
+| 5° to 15° | 0 to 3 hours | 69 | 0.2860 | 0.2721 | −0.0139 | 0.0285 |
+| 5° to 15° | 3 to 6 hours | 70 | 0.2607 | 0.2698 | 0.0090 | 0.0318 |
+| 15° to 30° | 0 to 3 hours | 69 | 0.1431 | 0.1234 | −0.0197 | 0.0104 |
+| 15° to 30° | 3 to 6 hours | 70 | 0.1533 | 0.1290 | −0.0243 | 0.0123 |
 | 30° to 60° | 0 to 3 hours | 51 | 0.1142 | 0.0894 | −0.0248 | 0.0060 |
 | 30° to 60° | 3 to 6 hours | 51 | 0.1159 | 0.0937 | −0.0222 | 0.0073 |
 
 | **Total cloud cover** | **Lead** | **Days** | **HRRR error** | **RRFS error** | **Change** | **Standard error** |
 |---|---|---|---|---|---|---|
-| 0% to 25% | 0 to 3 hours | 53 | 0.1093 | 0.0858 | −0.0235 | 0.0041 |
-| 0% to 25% | 3 to 6 hours | 53 | 0.1116 | 0.0880 | −0.0236 | 0.0051 |
-| 25% to 50% | 0 to 3 hours | 65 | 0.1412 | 0.1136 | −0.0276 | 0.0073 |
-| 25% to 50% | 3 to 6 hours | 66 | 0.1461 | 0.1202 | −0.0260 | 0.0073 |
-| 50% to 75% | 0 to 3 hours | 52 | 0.2440 | 0.2380 | −0.0060 | 0.0140 |
-| 50% to 75% | 3 to 6 hours | 53 | 0.2364 | 0.2160 | −0.0204 | 0.0210 |
-| 75% to 100% | 0 to 3 hours | 48 | 0.4732 | 0.4842 | 0.0109 | 0.0285 |
-| 75% to 100% | 3 to 6 hours | 48 | 0.4618 | 0.4789 | 0.0170 | 0.0339 |
+| 0% to 25% | 0 to 3 hours | 53 | 0.0977 | 0.0755 | −0.0222 | 0.0025 |
+| 0% to 25% | 3 to 6 hours | 53 | 0.0978 | 0.0750 | −0.0228 | 0.0023 |
+| 25% to 50% | 0 to 3 hours | 65 | 0.1198 | 0.0961 | −0.0237 | 0.0035 |
+| 25% to 50% | 3 to 6 hours | 66 | 0.1241 | 0.0992 | −0.0248 | 0.0045 |
+| 50% to 75% | 0 to 3 hours | 52 | 0.2381 | 0.2264 | −0.0116 | 0.0167 |
+| 50% to 75% | 3 to 6 hours | 53 | 0.2337 | 0.2184 | −0.0153 | 0.0142 |
+| 75% to 100% | 0 to 3 hours | 48 | 0.5021 | 0.5224 | 0.0203 | 0.0330 |
+| 75% to 100% | 3 to 6 hours | 48 | 0.4889 | 0.5019 | 0.0130 | 0.0372 |
 
-RRFS reads closer than HRRR from 30° of sun up and in clear and partly cloudy skies, and no band reads worse by more than its standard error. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
+RRFS reads closer than HRRR from 15° of sun up and in clear and partly cloudy skies, and no altitude band reads worse by more than its standard error. In the 75% to 100% cloud quarter RRFS reads further from the photometer than HRRR, by 0.0203 at the shorter lead and 0.0130 at the longer, each within its standard error, so heavy cloud is the one place RRFS does not read closer. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
 
 ## At Your Own Spot
 

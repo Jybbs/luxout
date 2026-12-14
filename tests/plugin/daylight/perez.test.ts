@@ -38,8 +38,8 @@ it.each([
   expect(perezEfficacy(sky)).toBeUndefined()
 })
 
-it('starts at 20° of sun', () => {
-  expect(PEREZ_FLOOR).toBe(20)
+it('starts at 5° of sun', () => {
+  expect(PEREZ_FLOOR).toBe(5)
 })
 
 function air(altitude: number): number {

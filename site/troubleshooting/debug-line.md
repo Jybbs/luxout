@@ -1,6 +1,6 @@
 # Reading the Debug Line
 
-The debug line names the reading Apple Home shows and the three figures it comes from, the sun's altitude, the clear-sky illuminance at that altitude, and the cloud factor, beside the two forecast steps the factor falls between. From 20° of sun the line says the reading comes instead from the forecast's sunlight at the Perez efficacy, and the clear sky and the factor stand beside it. A figure that looks wrong points at the page that explains it, [the sun's altitude](../estimate/altitude.md), [the clear-sky curve](../estimate/clear-sky.md), or [the cloud factor](../estimate/cloud-factor.md). Where no stored window covers the minute, the cloud factor is 1 and the line ends on *"since no forecast covers the minute"* in place of the two steps.
+The debug line names the reading Apple Home shows and the three figures it comes from, the sun's altitude, the clear-sky illuminance at that altitude, and the cloud factor, beside the two forecast steps the factor falls between. From 5° of sun the line says the reading comes instead from the forecast's sunlight at the Perez efficacy, and the clear sky and the factor stand beside it. A figure that looks wrong points at the page that explains it, [the sun's altitude](../estimate/altitude.md), [the clear-sky curve](../estimate/clear-sky.md), or [the cloud factor](../estimate/cloud-factor.md). Where no stored window covers the minute, the cloud factor is 1 and the line ends on *"since no forecast covers the minute"* in place of the two steps.
 
 ## The Fields
 

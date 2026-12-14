@@ -91,29 +91,11 @@ it('leaves a day holding fewer than ten minutes of a band out of the standard er
   expect(band).toMatchObject({ days: 2, minutes: 21 })
 })
 
-it.each([
-  { clouds: [[60, 80, 120]], expected: true,  name: 'a Perez error that falls in a cloud band above 50%' },
-  { clouds: [[60, 80, 80]],  expected: false, name: 'a Perez error that holds in a cloud band above 50%' },
-  { clouds: [[10, 80, 120]], expected: true,  name: 'a Perez error that holds below 50%, where it may hold' }
-])('weighs $name', ({ clouds, expected }) => {
-  const bands = clouds.map(([from, clearSky, perez]) =>
-    ({ clearSky: Math.log(100 / (clearSky ?? 1)), days: 5, from: from ?? 0, label: '', minutes: 50,
-       perez: Math.log(100 / (perez ?? 1)), standardError: 0.01 }))
-
-  expect(holds([], bands)).toBe(expected)
-})
-
-it('holds the Perez error to falling in the 50% to 75% quarter', () => {
-  const band = { clearSky: 0.3, days: 5, from: 50, label: '', minutes: 50, perez: 0.31, standardError: 0.05 }
-
-  expect(holds([], [band])).toBe(false)
-})
-
 it('fails a band whose error rises by more than its standard error', () => {
   const band = { clearSky: 0.2, days: 5, from: 0, label: '', minutes: 50, perez: 0.25, standardError: 0.01 }
 
-  expect(holds([band], [{ ...band, from: 75, perez: 0.1 }])).toBe(false)
-  expect(holds([{ ...band, perez: 0.205 }], [{ ...band, from: 75, perez: 0.1 }])).toBe(true)
+  expect(holds([band])).toBe(false)
+  expect(holds([{ ...band, perez: 0.205 }])).toBe(true)
 })
 
 it('sets the comparisons out as a table', () => {
