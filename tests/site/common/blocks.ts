@@ -121,10 +121,11 @@ export function dialLede({ date, stretches }: DayDial): string {
 
   return `The dial draws ${date} at the zip code [Finding Your Place](../install/place.md) searches for. `
        + `The reading holds at HomeKit's floor of ${format.formatLux(luxRange.min)} lux from ${nightFrom} to `
-       + `${nightTo} and climbs and falls through each twilight. It runs under the clear sky inside the one `
-       + `stored window, ${from} to ${to}, by the forecast's share below ${PEREZ_FLOOR}° of sun and at the `
-       + `forecast's sunlight times the Perez efficacy from there up, and follows the clear-sky curve alone `
-       + 'outside it, as the plugin does wherever no stored window covers a minute.'
+       + `${nightTo} and climbs and falls through each twilight. Inside the one stored window, ${from} to `
+       + `${to}, it is the clear sky times the forecast's share below ${PEREZ_FLOOR}° of sun and the `
+       + `forecast's sunlight times the Perez efficacy from there up, which can pass the clear sky, and it `
+       + 'follows the clear-sky curve alone outside it, as the plugin does wherever no stored window '
+       + 'covers a minute.'
 }
 
 /**

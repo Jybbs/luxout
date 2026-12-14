@@ -23,7 +23,7 @@ const READINGS = [
     read : ({ clearSky }: Pair) => clearSky
   },
   {
-    name : 'Perez efficacy from 20° of sun, clamped into the range HomeKit accepts',
+    name : 'Perez efficacy from 5° of sun, clamped into the range HomeKit accepts',
     read : ({ reading }: Pair) => reading
   },
   { name: 'Estimate unclamped', read: ({ estimate }: Pair) => estimate }
@@ -83,9 +83,9 @@ export async function backtest(argv: string[], fetcher: Fetch = fetch): Promise<
     '',
     comparison('Total cloud cover', bands.clouds),
     '',
-    `Requirement 2 ${holds(bands.altitudes, bands.clouds) ? 'holds' : 'fails'}`,
+    `Altitude rule ${holds(bands.altitudes) ? 'holds' : 'fails'}`,
     '',
-    'Cloud factor raised to a power below 20° of sun, fitted on one half of the days and scored on the other',
+    'Cloud factor raised to a power below 5° of sun, fitted on one half of the days and scored on the other',
     '',
     verdict(trials(pairs)),
     '',

@@ -27,7 +27,7 @@ const week = (lux: (factor: number, quarter: number) => number): Pair[] =>
     CLOUDS.map((_cloud, quarter) => pair(day, from + 1, quarter, (factor) => lux(factor, quarter))))).flat()
 
 it('holds a band for each limit the sensor raises the cloud factor below', () => {
-  expect(BANDS.map(({ from, to }) => [from, to])).toEqual([[-6, 5], [5, 10], [10, 20]])
+  expect(BANDS.map(({ from, to }) => [from, to])).toEqual([[-6, 5]])
 })
 
 it('fits the power that the photometer’s readings follow', () => {
@@ -46,8 +46,7 @@ it('adopts the fitted powers where each band improves in both halves and no clou
   const all = trials(week((factor) => CLEAR * factor ** 0.5))
 
   expect(all.map(({ band, half, power }) => [band, half, power])).toEqual([
-    ['-6° to 5°', 0, 0.5], ['5° to 10°', 0, 0.5], ['10° to 20°', 0, 0.5],
-    ['-6° to 5°', 1, 0.5], ['5° to 10°', 1, 0.5], ['10° to 20°', 1, 0.5]
+    ['-6° to 5°', 0, 0.5], ['-6° to 5°', 1, 0.5]
   ])
   expect(adopted(all)).toBe(true)
   expect(verdict(all)).toContain('Fitted powers replace the current cloud factor: yes')
@@ -56,7 +55,7 @@ it('adopts the fitted powers where each band improves in both halves and no clou
 it('keeps the current cloud factor where the readings follow it already', () => {
   const all = trials(week((factor) => CLEAR * factor))
 
-  expect(all.map(({ power }) => power)).toEqual([1, 1, 1, 1, 1, 1])
+  expect(all.map(({ power }) => power)).toEqual([1, 1])
   expect(adopted(all)).toBe(false)
   expect(verdict(all)).toContain('Fitted powers replace the current cloud factor: no')
 })
@@ -73,13 +72,13 @@ it('fits each half on the other half’s days and names the half it scored', () 
     (Date.parse(each.day) / 86_400_000) % 2 === 1 ? each : { ...each, lux: CLEAR * each.factor ** 0.8 }))
 
   expect(all.map(({ half, power }) => [half, power]))
-    .toEqual([[0, 0.5], [0, 0.5], [0, 0.5], [1, 0.8], [1, 0.8], [1, 0.8]])
+    .toEqual([[0, 0.5], [1, 0.8]])
   expect(verdict(all)).toContain('| -6° to 5° | Even days | 0.50 |')
 })
 
 it('takes the standard error of the change across the scored days', () => {
   const at = (day: number, factor: number, power: number): Pair =>
-    ({ ...pair(day, 11, 0, () => 0), cloud: undefined, factor, lux: CLEAR * factor ** power })
+    ({ ...pair(day, 0, 0, () => 0), cloud: undefined, factor, lux: CLEAR * factor ** power })
   const [even] = trials([at(0, 0.25, 1), at(1, 0.25, 0.5), at(2, 0.64, 1), at(3, 0.64, 0.5)])
 
   expect(even?.power).toBe(0.5)
@@ -96,8 +95,8 @@ it('sets each cloud quarter’s error under the current and the fitted cloud fac
   const report = verdict(trials(week((factor) => CLEAR * factor ** 0.5)))
 
   expect(report).toContain('| -6° to 5° | Even days | 0% to 25% | 0.735 | 0.000 |')
-  expect(report).toContain('| 10° to 20° | Odd days | 75% to 100% | 0.087 | 0.000 |')
-  expect(report.match(/\| (?:Even|Odd) days \| \d+% to \d+% \|/gu)).toHaveLength(24)
+  expect(report).toContain('| -6° to 5° | Odd days | 75% to 100% | 0.087 | 0.000 |')
+  expect(report.match(/\| (?:Even|Odd) days \| \d+% to \d+% \|/gu)).toHaveLength(8)
 })
 
 it('keeps the current cloud factor where a band has no pairs to score', () => {

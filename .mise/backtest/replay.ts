@@ -18,7 +18,7 @@ export interface Pair {
   estimate  : number
   factor    : number                // The interpolated cloud factor, before its power
   lux       : number
-  reading   : number                // The Perez efficacy's reading from 20° of sun, clamped
+  reading   : number                // The Perez efficacy's reading from 5° of sun, clamped
 }
 
 const HOUR = 3_600_000

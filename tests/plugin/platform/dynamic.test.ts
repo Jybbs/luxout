@@ -329,7 +329,7 @@ test(
 test(
   'compares the first reading against the forecast the launch fetches, not the clear sky alone',
   async ({ bridge, fetch, launch, log }) => {
-    fetch.mockResolvedValue(Response.json(spaced(Array(28).fill(200), delhi, '2026-10-11T01:00:00Z')))
+    fetch.mockResolvedValue(Response.json(spaced(Array(28).fill(150), delhi, '2026-10-11T01:00:00Z')))
     await launch({ ...DELHI, thresholds: [{ name: 'Glare', offLux: 19000, onLux: 20000 }] })
 
     const glare = bridge.registerPlatformAccessories.mock.lastCall?.[2]

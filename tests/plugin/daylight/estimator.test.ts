@@ -45,12 +45,15 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
   expect(estimate.lux).toMatchInlineSnapshot(`9810.375463642169`)
 })
 
-it('reads the clear-sky share below 20° of sun and the Perez illuminance from it', () => {
-  const below = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
+it('reads the clear-sky share below 5° of sun and the Perez illuminance from it', () => {
+  const below = estimator.estimate(new Date('2026-10-11T01:00:00Z'), morning)
+  const low   = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
   const above = estimator.estimate(new Date('2026-10-11T04:30:00Z'), morning)
 
+  expect(below.altitude).toBeLessThan(PEREZ_FLOOR)
   expect(below.reading).toBe(below.lux)
-  expect(above.altitude).toBeGreaterThan(PEREZ_FLOOR)
+  expect(low.altitude).toBeGreaterThan(PEREZ_FLOOR)
+  expect(low.reading).toBe(low.perez)
   expect(above.reading).toBe(above.perez)
 })
 
@@ -78,7 +81,7 @@ it.each([
 })
 
 it('leaves the cloud factor as it is under the powers the sensor holds', () => {
-  expect(CLOUD_POWERS.map(({ power }) => power)).toEqual([1, 1, 1])
+  expect(CLOUD_POWERS.map(({ power }) => power)).toEqual([1])
 })
 
 it.each([

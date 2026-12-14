@@ -28,7 +28,7 @@ Each request names four fields under `minutely_15` and no others, beside the `mo
 
 | **Field** | **What It Holds** | **What the Plugin Uses It For** |
 |---|---|---|
-| `shortwave_radiation_instant` | The total sunlight on a horizontal surface, in watts per square meter | [The cloud factor](../estimate/cloud-factor.md) and the reading from 20° of sun |
+| `shortwave_radiation_instant` | The total sunlight on a horizontal surface, in watts per square meter | [The cloud factor](../estimate/cloud-factor.md) and the reading from 5° of sun |
 | `diffuse_radiation_instant` | The part of that sunlight the sky scatters, in watts per square meter | The sky's clearness and brightness, which set the lux a watt yields |
 | `direct_normal_irradiance_instant` | The sunlight straight from the sun on a surface facing it, in watts per square meter | The sky's clearness and brightness |
 | `dew_point_2m` | The dew point 2 m above the ground, in degrees Celsius | The water in the air, which sets the lux a watt yields |

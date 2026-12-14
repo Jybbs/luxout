@@ -13,7 +13,7 @@ These pages rest on the works below, and the plugin rests on the two services cr
 | Creators | Patrick Zippenfenig |
 | Published | Zenodo, 2024 |
 | License | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Changed | Reads `dew_point_2m`, `diffuse_radiation_instant`, `direct_normal_irradiance_instant`, `shortwave_radiation_instant` at each `15 min` step, divides the sunlight by a clear sky’s to give the cloud factor, and from 20° of sun multiplies it by the Perez luminous efficacy |
+| Changed | Reads `dew_point_2m`, `diffuse_radiation_instant`, `direct_normal_irradiance_instant`, `shortwave_radiation_instant` at each `15 min` step, divides the sunlight by a clear sky’s to give the cloud factor, and from 5° of sun multiplies it by the Perez luminous efficacy |
 
 Open-Meteo's forecast API serves every forecast the plugin reads and the forecast behind this site's sample day, and its geocoding API serves each result of the settings page's location search.[^zippenfenig2024]
 
@@ -24,7 +24,7 @@ Location data from [GeoNames](https://www.geonames.org/), offered under [Creativ
 - [The Clear-Sky Curve](./clear-sky.md) is the sun illuminance model of U.S. Naval Observatory Circular 171.[^janiczek1987]
 - [The Clear-Sky Curve](./clear-sky.md) is also checked against the cases the suite of the [`skylight`](https://cran.r-project.org/package=skylight) package pins, and this paper is the citation that package gives.[^hufkens2023]
 - [The Cloud Factor](./cloud-factor.md) divides by the Haurwitz clear-sky model, with the constants of this Sandia report.[^reno2012]
-- [The Cloud Factor](./cloud-factor.md) turns the forecast's sunlight into lux from 20° of sun upward with the luminous efficacy of this model.[^perez1990]
+- [The Cloud Factor](./cloud-factor.md) turns the forecast's sunlight into lux from 5° of sun upward with the luminous efficacy of this model.[^perez1990]
 - [The Sun's Altitude](./altitude.md) is held to the Solar Position Algorithm of this report.[^reda2008]
 
 [^zippenfenig2024]: Zippenfenig. 2024. "Open-Meteo.com Weather API." Zenodo. <https://doi.org/10.5281/zenodo.7970649>

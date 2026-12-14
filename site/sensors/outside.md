@@ -1,6 +1,6 @@
 # The *Outside* Sensor
 
-*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. The plugin computes the sun's position each minute, reads the brightness of a clear sky at that position, and scales it by the share of sunlight the last [Open-Meteo](https://open-meteo.com/en/docs) forecast says the clouds let through.
+*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. The plugin computes the sun's position each minute, reads the brightness of a clear sky at that position, and below 5° of sun scales it by the share of sunlight the last [Open-Meteo](https://open-meteo.com/en/docs) forecast says the clouds let through, while from 5° up it turns that forecast's sunlight into lux with the Perez efficacy.
 
 The plugin writes that reading to [`CurrentAmbientLightLevel`](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel), clamped into the {{ $frontmatter.homekit.min }} to {{ $frontmatter.homekit.max }} lux that characteristic accepts. A moonless night therefore reads {{ $frontmatter.homekit.min }} rather than zero, and full sun at a high altitude holds at {{ $frontmatter.homekit.max }}.
 
@@ -23,8 +23,8 @@ Each decade is one tenfold step of lux, and on October 4, the reading spends hou
 | 1 to 10 lux | Dark limit of civil twilight under a clear sky at 3.4 | The sun from −7.0° to −4.8°, civil twilight ends at 2.99 | 24 minutes, 06:12 to 06:25 and 18:43 to 18:54 |
 | 10 to 100 lux | Public areas with dark surroundings at 20 to 50, Family living room lights at 50, Office building hallway lighting at 80 | The sun from −4.8° to −2.6° | 24 minutes, 06:25 to 06:37 and 18:31 to 18:43 |
 | 100 to 1,000 lux | Very dark overcast day at 100, Railway station platforms at 150, Office lighting at 320 to 500, Sunrise or sunset on a clear day at 400 | The sun from −2.6° to 0.0°, sunset at 662 | 31 minutes, 06:37 to 06:53 and 18:16 to 18:31 |
-| 1,000 to 10,000 lux | Overcast day at 1,000 | The sun from 0.0° to 9.3° | 108 minutes, 06:53 to 07:50 and 17:25 to 18:16 |
-| 10,000 to 100,000 lux | Full daylight, not direct sun at 10,000 to 25,000, Direct sunlight at 32,000 to 100,000 | The sun from 9.3° to 57.8°, sun at 10° at 11,231, sun at 30° at 51,321, solar noon on the sample day at 76,677, sun at 60° past the ceiling at 102,957 | 575 minutes, 07:50 to 17:25 |
+| 1,000 to 10,000 lux | Overcast day at 1,000 | The sun from 0.0° to 9.3° | 98 minutes, 06:53 to 07:40 and 17:25 to 18:16 |
+| 10,000 to 100,000 lux | Full daylight, not direct sun at 10,000 to 25,000, Direct sunlight at 32,000 to 100,000 | The sun from 9.3° to 57.8°, sun at 10° at 11,231, sun at 30° at 51,321, solar noon on the sample day at 76,677, sun at 60° past the ceiling at 102,957 | 585 minutes, 07:40 to 17:25 |
 
 <!-- /lux-decades -->
 
