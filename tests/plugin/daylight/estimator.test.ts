@@ -54,6 +54,17 @@ it('reads the clear-sky share below 20° of sun and the Perez illuminance from i
   expect(above.reading).toBe(above.perez)
 })
 
+it('takes the corrected clear sky below 5° of sun and the circular’s curve from 5° up', () => {
+  const twilight = estimator.estimate(new Date('2026-10-11T01:00:00Z'))
+  const day      = estimator.estimate(new Date('2026-10-11T04:30:00Z'))
+
+  expect(twilight.altitude).toBeGreaterThan(-6)
+  expect(twilight.altitude).toBeLessThan(5)
+  expect(twilight.clearSky).toBe(sky.corrected(twilight.altitude))
+  expect(twilight.clearSky).not.toBe(sky.illuminance(twilight.altitude))
+  expect(day.clearSky).toBe(sky.illuminance(day.altitude))
+})
+
 it.each([
   {
     name:   'the band holding it',

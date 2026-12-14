@@ -1,7 +1,7 @@
 import { extent, range, sum } from 'd3-array'
 import { scaleLog }           from 'd3-scale'
 
-import { TWILIGHT }          from '../../../../src/daylight/clear-sky.ts'
+import { CORRECTION_SPAN, TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
 import * as format           from './format.ts'
 import { luxRange }          from './homekit.ts'
 import { SampleDay, runsOf } from './sample-day.ts'
@@ -69,9 +69,14 @@ const top          = Math.round(Math.log10(luxRange.max))
 const exponents    = range(floor, top)
 
 function altitudeAt({ sky }: SampleDay): (lux: number) => number {
-  const altitudes = range(-300, 901).map((tenths) => tenths / 10)  // Degrees up to the zenith
+  const [, top]   = CORRECTION_SPAN
+  const below     = range(-300, top * 10 + 1).map((tenths) => tenths / 10)  // Degrees up to the correction's end
+  const above     = range(top * 10, 901).map((tenths) => tenths / 10)       // Degrees up to the zenith
+  const corrected = scaleLog(below.map((altitude) => sky.corrected(altitude)), below)
+  const circular  = scaleLog(above.map((altitude) => sky.illuminance(altitude)), above)
+  const ceiling   = sky.corrected(top)
 
-  return scaleLog(altitudes.map((altitude) => sky.illuminance(altitude)), altitudes)
+  return (lux) => lux <= ceiling ? corrected(lux) : circular(lux)
 }
 
 function curveMarks({ altitudes, sky }: SampleDay): CurveMark[] {
@@ -83,7 +88,7 @@ function curveMarks({ altitudes, sky }: SampleDay): CurveMark[] {
     { altitude: 30, name: 'sun at 30°' },
     { altitude: Math.max(...altitudes), name: 'solar noon on the sample day' },
     { altitude: 60, name: 'sun at 60° past the ceiling' }
-  ].map(({ altitude, name }) => ({ lux: sky.illuminance(altitude), name }))
+  ].map(({ altitude, name }) => ({ lux: sky.corrected(altitude), name }))
 }
 
 function decadeAt(

@@ -101,7 +101,7 @@ function curvePlot({ altitudes, clearSkies, sky }: SampleDay): CurvePlot {
   const x      = scaleLinear(ALTITUDES, [0, WIDTH])
   const y      = scaleLog(LUX, [AXIS, TOP]).clamp(true)
   const degree = range(ALTITUDES[0], ALTITUDES[1] + 0.01, 0.5)
-  const top    = (altitude: number) => y(sky.illuminance(altitude))
+  const top    = (altitude: number) => y(sky.corrected(altitude))
 
   return {
     area    : area<number>().digits(1).x(x).y0(AXIS).y1(top)(degree)!,

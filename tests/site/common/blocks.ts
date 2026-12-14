@@ -52,10 +52,11 @@ function markdownTable(headers: readonly string[], rows: readonly (readonly Cell
  */
 export function bridgeTable(sky: ClearSky): string {
   return markdownTable(
-    ["The Sun's Altitude", 'Clear Sky'],
+    ["The Sun's Altitude", "The Circular's Clear Sky", 'Clear Sky'],
     BRIDGE_ALTITUDES.map((altitude) => [
       curve.altitudeWord(altitude),
-      `${format.formatLux(sky.illuminance(altitude))} lux`
+      `${format.formatLux(sky.illuminance(altitude))} lux`,
+      `${format.formatLux(sky.corrected(altitude))} lux`
     ])
   )
 }
@@ -267,15 +268,16 @@ export function lampsTable(sections: readonly Section[]): string {
  */
 export function levelsTable(sky: ClearSky): string {
   return markdownTable(
-    ['Moment', "The Sun's Altitude", 'Clear Sky', 'Decade'],
+    ['Moment', "The Sun's Altitude", "The Circular's Clear Sky", 'Clear Sky', 'Decade'],
     LEVELS.map(({ altitude, name }) => {
-      const lux    = sky.illuminance(altitude)
+      const lux    = sky.corrected(altitude)
       const low    = 10 ** Math.floor(Math.log10(lux))
       const decade = `${format.formatLux(low)} to ${format.formatLux(low * 10)} lux`
 
       return [
         name,
         curve.altitudeWord(altitude),
+        `${format.formatLux(sky.illuminance(altitude))} lux`,
         `${format.formatLux(lux)} lux`,
         `[${decade}](../sensors/outside.md#nine-decades-of-lux)`
       ]

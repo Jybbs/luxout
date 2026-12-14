@@ -34,7 +34,7 @@ const FIELDS = [
 ] as const
 const NOTES = {
   altitude : 'The sun’s angle above the horizon, before refraction.',
-  clear    : 'The lux of a cloudless sky at this altitude, per U.S. Naval Observatory Circular 171.',
+  clear    : 'The lux of a cloudless sky at this altitude, per U.S. Naval Observatory Circular 171, corrected from −6° to 5°.',
   factor   : 'The forecast’s share of clear-sky sunlight at the ground.',
   prefix   : 'The platform block’s name where it sets one, and otherwise the platform name on the main '
            + 'bridge or the package name on a child bridge.',

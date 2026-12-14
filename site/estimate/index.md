@@ -43,7 +43,7 @@ The dial draws October 4 at the zip code [Finding Your Place](../install/place.m
 | **Stretch** | **Minutes** | **The Reading** | **What It Does There** |
 |---|---|---|---|
 | Night | 19:40–05:26 | 0.0001 lux at HomeKit’s floor | The clear sky sinks to 3.8 × 10⁻¹⁹ lux at 00:33, 14.4 decades under the lowest value HomeKit accepts, so the reading is clamped up to that floor. |
-| Dawn | 05:26–06:45 | 6.7 decades up in 79 min | The sun climbs the 14.5° from −15.3° to sunrise, and the clear sky’s light rises about 0.47 decades with each degree, lifting the reading off HomeKit’s floor to 535 lux. |
+| Dawn | 05:26–06:45 | 6.7 decades up in 79 min | The sun climbs the 14.5° from −15.3° to sunrise, and the clear sky’s light rises about 0.47 decades with each degree, lifting the reading off HomeKit’s floor to 500 lux. |
 | Window | 06:15–13:00 | 0.748–1 of the clear sky | Each 15-minute step divides Open-Meteo’s forecast sunlight by the clear sky’s, a step with the sun under 5° takes 0.785, the mean of the 4 nearest, and from 13:00, the factor is 1. |
 | Day | 06:45–18:21 | 70,447 lux at noon, sun at 42.5° | By day, the clear sky follows the sun’s height, and the reading follows the clear sky, under it until 13:00, by the forecast’s share below 20° of sun and at the forecast’s sunlight times the Perez efficacy from there up, and on it from then to sunset. |
 | Dusk | 18:21–19:40 | 6.8 decades down in 79 min | The sun sinks from sunset to −15.5°, and with no stored window over these minutes, the reading is the clear sky alone, falling until it meets HomeKit’s floor at 19:40. |

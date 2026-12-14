@@ -86,8 +86,8 @@ function tickWord(altitude: number): string {
 export function twilightBridge(sky: ClearSky): TwilightBridge {
   const x       = scaleLinear([FLOOR, LOW_SUN], [0, WIDTH])
   const y       = scaleLog([1, TOP_LUX], [HEIGHT, 0])
-  const top     = (altitude: number) => y(sky.illuminance(altitude))
-  const luxWord = (altitude: number) => `${formatLux(sky.illuminance(altitude))} lux`
+  const top     = (altitude: number) => y(sky.corrected(altitude))
+  const luxWord = (altitude: number) => `${formatLux(sky.corrected(altitude))} lux`
   const tenths  = range(FLOOR * TENTHS, LOW_SUN * TENTHS + 1).map((step) => step / TENTHS)
   const stops   = sort([...tenths, CUTOFF])
   const ticks   = TICKS.map(({ at, minor }) => ({ at: tenth(x(at)), minor, word: tickWord(at) }))
@@ -111,7 +111,7 @@ export function twilightBridge(sky: ClearSky): TwilightBridge {
     grid    : DECADES.map((lux) => `M0 ${tenth(y(lux))}H${WIDTH}`).join(''),
     height  : HEIGHT,
     high    : high,
-    label   : `The clear-sky curve from ${tickWord(FLOOR)} to ${tickWord(LOW_SUN)} on a `
+    label   : `The clear-sky curve, corrected below 5° of sun, from ${tickWord(FLOOR)} to ${tickWord(LOW_SUN)} on a `
             + `logarithmic lux scale, climbing from ${low.word} to ${high.word} across the span up to `
             + `${curve.SUNSET_WORD} and through that cutoff without a step, with a slider that moves the `
             + 'sun along it.',
@@ -123,9 +123,9 @@ export function twilightBridge(sky: ClearSky): TwilightBridge {
     x       : stops.map((altitude) => tenth(x(altitude))),
     y       : stops.map((altitude) => tenth(top(altitude))),
     phrases : [
-      'Inside the span, where the logarithm of the lux runs straight against the altitude',
-      'At the cutoff, where the span ends on the circular’s own value',
-      'Past the cutoff, on the circular’s own values'
+      'Inside the span, where the circular’s lux runs straight in its logarithm, times the correction',
+      'At the cutoff, where the span ends on the circular’s own value, scaled by the correction',
+      'Past the cutoff, on the circular’s own values, scaled by the correction up to 5°'
     ]
   }
 }

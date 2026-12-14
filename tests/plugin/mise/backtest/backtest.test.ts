@@ -161,7 +161,7 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
   )
 
   expect(bias('Estimate unclamped'))
-    .toBeGreaterThan(bias('Clear-sky efficacy, clamped into the range HomeKit accepts'))
+    .toBeGreaterThan(bias('Clear-sky efficacy, corrected from -6° to 5° of sun, clamped into the range HomeKit accepts'))
 })
 
 test('compares the two efficacies per band, and says whether the Perez efficacy meets the bar', async ({

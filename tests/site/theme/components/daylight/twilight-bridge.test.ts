@@ -108,7 +108,7 @@ test('writes the phrase of the span, of the cutoff, and of the circular past it'
 
   for (let stop = rest; stop < cut; stop++) await press(host, 'ArrowRight')
 
-  expect(reading(host)).toEqual(['−5/6°', '662 lux', phrases[1]])
+  expect(reading(host)).toEqual(['−5/6°', '625 lux', phrases[1]])
 
   await press(host, 'ArrowRight')
 
