@@ -28,7 +28,7 @@ Below 5° of sun, each minute's reading is the clear-sky illuminance at the sun'
 
 ## A Day of the Reading
 
-The reading follows the clear-sky curve from the night's floor through each twilight to noon and back, under it wherever a stored window covers the minute.
+The reading follows the clear-sky curve from the night's floor through each twilight to noon and back, and departs from it by the forecast wherever a stored window covers the minute.
 
 <!-- dial-lede -->
 

@@ -4,6 +4,7 @@ import { expect, vi }                      from 'vitest'
 import type { Place }                          from '../../../src/config/place.js'
 import { ClearSky }                            from '../../../src/daylight/clear-sky.js'
 import { Estimator }                           from '../../../src/daylight/estimator.js'
+import { PEREZ_FLOOR }                         from '../../../src/daylight/perez.js'
 import { Sun }                                 from '../../../src/daylight/sun.js'
 import { figure }                              from '../../../src/sensor/figure.js'
 import { OutsideSensor }                       from '../../../src/sensor/outside.js'
@@ -105,7 +106,7 @@ test('shows the Perez illuminance, not the clear sky times the factor, from 5° 
   const [template, lux] = vi.mocked(log.debug).mock.calls[0] as unknown as [string, string]
 
   expect(template).toBe(TEMPLATE.perez)
-  expect(estimate.altitude).toBeGreaterThan(5)
+  expect(estimate.altitude).toBeGreaterThan(PEREZ_FLOOR)
   expect(lux).toBe(figure.format(estimate.reading))
   expect(estimate.reading).not.toBeCloseTo(estimate.lux, -2)
 })

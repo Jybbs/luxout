@@ -1,6 +1,6 @@
 # The Limits of the Estimate
 
-The reading is the model's estimate of how bright it should be at your place right now, never a measurement. Under a clear sky, the curve alone sets the reading and the forecast reports a cloud factor near 1, so the limits below come from clouds, from where you stand, from the night, and from the forecast itself.
+The reading is the model's estimate of how bright it should be at your place right now, never a measurement. Under a clear sky the forecast reports a cloud factor near 1, so the limits below come from clouds, from where you stand, from the night, and from the forecast itself.
 
 ## Under Broken Clouds
 

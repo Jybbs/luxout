@@ -46,7 +46,7 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
 })
 
 it('reads the clear-sky share below 5° of sun and the Perez illuminance from it', () => {
-  const below = estimator.estimate(new Date('2026-10-11T00:52:30Z'), morning)
+  const below = estimator.estimate(new Date('2026-10-11T01:00:00Z'), morning)
   const low   = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
   const above = estimator.estimate(new Date('2026-10-11T04:30:00Z'), morning)
 

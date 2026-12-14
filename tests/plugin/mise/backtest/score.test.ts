@@ -92,7 +92,7 @@ it('leaves a day holding fewer than ten minutes of a band out of the standard er
 })
 
 it('fails a band whose error rises by more than its standard error', () => {
-  const band = { clearSky: 0.2, days: 5, from: 0, label: '', minutes: 50, perez: 0.25, standardError: 0.01 }
+  const band = { clearSky: 0.2, days: 5, label: '', minutes: 50, perez: 0.25, standardError: 0.01 }
 
   expect(holds([band])).toBe(false)
   expect(holds([{ ...band, perez: 0.205 }])).toBe(true)
@@ -102,7 +102,6 @@ it('sets the comparisons out as a table', () => {
   const band = {
     clearSky      : 0.21,
     days          : 262,
-    from          : 0,
     label         : '0% to 25%',
     minutes       : 5,
     perez         : 0.1,

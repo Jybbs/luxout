@@ -28,7 +28,6 @@ interface Score {
 interface Comparison {
   clearSky      : number  // The clear-sky efficacy's median absolute log ratio
   days          : number
-  from          : number
   label         : string
   minutes       : number
   perez         : number  // The Perez efficacy's median absolute log ratio
@@ -117,7 +116,6 @@ export function compare(
     return [{
       clearSky      : median(held, clear) ?? NaN,
       days          : days.length,
-      from          : band.from,
       label         : band.label,
       minutes       : held.length,
       perez         : median(held, error(({ reading }) => reading)) ?? NaN,

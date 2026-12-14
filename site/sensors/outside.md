@@ -1,6 +1,6 @@
 # The *Outside* Sensor
 
-*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. The plugin computes the sun's position each minute, reads the brightness of a clear sky at that position, and scales it by the share of sunlight the last [Open-Meteo](https://open-meteo.com/en/docs) forecast says the clouds let through.
+*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. The plugin computes the sun's position each minute, reads the brightness of a clear sky at that position, and below 5° of sun scales it by the share of sunlight the last [Open-Meteo](https://open-meteo.com/en/docs) forecast says the clouds let through, while from 5° up it turns that forecast's sunlight into lux with the Perez efficacy.
 
 The plugin writes that reading to [`CurrentAmbientLightLevel`](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel), clamped into the {{ $frontmatter.homekit.min }} to {{ $frontmatter.homekit.max }} lux that characteristic accepts. A moonless night therefore reads {{ $frontmatter.homekit.min }} rather than zero, and full sun at a high altitude holds at {{ $frontmatter.homekit.max }}.
 

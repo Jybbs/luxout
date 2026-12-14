@@ -51,7 +51,7 @@ The ratio means little while the sun sits low, where both figures run close to z
 
 ## The Efficacy Each Band of Sun Uses
 
-The factor sets how much sunlight reaches the ground, and an efficacy turns each watt of it into lux. From 5° of sun upward the reading takes the forecast's total sunlight times the Perez efficacy of global sunlight,[^perez1990] which the sky's clearness and brightness and the dew point set, so it follows the clouds. Below 5° it takes the clear-sky efficacy that [the clear-sky curve](./clear-sky.md) pairs with the sun's altitude, since the Perez efficacy raised the error there, from 0.31 to 0.37 under 5°.
+The factor sets how much sunlight reaches the ground, and an efficacy turns each watt of it into lux. From 5° of sun upward the reading takes the forecast's total sunlight times the Perez efficacy of global sunlight,[^perez1990] which the sky's clearness and brightness and the dew point set, so it follows the clouds. Below 5° it takes the clear-sky efficacy that [the clear-sky curve](./clear-sky.md) pairs with the sun's altitude.
 
 The table gives each band's error on the photometer replay over 2025, the median absolute logarithm of the ratio of the reading to the photometer, for the clear-sky efficacy alone and for the reading with the Perez efficacy from 5° upward.
 
@@ -70,20 +70,20 @@ The table gives each band's error on the photometer replay over 2025, the median
 | 50% to 75% | 0.28 | 0.25 |
 | 75% to 100% | 0.51 | 0.51 |
 
-In no altitude band does the Perez error rise by more than its standard error across the replay's days. In the 75% to 100% cloud quarter the error stays at 0.51 while the bias rises from 1.03 to 1.12, so under heavy cloud the Perez reading reads brighter than the clear-sky reading did, an over-read that the [Limits page](./limits.md#against-a-photometer) records.
+Above 60° the Perez error is 0.01 higher than the clear-sky error, and no other altitude band's Perez error is higher. In the 75% to 100% cloud quarter the error stays at 0.51 while the bias reads 1.12, so under heavy cloud the Perez reading runs brighter than the photometer, an over-read that the bias column of the [Limits page](./limits.md#against-a-photometer) shows.
 
 ## A Power Fitted to the Low Sun
 
-Under a forecast of cloud, the reading below 5° of sun runs darker than the photometer. Raising the share to a power below 1 lifts a cloudy reading and leaves a clear forecast's alone, since a share of 1 stays 1. The replay fitted one power for the band, from 0.2 to 1 in steps of 0.01, on the odd days of 2025 and scored it on the even days, then the reverse.
+Under a forecast of cloud, the reading below 5° of sun runs darker than the photometer. Raising the share to a power below 1 lifts a cloudy reading and leaves a clear forecast's alone, since a share of 1 stays 1. The replay fitted one power for that band, from 0.2 to 1 in steps of 0.01, on the odd days of 2025 and scored it on the even days, then the reverse.
 
 | **Sun Altitude** | **Scored On** | **Power** | **Error Change** | **Twice Its Standard Error** |
 |---|---|---|---|---|
 | -6° to 5° | Even days | 0.45 | -0.024 | 0.030 |
 | -6° to 5° | Odd days | 0.34 | -0.039 | 0.030 |
 
-The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. The reading takes the powers only where each band's error falls by more than twice its standard error in both halves, and the even days fall short, so the reading keeps the share as it is.
+The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. The reading takes the powers only where the band's error falls by more than twice its standard error in both halves, and the even days fall short, so the reading keeps the share as it is.
 
-The table gives each cloud quarter's error under the share as it is and under the fitted power, band by band. In no cloud quarter of any band did the error rise by more than its standard error.
+The table gives each cloud quarter's error under the share as it is and under the fitted power. In no cloud quarter did the error rise by more than its standard error.
 
 | **Sun Altitude** | **Scored On** | **Total Cloud Cover** | **Current Error** | **Fitted Error** |
 |---|---|---|---|---|

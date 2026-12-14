@@ -7,6 +7,7 @@ import type { Minute } from '../../../../.mise/backtest/station.ts'
 import { Place }       from '../../../../src/config/place.js'
 import { ClearSky }    from '../../../../src/daylight/clear-sky.js'
 import { Estimator }   from '../../../../src/daylight/estimator.js'
+import { PEREZ_FLOOR } from '../../../../src/daylight/perez.js'
 import { Sun }         from '../../../../src/daylight/sun.js'
 
 const { maxValue, minValue } = new Characteristic.CurrentAmbientLightLevel().props
@@ -95,10 +96,10 @@ it('reads the Perez efficacy from 5° of sun and the clear-sky efficacy below it
 
   expect(high?.altitude).toBeGreaterThan(20)
   expect(high?.reading).not.toBe(high?.clearSky)
-  expect(mid?.altitude).toBeGreaterThan(5)
+  expect(mid?.altitude).toBeGreaterThan(PEREZ_FLOOR)
   expect(mid?.altitude).toBeLessThan(20)
   expect(mid?.reading).not.toBe(mid?.clearSky)
-  expect(low?.altitude).toBeLessThan(5)
+  expect(low?.altitude).toBeLessThan(PEREZ_FLOOR)
   expect(low?.reading).toBe(low?.clearSky)
 })
 
