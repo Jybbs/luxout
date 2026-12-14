@@ -164,7 +164,7 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
     .toBeGreaterThan(bias('Clear-sky efficacy, clamped into the range HomeKit accepts'))
 })
 
-test('compares the two efficacies per band, and says whether the Perez efficacy meets the altitude rule', async ({
+test('compares the two efficacies per band, and says whether Perez meets the altitude rule', async ({
   scratch
 }) => {
   const report = await backtest(
