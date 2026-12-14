@@ -27,6 +27,7 @@ const PINS     = [
   '.join("\\n")'
 ].join('')
 const DECLARED = ['bun', '--print', PINS]
+const BLOCK    = /^\[\[tools\.jq\]\]\n[\s\S]*?(?=^\[\[tools\.)/m
 const BUN      = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'])
 const EXTRA    = '[[tools.jq]]\nversion = "1.0.0"\nbackend = "aqua:jqlang/jq"\nspecifiers = ["1.0.0"]\n'
 const LINE     = /^tools\s*=\s*\{ node = "(?<release>[^"]+)" \}\n/gm
@@ -104,6 +105,17 @@ describe.concurrent('lock:check', () => {
     const env = { MISE_JQ_VERSION: '0.0.1' }
 
     expect(await check(scratch, { env })).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
+  })
+
+  test('passes where a pin lists each version the lockfile holds', async ({ expect, scratch }) => {
+    const pinned = release(CONFIG, PIN('jq')) ?? ''
+    const config = (text: string): string => text.replace(PIN('jq'), `jq = ["${pinned}", "1.0.0"]\n`)
+    const lock   = (text: string): string => `${text}\n${BLOCK.exec(text)?.[0].replaceAll(pinned, '1.0.0')}`
+
+    expect(await check(scratch, { config, lock })).toMatchObject({
+      commands : [...AGES, ...BUN, DECLARED],
+      status   : 0
+    })
   })
 
   test.for([
