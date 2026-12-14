@@ -64,11 +64,14 @@ locked=$(
   ' .mise/mise.lock | sort --unique
 )
 
+pins='Object.entries(require("./.mise/config.toml").tools ?? {})'
+pins+='.flatMap(([tool, pins]) =>'
+pins+=' [pins].flat().map((pin) => `${tool}@${pin.version ?? pin}`))'
+pins+='.join("\n")'
+
 declared=$(
   {
-    mise ls --current --json --no-global \
-      | jq --raw-output \
-          'to_entries[] | .key as $tool | .value[] | "\($tool)@\(.requested_version)"'
+    bun --print "$pins"
 
     mise tasks ls --hidden --json --no-global \
       | jq --raw-output '.[] | (.tools // {}) | to_entries[] | "\(.key)@\(.value)"'

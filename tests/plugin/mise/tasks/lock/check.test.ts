@@ -11,6 +11,7 @@ import { root }               from '../../../common/paths.js'
 
 interface Drift {
   config?  : (text: string) => string
+  env?     : Record<string, string>
   lines?   : (text: string) => string
   lock?    : (text: string) => string
   windows? : Partial<Record<string, string | null>>
@@ -19,6 +20,13 @@ interface Drift {
 const AGE      = 'JSON.stringify(require("./" + process.argv[1]).install?.minimumReleaseAge)'
 const NESTED   = PACKAGES.filter((dir) => dir !== '.')
 const AGES     = NESTED.map((dir) => ['bun', '--print', AGE, `${dir}/bunfig.toml`])
+const PINS     = [
+  'Object.entries(require("./.mise/config.toml").tools ?? {})',
+  '.flatMap(([tool, pins]) =>',
+  ' [pins].flat().map((pin) => `${tool}@${pin.version ?? pin}`))',
+  '.join("\\n")'
+].join('')
+const DECLARED = ['bun', '--print', PINS]
 const BUN      = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'])
 const EXTRA    = '[[tools.jq]]\nversion = "1.0.0"\nbackend = "aqua:jqlang/jq"\nspecifiers = ["1.0.0"]\n'
 const LINE     = /^tools\s*=\s*\{ node = "(?<release>[^"]+)" \}\n/gm
@@ -45,7 +53,7 @@ const [CONFIG, LINES] = await Promise.all([read('config.toml'), read('tasks/plug
  */
 async function check(
   scratch : string,
-  { config = String, lines = String, lock = String, windows = {} } : Drift
+  { config = String, env = {}, lines = String, lock = String, windows = {} } : Drift
 ): Promise<SyncRun> {
   await cp(join(root, '.mise', 'tasks'), join(scratch, '.mise', 'tasks'), { recursive: true })
   const bunfigs = NESTED.map((dir): [string, string | null | undefined] => [
@@ -69,7 +77,8 @@ async function check(
       MISE_CONFIG_DIR           : join(scratch, 'tmp', 'mise', 'config'),
       MISE_OFFLINE              : '1',
       MISE_QUIET                : '1',
-      MISE_TRUSTED_CONFIG_PATHS : scratch
+      MISE_TRUSTED_CONFIG_PATHS : scratch,
+      ...env
     }
   })
 }
@@ -79,7 +88,7 @@ describe.concurrent('lock:check', () => {
     expect,
     scratch
   }) => {
-    expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN], status: 0 })
+    expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
   })
 
   test('passes where a pin is an inline table with a trailing comment', async ({ expect, scratch }) => {
@@ -88,7 +97,13 @@ describe.concurrent('lock:check', () => {
       `jq = { version = "${release(text, PIN('jq'))}" } # reads JSON\n`
     )
 
-    expect(await check(scratch, { config })).toMatchObject({ commands: [...AGES, ...BUN], status: 0 })
+    expect(await check(scratch, { config })).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
+  })
+
+  test('passes where a tool version is set in the environment', async ({ expect, scratch }) => {
+    const env = { MISE_JQ_VERSION: '0.0.1' }
+
+    expect(await check(scratch, { env })).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
   })
 
   test.for([
@@ -147,7 +162,7 @@ describe.concurrent('lock:check', () => {
     }
   ])('fails naming $kind', async ({ drift, stale }, { expect, scratch }) => {
     expect(await check(scratch, drift)).toMatchObject({
-      commands : [...AGES, ...BUN],
+      commands : [...AGES, ...BUN, DECLARED],
       status   : 1,
       stderr   : `.mise/mise.lock locks ${stale.join(', ')}, which nothing in .mise/ declares any `
                + 'longer, so run `mise run relock`\n'
