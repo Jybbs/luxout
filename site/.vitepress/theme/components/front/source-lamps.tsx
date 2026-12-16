@@ -48,6 +48,11 @@ const MARKS = {
   pin: () => [
     <path class={INK} d="M22 28C22 28 12 17.5 12 11A10 10 0 0 1 32 11C32 17.5 22 28 22 28Z" />,
     <circle class={INK} cx="22" cy="11" r="3.4" />
+  ],
+
+  rays: () => [
+    <path class={INK} d="M2 26H42M22 2V9M8 7L13 12M36 7L31 12M2 19H8M42 19H36" />,
+    <path class="fill-estimate stroke-ink stroke-[1.5]" d="M12 26A10 10 0 0 1 32 26Z" />
   ]
 } satisfies Record<Source['mark'], () => VNode[]>
 const { sources } = data
