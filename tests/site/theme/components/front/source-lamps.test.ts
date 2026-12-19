@@ -24,10 +24,16 @@ test('sets the sources out as a radio group in a row, the first chosen', ({ moun
   const radios = getAllByRole(host, 'radio')
 
   expect(getByRole(host, 'radiogroup', { name: 'The sources the reading rests on' })).toBeTruthy()
-  expect(radios.map((radio) => radio.getAttribute('aria-labelledby') !== null))
-    .toEqual(sources.map(() => true))
   expect(radios.map((radio) => (radio as HTMLInputElement).checked))
     .toEqual(sources.map((_, index) => index === 0))
+})
+
+test.for(sources)('labels the $name radio with its source name', ({ name }, { mount }) => {
+  const radio = getByRole(mount(SourceLamps), 'radio', { name })
+  const label = radio.getAttribute('aria-labelledby')!
+
+  expect(label).toMatch(/^\S+$/)
+  expect(document.getElementById(label)?.textContent).toBe(name)
 })
 
 test('credits the chosen source’s link beneath the row', ({ mount }) => {

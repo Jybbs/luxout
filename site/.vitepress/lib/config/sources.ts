@@ -1,3 +1,4 @@
+import { PEREZ_FLOOR }       from '../../../../src/daylight/perez.ts'
 import { REQUEST_TUNING }    from '../../../../src/weather/client.ts'
 import type { Bibliography } from '../citations/bibliography.ts'
 import { CREDIT }            from '../credit/credit.ts'
@@ -15,12 +16,12 @@ type Listed = Omit<Source, 'link'> & ({ cite: string } | { link: string })
  */
 export interface Source {
   link  : string
-  mark  : 'arc' | 'bars' | 'bell' | 'curve' | 'pin'
+  mark  : 'arc' | 'bars' | 'bell' | 'curve' | 'pin' | 'rays'
   name  : string
   role  : string
   says  : string
   terms : string
-  tone  : 'area' | 'forecast' | 'geometry' | 'muted' | 'sky'
+  tone  : 'area' | 'estimate' | 'forecast' | 'geometry' | 'muted' | 'sky'
 }
 
 const SOURCES: readonly Listed[] = [
@@ -69,6 +70,16 @@ const SOURCES: readonly Listed[] = [
     says  : 'The clear sky’s W/m² the forecast is divided by, per Sandia report SAND2012-2389.',
     terms : 'U.S. Department of Energy report',
     tone  : 'area'
+  },
+  {
+    cite  : 'perez1990',
+    mark  : 'rays',
+    name  : 'Perez 1990',
+    role  : 'The luminous efficacy',
+    says  : `At ${PEREZ_FLOOR}° of sun or higher, the model converts forecast sunlight to lux `
+          + 'when both forecast steps supply an efficacy.',
+    terms : 'Solar Energy article',
+    tone  : 'estimate'
   }
 ]
 
