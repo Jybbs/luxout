@@ -1,23 +1,21 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "typecheck"
 #MISE depends     = ["plugin:bake"]
-#MISE description = "Typecheck the plugin, its settings page, the audit, the vet, the backtest, and their suites, each under its own `tsconfig.json`"
-#MISE sources     = [
-#MISE   ".mise/**",
-#MISE   "bun.lock",
-#MISE   "config.schema.json",
-#MISE   "package.json",
-#MISE   "site/**",
-#MISE   "src/**",
-#MISE   "tests/**",
-#MISE   "!**/node_modules/**",
-#MISE   "!site/.vitepress/.temp/**",
-#MISE   "!site/.vitepress/dist/**"
-#MISE ]
+#MISE description = "Typecheck the plugin, its settings page, the audit, the vet, the backtest, and their suites in parallel, each under its own `tsconfig.json`"
+#MISE sources     = ["@group:sources"]
 
-tsc --noEmit -p src
-tsc --noEmit -p src/ui/public
-tsc -p .mise/audit
-tsc -p .mise/vet
-tsc -p .mise/backtest
-tsc -p tests/plugin
+failed=0
+pids=()
+
+tsc --noEmit -p src & pids+=($!)
+tsc --noEmit -p src/ui/public & pids+=($!)
+tsc -p .mise/audit & pids+=($!)
+tsc -p .mise/vet & pids+=($!)
+tsc -p .mise/backtest & pids+=($!)
+tsc -p tests/plugin & pids+=($!)
+
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+
+exit "$failed"

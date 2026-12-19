@@ -1,19 +1,18 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE depends     = ["plugin:bake"]
-#MISE description = "Typecheck the site's TypeScript and its suite under `tests/site`, each under its own `tsconfig.json`"
+#MISE description = "Typecheck the site's TypeScript and its suite under `tests/site` in parallel, each under its own `tsconfig.json`"
 #MISE dir         = "site"
-#MISE sources     = [
-#MISE   "**",
-#MISE   "../.mise/**",
-#MISE   "../bun.lock",
-#MISE   "../config.schema.json",
-#MISE   "../package.json",
-#MISE   "../src/**",
-#MISE   "../tests/**",
-#MISE   "!**/node_modules/**",
-#MISE   "!.vitepress/.temp/**",
-#MISE   "!.vitepress/dist/**"
-#MISE ]
+#MISE sources     = ["@group:sources"]
 
-tsc -p .vitepress
-tsc -p ../tests/site
+failed=0
+
+tsc -p .vitepress &
+site_pid=$!
+
+tsc -p ../tests/site &
+tests_pid=$!
+
+wait "$site_pid" || failed=1
+wait "$tests_pid" || failed=1
+
+exit "$failed"
