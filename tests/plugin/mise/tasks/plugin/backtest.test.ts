@@ -1,6 +1,6 @@
 /** @module-tag spawns */
-import { cp }   from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, symlink } from 'node:fs/promises'
+import { join }           from 'node:path'
 
 import { describe } from 'vitest'
 
@@ -9,7 +9,8 @@ import { sync } from '../../../common/sync.js'
 
 describe.concurrent('plugin:backtest', () => {
   test('runs the replay under Bun with every argument', async ({ expect, scratch }) => {
-    await cp(join(import.meta.dirname, '..', '..', 'fixtures', 'args.sh'), join(scratch, 'bin', 'bun'))
+    await mkdir(join(scratch, 'bin'), { recursive: true })
+    await symlink(join(import.meta.dirname, '..', '..', 'fixtures', 'args.sh'), join(scratch, 'bin', 'bun'))
 
     const { status, stdout } = await sync(scratch, 'plugin:backtest', { args: ['--from', '2025-01-01'] })
 

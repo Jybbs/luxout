@@ -1,6 +1,6 @@
 import { type ExecFileException, execFile, execFileSync } from 'node:child_process'
-import { cp, mkdir, readFile }                           from 'node:fs/promises'
-import { delimiter, join }                               from 'node:path'
+import { mkdir, readFile, rm, symlink }                  from 'node:fs/promises'
+import { delimiter, dirname, join }                      from 'node:path'
 import { promisify }                                     from 'node:util'
 
 import { plant } from './scratch.js'
@@ -72,6 +72,16 @@ const path     = execFileSync('mise', ['x', '--', 'printenv', 'PATH'], { cwd: ro
 const source = (task: string): string => join('.mise', 'tasks', ...task.split(':'))
 
 /**
+ * Links `path` to `target`, replacing any link already standing at `path`, so
+ * concurrent runs never open an executable file for writing.
+ */
+async function link(target: string, path: string): Promise<void> {
+  await mkdir(dirname(path), { recursive: true })
+  await rm(path, { force: true })
+  await symlink(target, path)
+}
+
+/**
  * Runs `task` through mise as `alias` from `scratch`, a checkout holding only
  * the task, where no terminal answers the prompt it opens on.
  */
@@ -81,7 +91,7 @@ export async function confirm(
   task    : string
 ): Promise<{ asked: boolean, status: number | null }> {
   await plant(scratch, { '.mise/config.toml': '' })
-  await cp(join(root, source(task)), join(scratch, source(task)))
+  await link(join(root, source(task)), join(scratch, source(task)))
 
   const { status, stderr } = await spawned('mise', ['run', alias], {
     cwd : scratch,
@@ -172,8 +182,8 @@ export async function sync(
   await plant(scratch, { 'canned.log': '', 'gh.log': '' })
   await mkdir(join(scratch, 'tmp'), { recursive: true })
   await Promise.all([
-    cp(join(fixtures, 'gh.sh'), join(scratch, 'bin', 'gh')),
-    ...[...programs].map((program) => cp(join(fixtures, 'canned.sh'), join(scratch, 'bin', program)))
+    link(join(fixtures, 'gh.sh'), join(scratch, 'bin', 'gh')),
+    ...[...programs].map((program) => link(join(fixtures, 'canned.sh'), join(scratch, 'bin', program)))
   ])
 
   const { status, stderr, stdout } = await spawned(join(root, source(task)), args, {
