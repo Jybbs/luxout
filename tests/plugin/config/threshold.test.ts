@@ -28,7 +28,7 @@ it('takes the Dark Outside levels where an entry sets no level', () => {
 it.each([
   { altitude: -6,     key: 'onLux',  moment: 'the end of civil twilight' },
   { altitude: -5 / 6, key: 'offLux', moment: 'sunset' }
-] as const)('shows as the default $key the clear-sky curve at $moment', ({ altitude, key }) => {
+] as const)('takes the default $key from the circular at $moment', ({ altitude, key }) => {
   expect(fields[key].placeholder).toBe(Number(new ClearSky().illuminance(altitude).toPrecision(3)))
 })
 

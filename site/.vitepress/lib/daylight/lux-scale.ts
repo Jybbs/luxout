@@ -1,7 +1,7 @@
 import { extent, range, sum } from 'd3-array'
 import { scaleLog }           from 'd3-scale'
 
-import { TWILIGHT }          from '../../../../src/daylight/clear-sky.ts'
+import { CORRECTION_SPAN, TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
 import * as format           from './format.ts'
 import { luxRange }          from './homekit.ts'
 import { SampleDay, runsOf } from './sample-day.ts'
@@ -63,15 +63,19 @@ const EVERYDAY = [
   { high: 25_000, low: 10_000, name: 'Full daylight, not direct sun' },
   { high: 100_000, low: 32_000, name: 'Direct sunlight' }
 ]
-const TWILIGHT_TOP = 0.1  // Degrees of altitude a decade's top stays under to count as twilight
 const floor        = Math.round(Math.log10(luxRange.min))
 const top          = Math.round(Math.log10(luxRange.max))
 const exponents    = range(floor, top)
 
 function altitudeAt({ sky }: SampleDay): (lux: number) => number {
-  const altitudes = range(-300, 901).map((tenths) => tenths / 10)  // Degrees up to the zenith
+  const [, end]   = CORRECTION_SPAN
+  const below     = range(-300, end * 10 + 1).map((tenths) => tenths / 10)  // Degrees through the correction
+  const above     = range(end * 10, 901).map((tenths) => tenths / 10)       // Degrees up to the zenith
+  const corrected = scaleLog(below.map((altitude) => sky.corrected(altitude)), below)
+  const circular  = scaleLog(above.map((altitude) => sky.illuminance(altitude)), above)
+  const ceiling   = sky.corrected(end)
 
-  return scaleLog(altitudes.map((altitude) => sky.illuminance(altitude)), altitudes)
+  return (lux) => lux <= ceiling ? corrected(lux) : circular(lux)
 }
 
 function curveMarks({ altitudes, sky }: SampleDay): CurveMark[] {
@@ -83,7 +87,7 @@ function curveMarks({ altitudes, sky }: SampleDay): CurveMark[] {
     { altitude: 30, name: 'sun at 30°' },
     { altitude: Math.max(...altitudes), name: 'solar noon on the sample day' },
     { altitude: 60, name: 'sun at 60° past the ceiling' }
-  ].map(({ altitude, name }) => ({ lux: sky.illuminance(altitude), name }))
+  ].map(({ altitude, name }) => ({ lux: sky.corrected(altitude), name }))
 }
 
 function decadeAt(
@@ -140,7 +144,7 @@ export function luxScale(day: SampleDay): DecadeScale {
   const marks    = curveMarks(day)
   const reach    = altitudeAt(day)
   const decades  = exponents.map((exponent) => decadeAt(day, exponent, marks, reach))
-  const twilight = decades.filter((_, index) => index > 0 && reach(10 ** (floor + index + 1)) <= TWILIGHT_TOP)
+  const twilight = decades.filter((_, index) => index > 0 && reach(10 ** (floor + index)) < 0)
     .map(({ minutes }) => minutes)
   const [fewest, most] = extent(twilight)
 

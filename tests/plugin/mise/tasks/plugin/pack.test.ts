@@ -1,6 +1,6 @@
 /** @module-tag spawns-many */
-import { cp, readFile, readdir } from 'node:fs/promises'
-import { delimiter, join }       from 'node:path'
+import { mkdir, readFile, readdir, symlink } from 'node:fs/promises'
+import { delimiter, join }                   from 'node:path'
 
 import { describe } from 'vitest'
 
@@ -122,7 +122,8 @@ describe.concurrent('plugin:pack', () => {
   })
 
   test('fails a tarball whose files leave out README.md', async ({ expect, scratch }) => {
-    await cp(join(import.meta.dirname, '..', '..', 'fixtures', 'npm.sh'), join(scratch, 'bin', 'npm'))
+    await mkdir(join(scratch, 'bin'), { recursive: true })
+    await symlink(join(import.meta.dirname, '..', '..', 'fixtures', 'npm.sh'), join(scratch, 'bin', 'npm'))
 
     expect(await pack(PACKAGE, scratch)).toEqual({
       status : 1,

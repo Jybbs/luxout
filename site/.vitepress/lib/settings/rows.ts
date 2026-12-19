@@ -1,7 +1,8 @@
 import { sort } from 'd3-array'
 
-import schema           from '../../../../config.schema.json' with { type: 'json' }
-import { recordSearch } from '../search/replay.ts'
+import schema                 from '../../../../config.schema.json' with { type: 'json' }
+import { ClearSky, TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
+import { recordSearch }       from '../search/replay.ts'
 
 /**
  * The platform block the reference quotes, with its one threshold entry.
@@ -101,15 +102,17 @@ function runs(line: string): LineRun[] {
 
 /**
  * Builds the platform block the reference quotes, the place from the recorded
- * search and the levels from the placeholders the schema sets.
+ * search and the levels from the corrected clear sky at sunset and civil dusk.
  */
 export async function exampleBlock(): Promise<ExampleBlock> {
   const { block } = await recordSearch()
+  const sky       = new ClearSky()
+  const level     = (altitude: number) => Number(sky.corrected(altitude).toPrecision(3))
 
   return {
     ...block,
     name       : schema.pluginAlias,
-    thresholds : [{ name: 'Dark Outside', offLux: offLux.placeholder, onLux: onLux.placeholder }]
+    thresholds : [{ name: 'Dark Outside', offLux: level(TWILIGHT.sunset), onLux: level(TWILIGHT.civil) }]
   }
 }
 

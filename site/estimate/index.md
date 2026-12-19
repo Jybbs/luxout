@@ -14,15 +14,15 @@ Where does the reading come from, and where does it stop? This section covers th
 
 ## Three Factors
 
-Below 5° of sun, each minute's reading is the clear-sky illuminance at the sun's altitude times the cloud factor, and from 5° up it is the forecast's sunlight times [the Perez efficacy](./cloud-factor.md#the-efficacy-each-band-of-sun-uses), each clamped into [the range HomeKit accepts](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel). The clear sky comes from U.S. Naval Observatory Circular 171,[^janiczek1987] and the cloud factor from [Open-Meteo](https://open-meteo.com/en/docs)'s forecast over the Haurwitz clear-sky model.[^reno2012]
+At 5° of sun and above, the plugin multiplies the forecast's sunlight by [the Perez efficacy](./cloud-factor.md#the-efficacy-each-band-of-sun-uses) when it can calculate that efficacy at both forecast steps. Otherwise it multiplies the clear-sky illuminance by the cloud factor, which is 1 without a forecast. It clamps the result into [the range HomeKit accepts](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel). The clear sky comes from U.S. Naval Observatory Circular 171[^janiczek1987] with [the twilight correction](./clear-sky.md#the-twilight-correction), and the cloud factor from [Open-Meteo](https://open-meteo.com/en/docs)'s forecast over the Haurwitz clear-sky model.[^reno2012]
 
 <!-- factor-table -->
 
 | **Term** | **At 10:00** | **Comes From** |
 |---|---|---|
-| Clear sky | 54,825 lux | Circular 171 gives the clear sky’s lux from the sun’s altitude alone, and the sample day’s sun peaks at 43.1°. |
+| Clear sky | 54,825 lux | The plugin applies the twilight correction to Circular 171’s curve. The sample day’s sun peaks at 43.1°. |
 | Cloud factor | 0.888 | Each 15-minute step divides the forecast’s sunlight by a clear sky’s, and a minute takes the factor on the line between its two steps, or 1 where no stored window covers it. |
-| Reading | 49,610 lux | HomeKit accepts 0.0001 to 100,000 lux, so the plugin clamps into that range the clear sky times the factor below 5° of sun, or the forecast’s sunlight times the Perez efficacy from there up, before writing it. |
+| Reading | 49,610 lux | The plugin clamps the reading to 0.0001 to 100,000 lux. From 5° of sun it uses forecast sunlight times the Perez efficacy when available. Otherwise it uses the clear sky times the cloud factor. |
 
 <!-- /factor-table -->
 
@@ -43,7 +43,7 @@ The dial draws October 4 at the zip code [Finding Your Place](../install/place.m
 | **Stretch** | **Minutes** | **The Reading** | **What It Does There** |
 |---|---|---|---|
 | Night | 19:40–05:26 | 0.0001 lux at HomeKit’s floor | The clear sky sinks to 3.8 × 10⁻¹⁹ lux at 00:33, 14.4 decades under the lowest value HomeKit accepts, so the reading is clamped up to that floor. |
-| Dawn | 05:26–06:45 | 6.7 decades up in 79 min | The sun climbs the 14.5° from −15.3° to sunrise, and the clear sky’s light rises about 0.47 decades with each degree, lifting the reading off HomeKit’s floor to 535 lux. |
+| Dawn | 05:26–06:45 | 6.7 decades up in 79 min | The sun climbs the 14.5° from −15.3° to sunrise, and the clear sky’s light rises about 0.47 decades with each degree, lifting the reading off HomeKit’s floor to 500 lux. |
 | Window | 06:15–13:00 | 0.748–1 of the clear sky | Each 15-minute step divides Open-Meteo’s forecast sunlight by the clear sky’s, a step with the sun under 5° takes 0.785, the mean of the 4 nearest, and from 13:00, the factor is 1. |
 | Day | 06:45–18:21 | 70,447 lux at noon, sun at 42.5° | By day, the clear sky follows the sun’s height, and until 13:00 the reading is the clear sky times the forecast’s share below 5° of sun and the forecast’s sunlight times the Perez efficacy from there up, which can pass the clear sky, and from then to sunset it is the clear sky. |
 | Dusk | 18:21–19:40 | 6.8 decades down in 79 min | The sun sinks from sunset to −15.5°, and with no stored window over these minutes, the reading is the clear sky alone, falling until it meets HomeKit’s floor at 19:40. |

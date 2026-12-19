@@ -35,10 +35,11 @@ it('opens each phase where the one before it ends, from midnight on', () => {
   expect(day.phases.filter(({ name }, index) => name === day.phases[index - 1]?.name)).toEqual([])
 })
 
+// The one rise is where the sun sinks under 5° and the curve takes the correction
 it('runs the hero’s light down from noon to the first minute on HomeKit’s floor', () => {
   expect(hero.logs[0]).toBeCloseTo(Math.log10(Math.min(day.clearSkies[day.noon]!, day.range.max)), 3)
   expect(day.readings[day.noon + hero.logs.length - 1]).toBeLessThanOrEqual(day.range.min)
-  expect(hero.logs.filter((log, index) => log > (hero.logs[index - 1] ?? log))).toEqual([])
+  expect(hero.logs.filter((log, index) => log > (hero.logs[index - 1] ?? log))).toHaveLength(1)
 })
 
 it.each(SCHEMES)('inks the letters above the horizon for the most contrast in the %s scheme', (scheme) => {

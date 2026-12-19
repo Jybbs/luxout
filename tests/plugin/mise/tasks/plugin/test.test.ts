@@ -1,6 +1,6 @@
 /** @module-tag spawns */
-import { cp }   from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, symlink } from 'node:fs/promises'
+import { join }           from 'node:path'
 
 import { describe } from 'vitest'
 
@@ -24,7 +24,8 @@ async function run(
   scratch : string,
   tools?  : Record<string, string>
 ): Promise<{ status: number | null, stderr: string, vitest: string[] }> {
-  await cp(join(import.meta.dirname, '..', '..', 'fixtures', 'args.sh'), join(scratch, 'bin', 'vitest'))
+  await mkdir(join(scratch, 'bin'), { recursive: true })
+  await symlink(join(import.meta.dirname, '..', '..', 'fixtures', 'args.sh'), join(scratch, 'bin', 'vitest'))
 
   const { status, stderr, stdout } = await sync(scratch, 'plugin:test', {
     args   : ARGS,

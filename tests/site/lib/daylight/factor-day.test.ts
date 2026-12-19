@@ -64,6 +64,17 @@ it('places the sun off the curve where it sits below the altitudes drawn', () =>
   expect(curve.x[SampleDay.NOON]).toBeGreaterThan(0)
 })
 
+it.each([-3, 2.5])('draws the curve’s edge through the corrected clear sky at %s°', (altitude) => {
+  const across    = (altitude + 20) / 85 * width
+  const axis      = 90
+  const top       = 6
+  const level     = Math.log(day.sky.corrected(altitude) / luxRange.min) / Math.log(2e5 / luxRange.min)
+  const points    = [...curve.edge.matchAll(/([\d.-]+),([\d.-]+)/g)].map(([, px, py]) => [+px!, +py!])
+  const [, drawn] = points.find(([px]) => Math.abs(px! - across) < 0.06)!
+
+  expect(drawn).toBeCloseTo(axis + (top - axis) * level, 1)
+})
+
 it('places the clear sky’s dot off the range where it sits under HomeKit’s floor', () => {
   expect(range.clear[0]).toBeUndefined()
   expect(range.reading[0]).toBe(0)
