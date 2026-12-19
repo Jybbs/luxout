@@ -3,10 +3,10 @@ import { existsSync, readFileSync }                          from 'node:fs'
 import { appendFile, chmod, glob, mkdir, readFile, symlink } from 'node:fs/promises'
 import { dirname, join, parse, relative, sep }               from 'node:path'
 
-import type * as Experimental from 'rolldown/experimental'
-import type * as Utils        from 'rolldown/utils'
-import { expect, it, vi }     from 'vitest'
-import { defaultExclude }     from 'vitest/config'
+import type * as Experimental     from 'rolldown/experimental'
+import type * as Utils            from 'rolldown/utils'
+import { describe, expect, it, vi } from 'vitest'
+import { defaultExclude }         from 'vitest/config'
 
 import { root }                                   from './common/paths.js'
 import { branch }                                 from './common/repository.js'
@@ -239,6 +239,10 @@ function spawns(file: string, follows: (path: string) => boolean, seen = new Set
   })
 }
 
+it('runs each test file on a worker thread of its own', () => {
+  expect(config.test?.pool).toBe('threads')
+})
+
 it('shares one module environment across files, resetting cached modules at the start of each', () => {
   expect(config.test).toMatchObject({ isolate: false, setupFiles: ['tests/plugin/common/modules.ts'] })
 })
@@ -298,221 +302,243 @@ it('compiles every test file under tests/plugin/tsconfig.json in the transform V
   expect(stray.map(({ file }) => file)).toEqual([])
 })
 
-test(
-  'resolves rolldown beside the Vite that Vitest loads, ahead of each copy nearer the root',
-  async ({ scratch }) => {
-    const nested = 'node_modules/vitest/node_modules/vite/node_modules/rolldown/package.json'
+describe.concurrent('trigger and selection checks', () => {
+  test(
+    'resolves rolldown beside the Vite that Vitest loads, ahead of each copy nearer the root',
+    async ({ expect, scratch }) => {
+      const nested = 'node_modules/vitest/node_modules/vite/node_modules/rolldown/package.json'
 
-    await plant(scratch, Object.fromEntries([
-      'node_modules/rolldown/package.json', 'node_modules/vite/index.js',
-      'node_modules/vite/node_modules/rolldown/package.json', 'node_modules/vitest/index.js',
-      'node_modules/vitest/node_modules/vite/index.js', nested
-    ].map((file) => [file, '{}\n'])))
+      await plant(scratch, Object.fromEntries([
+        'node_modules/rolldown/package.json', 'node_modules/vite/index.js',
+        'node_modules/vite/node_modules/rolldown/package.json', 'node_modules/vitest/index.js',
+        'node_modules/vitest/node_modules/vite/index.js', nested
+      ].map((file) => [file, '{}\n'])))
 
-    expect(vite(scratch).resolve('rolldown/package.json')).toBe(join(scratch, nested))
-  }
-)
-
-test(
-  'reads each tsconfig through the rolldown beside the Vite that Vitest loads',
-  async ({ scratch }) => {
-    const rolldown = 'node_modules/vitest/node_modules/vite/node_modules/rolldown'
-
-    await plant(scratch, {
-      'node_modules/vitest/index.js'                   : '',
-      'node_modules/vitest/node_modules/vite/index.js' : '',
-      [`${rolldown}/experimental.js`]                  : "throw new Error('nested')\n",
-      [`${rolldown}/package.json`]                     : '{}\n'
-    })
-
-    expect(() => triggers(scratch, [])).toThrow('nested')
-  }
-)
-
-test(
-  'lists a tsconfig an extends chain reaches through a linked file beside the file the link names',
-  async ({ scratch }) => {
-    await plant(scratch, {
-      'a.ts'          : 'export const a = 1\n',
-      'base.json'     : '{}\n',
-      'tsconfig.json' : '{ "extends": "./link.json" }\n'
-    })
-    await Promise.all([
-      symlink('base.json', join(scratch, 'link.json')),
-      symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
-    ])
-
-    expect(triggers(scratch, ['a.ts'])).toEqual(expect.arrayContaining([
-      join(scratch, 'base.json'), join(scratch, 'link.json')
-    ]))
-  }
-)
-
-test.for([
-  { changed: 'art/day-frame.css', name: 'a test spelling it in a template', selected: ['frame.test.ts'] },
-  { changed: 'cfg/package.json', name: 'no test for an import or export naming it', selected: [] },
-  { changed: 'docs/guide/a.md', name: 'a test spelling a directory holding it', selected: ['dir.test.ts'] },
-  { changed: 'drafts/a.md', name: 'no test for a glob beside a part of a template', selected: [] },
-  { changed: 'lib/b.sh', name: 'a test spelling a program sourcing it in turn', selected: ['tool.test.ts'] },
-  { changed: 'logs/a.txt', name: 'no test for a program naming it through a glob', selected: [] },
-  { changed: 'misc.md', name: 'no test for a glob naming no directory alone', selected: [] },
-  { changed: 'notes/a.md', name: 'a test spelling it behind a leading $ segment', selected: ['var.test.ts'] },
-  { changed: 'pages/b.md', name: 'a test joining a glob to its directory', selected: ['pages.test.ts'] },
-  {
-    changed  : 'share/a.txt',
-    name     : 'a test importing a module spelling it through a template',
-    selected : ['load.test.ts']
-  },
-  { changed: 'tasks/labels', name: 'no test for a string of one segment holding no dot', selected: [] }
-])('selects $name where a branch changes only $changed', async ({ changed, selected }, { scratch }) => {
-  await checkout(changed, scratch)
-
-  expect(await provided(scratch, 'origin/main')).toEqual([changed, ...selected])
-})
-
-test(
-  'selects the test reading an uncommitted change alone where the run names no commit to start from',
-  async ({ scratch }) => {
-    await checkout('notes/a.md', scratch)
-    await appendFile(join(scratch, 'docs', 'guide', 'a.md'), '\n')
-
-    expect(await provided(scratch)).toEqual(['docs/guide/a.md', 'dir.test.ts'])
-  }
-)
-
-test.for([
-  { changed: 'notes.md', name: 'no test for a Markdown file outside srcDir', selected: [] },
-  { changed: 'pages/dist/a.md', name: 'no test for a page under a dist folder', selected: [] },
-  { changed: 'pages/drafts/a.md', name: 'no test for a page srcExclude leaves out', selected: [] },
-  { changed: 'pages/guide/a.md', name: 'each site test reading the pages', selected: PAGE_TESTS }
-].flatMap((row) => Object.entries(BRANCHES).map(([verb, deleted]) => ({ ...row, deleted, verb }))))(
-  'selects $name where a branch $verb only $changed',
-  async ({ changed, deleted, selected }, { scratch }) => {
-    await site(changed, join(root, 'node_modules'), scratch, deleted)
-
-    expect(new Set(await provided(scratch, 'origin/main', PAGED))).toEqual(new Set([changed, ...selected]))
-  }
-)
-
-test('selects no test file inside an installed package', async ({ scratch }) => {
-  await checkout('notes/a.md', scratch)
-  await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
-
-  const files = await provided(scratch, 'origin/main', ['**/*.test.ts'])
-
-  expect(files).toContain('var.test.ts')
-  expect(files).not.toContain('sub/node_modules/pkg/dep.test.ts')
-})
-
-test('names no test file inside an installed package among the rerun triggers', async ({ scratch }) => {
-  await checkout('notes/a.md', scratch)
-  await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
-
-  const files = triggers(scratch, ['**/*.test.ts']).map((file) => relative(scratch, file))
-
-  expect(files).not.toEqual([])
-  expect(files.filter((file) => file.startsWith('sub/node_modules'))).toEqual([])
-})
-
-test('selects each test reading the pages of a site where a branch adds a page', async ({ scratch }) => {
-  await site('notes.txt', join(root, 'node_modules'), scratch)
-  await plant(scratch, { 'pages/guide/b.md': '# B\n' })
-
-  expect(new Set(await provided(scratch, 'origin/main', PAGED))).toEqual(new Set([
-    'notes.txt', 'pages/guide/b.md', ...PAGE_TESTS
-  ]))
-})
-
-test(
-  'selects no test importing only an export of a listing module that lists no page',
-  async ({ scratch }) => {
-    await site('pages/guide/a.md', join(root, 'node_modules'), scratch)
-
-    const files = await provided(scratch, 'origin/main', PAGED)
-
-    expect(files).toContain('tests/list.test.ts')
-    expect(files).not.toContain('tests/cards.test.ts')
-    expect(files).not.toContain('tests/lede.test.ts')
-    expect(files).not.toContain('tests/names.test.ts')
-    expect(files).not.toContain('tests/prop.test.ts')
-    expect(files).not.toContain('tests/shadow.test.ts')
-    expect(files).not.toContain('tests/title.test.ts')
-  }
-)
-
-test('fails where no vitepress resolves beside a site test calling resolveConfig', async ({ scratch }) => {
-  await site('pages/guide/a.md', undefined, scratch)
-  await mkdir(join(scratch, 'node_modules'))
-  await symlink(join(root, 'node_modules', 'vitest'), join(scratch, 'node_modules', 'vitest'))
-
-  await expect(provided(scratch, 'origin/main', PAGED)).rejects.toThrow(`vitepress in ${scratch}:`)
-})
-
-test('resolves no site where a branch changes no Markdown file', async ({ scratch }) => {
-  await site('notes.txt', join(root, 'node_modules'), scratch)
-
-  expect(await provided(scratch, 'origin/main', PAGED)).toEqual(['notes.txt'])
-})
-
-test.for<{ files: Record<string, string>, module: string, name: string, tsconfigs: string[] }>([
-  {
-    module    : 'a/x.ts',
-    name      : 'lists each reference the transform tests before the tsconfig.json that claims a module',
-    tsconfigs : ['a/other.json', 'a/tsconfig.json'],
-    files     : {
-      'a/other.json'    : '{ "include": ["c"] }\n',
-      'a/tsconfig.json' : '{ "references": [{ "path": "./other.json" }] }\n',
-      'a/x.ts'          : 'export const x = 1\n'
+      expect(vite(scratch).resolve('rolldown/package.json')).toBe(join(scratch, nested))
     }
-  },
-  {
-    module : 'a/b/x.ts',
-    name   : 'lists each tsconfig the transform tests for a module, up to the reference that claims it',
+  )
 
-    files: {
-      'a/after.json'       : '{}\n',
-      'a/b/base.json'      : '{ "files": [], "references": [{ "path": "./inherited.json" }] }\n',
-      'a/b/deep.json'      : '{}\n',
-      'a/b/include.json'   : '{ "include": ["c"] }\n',
-      'a/b/inherited.json' : '{}\n',
-      'a/b/other.json'     : '{ "extends": "./include.json", "references": [{ "path": "./deep.json" }] }\n',
-      'a/b/tsconfig.json'  : '{ "extends": "./base.json", "references": [{ "path": "./other" }] }\n',
-      'a/b/x.ts'           : 'export const x = 1\n',
-      'a/own.json'         : '{}\n',
-      'a/ref.json'         : '{}\n',
-      'a/tsconfig.json'    : '{ "extends": "./own.json", '
-                           + '"references": [{ "path": "ref.json" }, { "path": "./after.json" }] }\n',
-      'tsconfig.json'      : '{}\n'
+  test(
+    'reads each tsconfig through the rolldown beside the Vite that Vitest loads',
+    async ({ expect, scratch }) => {
+      const rolldown = 'node_modules/vitest/node_modules/vite/node_modules/rolldown'
+
+      await plant(scratch, {
+        'node_modules/vitest/index.js'                   : '',
+        'node_modules/vitest/node_modules/vite/index.js' : '',
+        [`${rolldown}/experimental.js`]                  : "throw new Error('nested')\n",
+        [`${rolldown}/package.json`]                     : '{}\n'
+      })
+
+      expect(() => triggers(scratch, [])).toThrow('nested')
+    }
+  )
+
+  test(
+    'lists a tsconfig an extends chain reaches through a linked file beside the file the link names',
+    async ({ expect, scratch }) => {
+      await plant(scratch, {
+        'a.ts'          : 'export const a = 1\n',
+        'base.json'     : '{}\n',
+        'tsconfig.json' : '{ "extends": "./link.json" }\n'
+      })
+      await Promise.all([
+        symlink('base.json', join(scratch, 'link.json')),
+        symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
+      ])
+
+      expect(triggers(scratch, ['a.ts'])).toEqual(expect.arrayContaining([
+        join(scratch, 'base.json'), join(scratch, 'link.json')
+      ]))
+    }
+  )
+
+  test.for([
+    { changed: 'art/day-frame.css', name: 'a test spelling it in a template', selected: ['frame.test.ts'] },
+    { changed: 'cfg/package.json', name: 'no test for an import or export naming it', selected: [] },
+    { changed: 'docs/guide/a.md', name: 'a test spelling a directory holding it', selected: ['dir.test.ts'] },
+    { changed: 'drafts/a.md', name: 'no test for a glob beside a part of a template', selected: [] },
+    {
+      changed  : 'lib/b.sh',
+      name     : 'a test spelling a program sourcing it in turn',
+      selected : ['tool.test.ts']
     },
+    { changed: 'logs/a.txt', name: 'no test for a program naming it through a glob', selected: [] },
+    { changed: 'misc.md', name: 'no test for a glob naming no directory alone', selected: [] },
+    {
+      changed  : 'notes/a.md',
+      name     : 'a test spelling it behind a leading $ segment',
+      selected : ['var.test.ts']
+    },
+    { changed: 'pages/b.md', name: 'a test joining a glob to its directory', selected: ['pages.test.ts'] },
+    {
+      changed  : 'share/a.txt',
+      name     : 'a test importing a module spelling it through a template',
+      selected : ['load.test.ts']
+    },
+    { changed: 'tasks/labels', name: 'no test for a string of one segment holding no dot', selected: [] }
+  ])('selects $name where a branch changes only $changed', async ({ changed, selected }, {
+    expect,
+    scratch
+  }) => {
+    await checkout(changed, scratch)
 
-    tsconfigs: [
-      'a/b/base.json', 'a/b/include.json', 'a/b/other.json', 'a/b/tsconfig.json', 'a/ref.json',
-      'a/tsconfig.json'
-    ]
-  }
-])('$name', async ({ files, module, tsconfigs }, { scratch }) => {
-  await plant(scratch, files)
-  await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
+    expect(await provided(scratch, 'origin/main')).toEqual([changed, ...selected])
+  })
 
-  const tested = triggers(scratch, [module])
-    .map((file) => relative(scratch, file))
-    .filter((file) => !file.startsWith('..') && !file.endsWith('package.json'))
+  test(
+    'selects the test reading an uncommitted change alone where the run names no commit to start from',
+    async ({ expect, scratch }) => {
+      await checkout('notes/a.md', scratch)
+      await appendFile(join(scratch, 'docs', 'guide', 'a.md'), '\n')
 
-  expect(new Set(tested)).toEqual(new Set(tsconfigs))
-})
+      expect(await provided(scratch)).toEqual(['docs/guide/a.md', 'dir.test.ts'])
+    }
+  )
 
-test(
-  'lists the path a tsconfig.json takes up to the filesystem root where no config claims a module',
-  async ({ scratch }) => {
-    await plant(scratch, { 'a/tsconfig.json': '{ "include": ["c"] }\n', 'a/x.ts': 'export const x = 1\n' })
+  test.for([
+    { changed: 'notes.md', name: 'no test for a Markdown file outside srcDir', selected: [] },
+    { changed: 'pages/dist/a.md', name: 'no test for a page under a dist folder', selected: [] },
+    { changed: 'pages/drafts/a.md', name: 'no test for a page srcExclude leaves out', selected: [] },
+    { changed: 'pages/guide/a.md', name: 'each site test reading the pages', selected: PAGE_TESTS }
+  ].flatMap((row) => Object.entries(BRANCHES).map(([verb, deleted]) => ({ ...row, deleted, verb }))))(
+    'selects $name where a branch $verb only $changed',
+    async ({ changed, deleted, selected }, { expect, scratch }) => {
+      await site(changed, join(root, 'node_modules'), scratch, deleted)
+
+      expect(new Set(await provided(scratch, 'origin/main', PAGED))).toEqual(new Set([changed, ...selected]))
+    }
+  )
+
+  test('selects no test file inside an installed package', async ({ expect, scratch }) => {
+    await checkout('notes/a.md', scratch)
+    await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
+
+    const files = await provided(scratch, 'origin/main', ['**/*.test.ts'])
+
+    expect(files).toContain('var.test.ts')
+    expect(files).not.toContain('sub/node_modules/pkg/dep.test.ts')
+  })
+
+  test('names no test file inside an installed package among the rerun triggers', async ({
+    expect,
+    scratch
+  }) => {
+    await checkout('notes/a.md', scratch)
+    await plant(scratch, { 'sub/node_modules/pkg/dep.test.ts': "export const dep = 'notes/a.md'\n" })
+
+    const files = triggers(scratch, ['**/*.test.ts']).map((file) => relative(scratch, file))
+
+    expect(files).not.toEqual([])
+    expect(files.filter((file) => file.startsWith('sub/node_modules'))).toEqual([])
+  })
+
+  test('selects each test reading the pages of a site where a branch adds a page', async ({
+    expect,
+    scratch
+  }) => {
+    await site('notes.txt', join(root, 'node_modules'), scratch)
+    await plant(scratch, { 'pages/guide/b.md': '# B\n' })
+
+    expect(new Set(await provided(scratch, 'origin/main', PAGED))).toEqual(new Set([
+      'notes.txt', 'pages/guide/b.md', ...PAGE_TESTS
+    ]))
+  })
+
+  test(
+    'selects no test importing only an export of a listing module that lists no page',
+    async ({ expect, scratch }) => {
+      await site('pages/guide/a.md', join(root, 'node_modules'), scratch)
+
+      const files = await provided(scratch, 'origin/main', PAGED)
+
+      expect(files).toContain('tests/list.test.ts')
+      expect(files).not.toContain('tests/cards.test.ts')
+      expect(files).not.toContain('tests/lede.test.ts')
+      expect(files).not.toContain('tests/names.test.ts')
+      expect(files).not.toContain('tests/prop.test.ts')
+      expect(files).not.toContain('tests/shadow.test.ts')
+      expect(files).not.toContain('tests/title.test.ts')
+    }
+  )
+
+  test('fails where no vitepress resolves beside a site test calling resolveConfig', async ({
+    expect,
+    scratch
+  }) => {
+    await site('pages/guide/a.md', undefined, scratch)
+    await mkdir(join(scratch, 'node_modules'))
+    await symlink(join(root, 'node_modules', 'vitest'), join(scratch, 'node_modules', 'vitest'))
+
+    await expect(provided(scratch, 'origin/main', PAGED)).rejects.toThrow(`vitepress in ${scratch}:`)
+  })
+
+  test('resolves no site where a branch changes no Markdown file', async ({ expect, scratch }) => {
+    await site('notes.txt', join(root, 'node_modules'), scratch)
+
+    expect(await provided(scratch, 'origin/main', PAGED)).toEqual(['notes.txt'])
+  })
+
+  test.for<{ files: Record<string, string>, module: string, name: string, tsconfigs: string[] }>([
+    {
+      module    : 'a/x.ts',
+      name      : 'lists each reference the transform tests before the tsconfig.json that claims a module',
+      tsconfigs : ['a/other.json', 'a/tsconfig.json'],
+      files     : {
+        'a/other.json'    : '{ "include": ["c"] }\n',
+        'a/tsconfig.json' : '{ "references": [{ "path": "./other.json" }] }\n',
+        'a/x.ts'          : 'export const x = 1\n'
+      }
+    },
+    {
+      module : 'a/b/x.ts',
+      name   : 'lists each tsconfig the transform tests for a module, up to the reference that claims it',
+
+      files: {
+        'a/after.json'       : '{}\n',
+        'a/b/base.json'      : '{ "files": [], "references": [{ "path": "./inherited.json" }] }\n',
+        'a/b/deep.json'      : '{}\n',
+        'a/b/include.json'   : '{ "include": ["c"] }\n',
+        'a/b/inherited.json' : '{}\n',
+        'a/b/other.json'     : '{ "extends": "./include.json", "references": [{ "path": "./deep.json" }] }\n',
+        'a/b/tsconfig.json'  : '{ "extends": "./base.json", "references": [{ "path": "./other" }] }\n',
+        'a/b/x.ts'           : 'export const x = 1\n',
+        'a/own.json'         : '{}\n',
+        'a/ref.json'         : '{}\n',
+        'a/tsconfig.json'    : '{ "extends": "./own.json", '
+                             + '"references": [{ "path": "ref.json" }, { "path": "./after.json" }] }\n',
+        'tsconfig.json'      : '{}\n'
+      },
+
+      tsconfigs: [
+        'a/b/base.json', 'a/b/include.json', 'a/b/other.json', 'a/b/tsconfig.json', 'a/ref.json',
+        'a/tsconfig.json'
+      ]
+    }
+  ])('$name', async ({ files, module, tsconfigs }, { expect, scratch }) => {
+    await plant(scratch, files)
     await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
 
-    expect(triggers(scratch, ['a/x.ts'])).toEqual(expect.arrayContaining([
-      join(scratch, 'a', 'tsconfig.json'), join(scratch, 'tsconfig.json'),
-      join(parse(scratch).root, 'tsconfig.json')
-    ]))
-  }
-)
+    const tested = triggers(scratch, [module])
+      .map((file) => relative(scratch, file))
+      .filter((file) => !file.startsWith('..') && !file.endsWith('package.json'))
+
+    expect(new Set(tested)).toEqual(new Set(tsconfigs))
+  })
+
+  test(
+    'lists the path a tsconfig.json takes up to the filesystem root where no config claims a module',
+    async ({ expect, scratch }) => {
+      await plant(scratch, { 'a/tsconfig.json': '{ "include": ["c"] }\n', 'a/x.ts': 'export const x = 1\n' })
+      await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
+
+      expect(triggers(scratch, ['a/x.ts'])).toEqual(expect.arrayContaining([
+        join(scratch, 'a', 'tsconfig.json'), join(scratch, 'tsconfig.json'),
+        join(parse(scratch).root, 'tsconfig.json')
+      ]))
+    }
+  )
+})
 
 it.each(['95', '87.5'])('holds every coverage metric to a COVERAGE_FLOOR of %s', async (floor) => {
   vi.stubEnv('COVERAGE_FLOOR', floor)

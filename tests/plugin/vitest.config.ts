@@ -22,6 +22,7 @@ export default defineConfig({
     fsModuleCachePath   : '.cache/vitest',
     include             : INCLUDE,
     isolate             : false,
+    pool                : 'threads',
     resolveSnapshotPath : (testPath, extension) => testPath + extension,
     restoreMocks        : true,
     sequence            : { shuffle: true },
