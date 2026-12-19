@@ -37,21 +37,27 @@ export function renderCards(
       await writeFile(path, png)
     }
 
-    await write('index.md', await hillCard(day, faces, logo, palette).png())
-
-    for (const page of pages.filter((each) => !SITE_PAGES.has(each))) {
+    const sheets = pages.filter((each) => !SITE_PAGES.has(each)).map((page) => {
       const index = sections.findIndex(({ slug }) => page.startsWith(`${slug}/`))
 
       if (index < 0) throw new Error(`${page} belongs to no section, so it has no card to render`)
 
-      const sheet = {
-        count : sections.length,
-        index : index,
-        label : sections[index]!.label,
-        title : pageTitle(join(srcDir, page))
+      return {
+        page  : page,
+        sheet : {
+          count : sections.length,
+          index : index,
+          label : sections[index]!.label,
+          title : pageTitle(join(srcDir, page))
+        }
       }
+    })
 
-      await write(page, await sectionCard(day, faces, palette, sheet).png())
-    }
+    await Promise.all([
+      hillCard(day, faces, logo, palette).png().then((png) => write('index.md', png)),
+      ...sheets.map(({ page, sheet }) =>
+        sectionCard(day, faces, palette, sheet).png().then((png) => write(page, png))
+      )
+    ])
   }
 }
