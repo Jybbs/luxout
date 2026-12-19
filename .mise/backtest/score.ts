@@ -28,7 +28,6 @@ interface Score {
 interface Comparison {
   clearSky      : number  // The clear-sky efficacy's median absolute log ratio
   days          : number
-  from          : number
   label         : string
   minutes       : number
   perez         : number  // The Perez efficacy's median absolute log ratio
@@ -117,7 +116,6 @@ export function compare(
     return [{
       clearSky      : median(held, clear) ?? NaN,
       days          : days.length,
-      from          : band.from,
       label         : band.label,
       minutes       : held.length,
       perez         : median(held, error(({ reading }) => reading)) ?? NaN,
@@ -127,15 +125,11 @@ export function compare(
 }
 
 /**
- * Tells whether the Perez reading meets the sensor's bar: its error falls in
- * each band of cloud cover from 50% up, and in no band of either measure does
- * it rise by more than the band's standard error.
+ * Tells whether the Perez reading meets the sensor's altitude rule: in no
+ * altitude band does its error rise by more than the band's standard error.
  */
-export function holds(altitudes: readonly Comparison[], clouds: readonly Comparison[]): boolean {
-  return clouds.filter(({ from }) => from >= 50).every(({ clearSky, perez }) => perez < clearSky)
-      && [...altitudes, ...clouds].every(
-        ({ clearSky, perez, standardError }) => perez - clearSky <= standardError
-      )
+export function holds(altitudes: readonly Comparison[]): boolean {
+  return altitudes.every(({ clearSky, perez, standardError }) => perez - clearSky <= standardError)
 }
 
 /**

@@ -1,5 +1,5 @@
-import { fc, test }   from '@fast-check/vitest'
-import { expect, it } from 'vitest'
+import { fc, test }       from '@fast-check/vitest'
+import { expect, it, vi } from 'vitest'
 
 import { ClearSky }                from '../../../src/daylight/clear-sky.js'
 import { CloudFactor }             from '../../../src/daylight/cloud-factor.js'
@@ -45,16 +45,30 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
   expect(estimate.lux).toMatchInlineSnapshot(`9810.375463642169`)
 })
 
-it('reads the clear-sky share below 20° of sun and the Perez illuminance from it', () => {
-  const below = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
+it('reads the clear-sky share below 5° of sun and the Perez illuminance from it', () => {
+  const below = estimator.estimate(new Date('2026-10-11T01:00:00Z'), morning)
+  const low   = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
   const above = estimator.estimate(new Date('2026-10-11T04:30:00Z'), morning)
 
+  expect(below.altitude).toBeLessThan(PEREZ_FLOOR)
   expect(below.reading).toBe(below.lux)
-  expect(above.altitude).toBeGreaterThan(PEREZ_FLOOR)
+  expect(low.altitude).toBeGreaterThan(PEREZ_FLOOR)
+  expect(low.reading).toBe(low.perez)
   expect(above.reading).toBe(above.perez)
 })
 
-it('takes the corrected clear sky below 5° of sun and the circular’s curve from 5° up', () => {
+it('takes Perez at 5° of sun and the corrected clear sky there without a forecast', () => {
+  const instant = new Date('2026-10-11T02:07:30Z')
+
+  vi.spyOn(sun, 'altitude').mockReturnValue(PEREZ_FLOOR)
+
+  const covered = estimator.estimate(instant, morning)
+
+  expect(covered.reading).toBe(covered.perez)
+  expect(estimator.estimate(instant).reading).toBe(sky.corrected(PEREZ_FLOOR))
+})
+
+it('takes the corrected clear sky through 5° of sun and the circular’s curve above it', () => {
   const twilight = estimator.estimate(new Date('2026-10-11T01:00:00Z'))
   const day      = estimator.estimate(new Date('2026-10-11T04:30:00Z'))
 
@@ -89,7 +103,7 @@ it.each([
 })
 
 it('leaves the cloud factor as it is under the powers the sensor holds', () => {
-  expect(CLOUD_POWERS.map(({ power }) => power)).toEqual([1, 1, 1])
+  expect(CLOUD_POWERS.map(({ power }) => power)).toEqual([1])
 })
 
 it.each([

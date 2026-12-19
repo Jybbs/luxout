@@ -14,12 +14,10 @@ export interface CloudPower {
 }
 
 /**
- * The power each band of sun altitude below 20° raises the cloud factor to,
- * from the lowest band up. A power of 1 leaves the factor as it is.
+ * The power each band of sun altitude below `PEREZ_FLOOR` raises the cloud
+ * factor to, from the lowest band up. A power of 1 leaves the factor as it is.
  */
 export const CLOUD_POWERS: readonly CloudPower[] = [
-  { below: 5, power: 1 },
-  { below: 10, power: 1 },
   { below: PEREZ_FLOOR, power: 1 }
 ]
 
@@ -104,7 +102,7 @@ export class Estimator {
   /**
    * Estimates the illuminance at `instant` from the sun's altitude and from the
    * cloud factor that `factor` interpolates there, raised to the power of the
-   * altitude's band and left as it is from 20° up.
+   * altitude's band and left as it is from `PEREZ_FLOOR` up.
    */
   estimate(instant: Date, factor?: CloudFactor): Estimate {
     const altitude = this.#sun.altitude(instant)

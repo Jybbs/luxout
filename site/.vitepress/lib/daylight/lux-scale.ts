@@ -69,7 +69,7 @@ const exponents    = range(floor, top)
 
 function altitudeAt({ sky }: SampleDay): (lux: number) => number {
   const [, end]   = CORRECTION_SPAN
-  const below     = range(-300, end * 10 + 1).map((tenths) => tenths / 10)  // Degrees up to the correction's end
+  const below     = range(-300, end * 10 + 1).map((tenths) => tenths / 10)  // Degrees through the correction
   const above     = range(end * 10, 901).map((tenths) => tenths / 10)       // Degrees up to the zenith
   const corrected = scaleLog(below.map((altitude) => sky.corrected(altitude)), below)
   const circular  = scaleLog(above.map((altitude) => sky.illuminance(altitude)), above)

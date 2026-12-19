@@ -13,12 +13,12 @@ export interface Pair {
   altitude  : number
   clearSky  : number                // The clear-sky efficacy's reading, clamped
   cloud     : number | undefined
-  curve     : number                // The clear-sky illuminance at the sun's altitude, corrected from -6° to 5°, in lux
+  curve     : number                // Clear-sky lux at this altitude, corrected from -6° to 5°
   day       : string                // The station's day, as `YYYY-MM-DD`
   estimate  : number
   factor    : number                // The interpolated cloud factor, before its power
   lux       : number
-  reading   : number                // The Perez efficacy's reading from 20° of sun, clamped
+  reading   : number                // The Perez efficacy's reading from 5° of sun, clamped
 }
 
 const HOUR = 3_600_000

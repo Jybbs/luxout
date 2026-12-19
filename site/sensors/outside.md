@@ -1,6 +1,6 @@
 # The *Outside* Sensor
 
-*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. The plugin computes the sun's position each minute, reads the brightness of a clear sky at that position, and scales it by the share of sunlight the last [Open-Meteo](https://open-meteo.com/en/docs) forecast says the clouds let through.
+*Outside* is a [Light Sensor](https://developers.homebridge.io/#/service/LightSensor) whose reading is the estimate of how bright it is outdoors at the place you saved, in lux. Each minute the plugin computes the sun's position and the brightness of a clear sky. At 5° of sun and above, it turns [Open-Meteo](https://open-meteo.com/en/docs)'s forecast sunlight into lux with the Perez efficacy. Below 5°, or if either forecast step lacks an efficacy, it multiplies the clear sky's lux by the cloud factor.
 
 The plugin writes that reading to [`CurrentAmbientLightLevel`](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel), clamped into the {{ $frontmatter.homekit.min }} to {{ $frontmatter.homekit.max }} lux that characteristic accepts. A moonless night therefore reads {{ $frontmatter.homekit.min }} rather than zero, and full sun at a high altitude holds at {{ $frontmatter.homekit.max }}.
 
@@ -23,12 +23,12 @@ Each decade is one tenfold step of lux, and on October 4, the reading spends hou
 | 1 to 10 lux | Dark limit of civil twilight under a clear sky at 3.4 | The sun from −7.0° to −5.0°, civil twilight ends at 3.24 | 23 minutes, 06:12 to 06:24 and 18:43 to 18:54 |
 | 10 to 100 lux | Public areas with dark surroundings at 20 to 50, Family living room lights at 50, Office building hallway lighting at 80 | The sun from −5.0° to −3.0° | 22 minutes, 06:24 to 06:35 and 18:32 to 18:43 |
 | 100 to 1,000 lux | Very dark overcast day at 100, Railway station platforms at 150, Office lighting at 320 to 500, Sunrise or sunset on a clear day at 400 | The sun from −3.0° to 0.2°, sunset at 625 | 36 minutes, 06:35 to 06:54 and 18:15 to 18:32 |
-| 1,000 to 10,000 lux | Overcast day at 1,000 | The sun from 0.2° to 9.3° | 106 minutes, 06:54 to 07:50 and 17:25 to 18:15 |
-| 10,000 to 100,000 lux | Full daylight, not direct sun at 10,000 to 25,000, Direct sunlight at 32,000 to 100,000 | The sun from 9.3° to 57.8°, sun at 10° at 11,231, sun at 30° at 51,321, solar noon on the sample day at 76,677, sun at 60° past the ceiling at 102,957 | 575 minutes, 07:50 to 17:25 |
+| 1,000 to 10,000 lux | Overcast day at 1,000 | The sun from 0.2° to 9.3° | 96 minutes, 06:54 to 07:40 and 17:25 to 18:15 |
+| 10,000 to 100,000 lux | Full daylight, not direct sun at 10,000 to 25,000, Direct sunlight at 32,000 to 100,000 | The sun from 9.3° to 57.8°, sun at 10° at 11,231, sun at 30° at 51,321, solar noon on the sample day at 76,677, sun at 60° past the ceiling at 102,957 | 585 minutes, 07:40 to 17:25 |
 
 <!-- /lux-decades -->
 
-The everyday light comes from the Illuminance table of [Wikipedia's Lux article](https://en.wikipedia.org/wiki/Lux#Illuminance), and the clear sky from U.S. Naval Observatory Circular 171.[^janiczek1987] The sample day runs the plugin's own estimate at the zip code [Finding Your Place](../install/place.md) searches for.
+The everyday light comes from the Illuminance table of [Wikipedia's Lux article](https://en.wikipedia.org/wiki/Lux#Illuminance), and the clear sky from U.S. Naval Observatory Circular 171[^janiczek1987] with [the twilight correction](../estimate/clear-sky.md#the-twilight-correction). The sample day runs the plugin's own estimate at the zip code [Finding Your Place](../install/place.md) searches for.
 
 ## Using the Reading
 

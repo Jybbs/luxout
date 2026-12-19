@@ -4,7 +4,7 @@ import { DEG2RAD } from 'astronomy-engine'
  * The sun's geometric altitude in degrees from which a reading takes the Perez
  * efficacy, below which it keeps the clear-sky efficacy.
  */
-export const PEREZ_FLOOR = 20
+export const PEREZ_FLOOR = 5
 
 /**
  * What one forecast step gives the efficacy, in the units Open-Meteo returns

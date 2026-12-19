@@ -100,5 +100,5 @@ it('splits a key’s line into runs that read back as the line', () => {
 it('quotes one threshold entry on its one line', () => {
   const line = byKey.get('thresholds')!.line.map(({ text }) => text).join('')
 
-  expect(line).toBe('"thresholds": [{ "name": "Dark Outside", "offLux": 662, "onLux": 2.99 }]')
+  expect(line).toBe('"thresholds": [{ "name": "Dark Outside", "offLux": 625, "onLux": 3.24 }]')
 })

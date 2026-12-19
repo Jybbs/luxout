@@ -76,7 +76,8 @@ export class ClearSky {
     const last  = TWILIGHT_BIAS.length - 1
     const place = Math.min(Math.max(altitude - FIRST_CENTER, 0), last)
     const index = Math.min(Math.floor(place), last - 1)
-    const bias  = TWILIGHT_BIAS[index]! + (TWILIGHT_BIAS[index + 1]! - TWILIGHT_BIAS[index]!) * (place - index)
+    const bias  = TWILIGHT_BIAS[index]!
+                + (TWILIGHT_BIAS[index + 1]! - TWILIGHT_BIAS[index]!) * (place - index)
 
     return curve * Math.exp(-bias)
   }

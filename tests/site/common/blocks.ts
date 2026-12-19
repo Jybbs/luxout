@@ -58,7 +58,7 @@ function markdownTable(headers: readonly string[], rows: readonly (readonly Cell
  */
 export function bridgeTable(sky: ClearSky): string {
   return markdownTable(
-    ["The Sun's Altitude", "The Circular's Clear Sky", 'Clear Sky'],
+    ["The Sun's Altitude", 'Before Correction', 'Clear Sky'],
     BRIDGE_ALTITUDES.map((altitude) => [
       curve.altitudeWord(altitude),
       `${format.formatLux(sky.illuminance(altitude))} lux`,
@@ -89,12 +89,13 @@ export function bridgeWords(sky: ClearSky): string {
   const low  = format.formatLux(sky.illuminance(BRIDGE_SPAN[0]))
   const high = format.formatLux(sky.illuminance(BRIDGE_SPAN[1]))
 
-  return `Before the twilight correction, below an altitude of ${curve.SUNSET_WORD}, the circular's refraction correction adds nothing, so `
+  return `Before the twilight correction, below an altitude of ${curve.SUNSET_WORD}, the circular's `
+       + 'refraction correction adds nothing, so '
        + `its refracted altitude steps by about ${step}° there and its lux jumps. The plugin keeps the `
        + `circular's curve at and below ${format.signed(BRIDGE_SPAN[0])}°, the end of civil twilight, and at `
        + `and above ${curve.SUNSET_WORD}. Between the two, the logarithm of the lux runs in a straight line `
        + `against the altitude, from the circular's ${low} lux to its ${high} lux, so the reading climbs `
-       + 'through the cutoff without a step.'
+       + 'through the cutoff without a step. The middle column below includes this bridge.'
 }
 
 /**
@@ -142,10 +143,11 @@ export function dialLede({ date, stretches }: DayDial): string {
 
   return `The dial draws ${date} at the zip code [Finding Your Place](../install/place.md) searches for. `
        + `The reading holds at HomeKit's floor of ${format.formatLux(luxRange.min)} lux from ${nightFrom} to `
-       + `${nightTo} and climbs and falls through each twilight. It runs under the clear sky inside the one `
-       + `stored window, ${from} to ${to}, by the forecast's share below ${PEREZ_FLOOR}° of sun and at the `
-       + `forecast's sunlight times the Perez efficacy from there up, and follows the clear-sky curve alone `
-       + 'outside it, as the plugin does wherever no stored window covers a minute.'
+       + `${nightTo} and climbs and falls through each twilight. Inside the one stored window, ${from} to `
+       + `${to}, it is the clear sky times the forecast's share below ${PEREZ_FLOOR}° of sun and the `
+       + `forecast's sunlight times the Perez efficacy from there up, which can pass the clear sky, and it `
+       + 'follows the clear-sky curve alone outside it, as the plugin does wherever no stored window '
+       + 'covers a minute.'
 }
 
 /**

@@ -111,10 +111,10 @@ export function twilightBridge(sky: ClearSky): TwilightBridge {
     grid    : DECADES.map((lux) => `M0 ${tenth(y(lux))}H${WIDTH}`).join(''),
     height  : HEIGHT,
     high    : high,
-    label   : `The clear-sky curve, corrected below 5° of sun, from ${tickWord(FLOOR)} to ${tickWord(LOW_SUN)} on a `
-            + `logarithmic lux scale, climbing from ${low.word} to ${high.word} across the span up to `
-            + `${curve.SUNSET_WORD} and through that cutoff without a step, then dropping where the correction ends at 5°, with a slider that moves the `
-            + 'sun along it.',
+    label   : `The clear-sky curve, corrected through 5° of sun, from ${tickWord(FLOOR)} to `
+            + `${tickWord(LOW_SUN)} on a logarithmic lux scale, climbing from ${low.word} to `
+            + `${high.word} across the span up to ${curve.SUNSET_WORD} and through that cutoff without `
+            + 'a step, then dropping just above 5°, with a slider that moves the sun along it.',
     low     : low,
     minor   : tickMarks(ticks.filter(({ minor }) => minor)),
     rest    : stops.indexOf(RESTING),
@@ -123,7 +123,7 @@ export function twilightBridge(sky: ClearSky): TwilightBridge {
     x       : stops.map((altitude) => tenth(x(altitude))),
     y       : stops.map((altitude) => tenth(top(altitude))),
     phrases : [
-      'Inside the span, where the circular’s lux runs straight in its logarithm, times the correction',
+      'Inside the bridge, where the logarithm of the lux rises linearly before correction',
       'At the cutoff, where the span ends on the circular’s own value, scaled by the correction',
       'Past the cutoff, on the circular’s own values, scaled by the correction up to 5°'
     ]

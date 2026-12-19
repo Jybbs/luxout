@@ -160,11 +160,12 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
     lines.slice(lines.indexOf(heading)).find((line) => line.startsWith('| Above 60°'))?.split('|')[3]
   )
 
-  expect(bias('Estimate unclamped'))
-    .toBeGreaterThan(bias('Clear-sky efficacy, corrected from -6° to 5° of sun, clamped into the range HomeKit accepts'))
+  expect(bias('Estimate unclamped')).toBeGreaterThan(
+    bias('Clear-sky efficacy, corrected from -6° to 5° of sun, clamped into the range HomeKit accepts')
+  )
 })
 
-test('compares the two efficacies per band, and says whether the Perez efficacy meets the bar', async ({
+test('compares the two efficacies per band, and says whether Perez meets the altitude rule', async ({
   scratch
 }) => {
   const report = await backtest(
@@ -173,7 +174,7 @@ test('compares the two efficacies per band, and says whether the Perez efficacy 
   )
 
   expect(report).toContain('Perez efficacy against clear-sky efficacy')
-  expect(report).toMatch(/Requirement 2 (holds|fails)\n/u)
+  expect(report).toMatch(/Altitude rule (holds|fails)\n/u)
 })
 
 test('scores the cloud factor raised to a fitted power on the days it was not fitted on', async ({
