@@ -33,5 +33,31 @@
     "unicorn/prefer-node-protocol": "error",
     "unicorn/prefer-set-has": "error",
     "unicorn/prefer-structured-clone": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/tests/plugin/**/*.ts"],
+      "plugins": ["vitest"],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+        "vitest/no-standalone-expect": ["error", { "additionalTestBlockFunctions": ["test", "test.for", "test.prop"] }]
+      }
+    },
+    {
+      "files": ["**/site/.vitepress/**/*.{ts,tsx}"],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+        "typescript/no-import-type-side-effects": "error"
+      }
+    },
+    {
+      "files": ["**/tests/site/**/*.{ts,tsx}"],
+      "plugins": ["vitest"],
+      "rules": {
+        "eslint/no-restricted-imports": "off",
+        "typescript/no-import-type-side-effects": "error",
+        "vitest/no-standalone-expect": ["error", { "additionalTestBlockFunctions": ["test", "test.for"] }]
+      }
+    }
+  ]
 }

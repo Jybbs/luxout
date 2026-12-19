@@ -81,7 +81,7 @@ jobs:
 
           - name  : 🐂 Oxlint
             task  : plugin:lint
-            tools : bun node
+            tools : biome bun node
 
           - name  : 📦 Pack
             task  : plugin:pack
@@ -121,7 +121,7 @@ jobs:
 
           - name  : 🧶 Lint
             task  : site:lint
-            tools : bun node
+            tools : biome bun node
 
           - name  : 🚩 Types
             task  : site:typecheck

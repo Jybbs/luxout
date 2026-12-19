@@ -1,0 +1,25 @@
+# Local dev servers supervised by Pitchfork 2 (https://pitchfork.jdx.dev/reference/configuration).
+# `pitchfork start site` serves the VitePress site with automatic port bumping and `*.localhost` proxy routing
+# across worktrees; `pitchfork start plugin` rebuilds and restarts the local Homebridge instance on source edits.
+
+[daemons.site]
+run        = "mise run site:serve -- --port $PORT --strictPort"
+port       = { expect = [5173], bump = true }
+proxy      = true
+ready_port = "{{port}}"
+retry      = false
+watch      = ["site/.vitepress/config.ts"]
+
+[daemons.plugin]
+run        = "mise run plugin:run"
+port       = 8581
+proxy      = true
+ready_port = 8581
+retry      = false
+watch      = [
+  "config.schema.json",
+  "package.json",
+  "src/**/*.ts",
+  "src/ui/public/index.css",
+  "src/ui/public/index.html"
+]
