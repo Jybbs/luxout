@@ -28,7 +28,7 @@ export const CLOUD_POWERS: readonly CloudPower[] = [
  */
 class Estimate {
   readonly altitude : number  // The sun's geometric altitude in degrees
-  readonly clearSky : number  // The clear-sky illuminance at that altitude, in lux
+  readonly clearSky : number  // The clear-sky illuminance at that altitude, corrected from -6° to 5°, in lux
   readonly factor   : number  // The interpolated cloud factor, before its power
   readonly perez    : number | undefined  // The forecast's global sunlight times the Perez efficacy, in lux
   readonly power    : number  // The power the altitude's band raises the factor to
@@ -106,7 +106,7 @@ export class Estimator {
    */
   estimate(instant: Date, factor?: CloudFactor): Estimate {
     const altitude = this.#sun.altitude(instant)
-    const clearSky = this.#sky.illuminance(altitude)
+    const clearSky = this.#sky.corrected(altitude)
     const power    = this.#powers.find(({ below }) => altitude < below)?.power ?? 1
 
     return new Estimate(altitude, clearSky, power, factor?.at(instant), factor?.perez(instant))

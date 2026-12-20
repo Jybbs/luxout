@@ -41,6 +41,7 @@ const pageBlocks: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'troubleshooting/debug-line.md' : { 'line-fields': blocks.fieldTable(line) },
 
   'estimate/clear-sky.md': {
+    'bias-table'   : blocks.biasTable(),
     'bridge-table' : blocks.bridgeTable(day.sky),
     'bridge-words' : blocks.bridgeWords(day.sky),
     'curve-levels' : blocks.levelsTable(day.sky)

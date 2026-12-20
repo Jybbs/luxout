@@ -57,7 +57,7 @@ The table gives each band's error on the photometer replay over 2025, the median
 
 | **Sun Altitude** | **Efficacy Used** | **Clear-Sky Error** | **Perez Error** |
 |---|---|---|---|
-| -6° to 5° | Clear-sky | 0.31 | 0.31 |
+| -6° to 5° | Clear-sky | 0.22 | 0.22 |
 | 5° to 15° | Perez | 0.42 | 0.25 |
 | 15° to 30° | Perez | 0.27 | 0.18 |
 | 30° to 60° | Perez | 0.18 | 0.15 |
@@ -65,12 +65,12 @@ The table gives each band's error on the photometer replay over 2025, the median
 
 | **Total Cloud Cover** | **Clear-Sky Error** | **Perez Error** |
 |---|---|---|
-| 0% to 25% | 0.21 | 0.08 |
+| 0% to 25% | 0.20 | 0.08 |
 | 25% to 50% | 0.13 | 0.10 |
 | 50% to 75% | 0.28 | 0.25 |
-| 75% to 100% | 0.51 | 0.51 |
+| 75% to 100% | 0.50 | 0.51 |
 
-Above 60° the Perez error is 0.01 higher than the clear-sky error, and no other altitude band's Perez error is higher. In the 75% to 100% cloud quarter the error stays at 0.51 while the bias reads 1.12, so under heavy cloud the Perez reading runs brighter than the photometer, an over-read that the bias column of the [Limits page](./limits.md#against-a-photometer) shows.
+Above 60° the Perez error is 0.01 higher than the clear-sky error, and no other altitude band's Perez error is higher. In the 75% to 100% cloud quarter the error rises from 0.50 to 0.51 while the bias reads 1.12, so under heavy cloud the Perez reading runs brighter than the photometer, an over-read that the bias column of the [Limits page](./limits.md#against-a-photometer) shows.
 
 ## A Power Fitted to the Low Sun
 
@@ -78,23 +78,23 @@ Under a forecast of cloud, the reading below 5° of sun runs darker than the pho
 
 | **Sun Altitude** | **Scored On** | **Power** | **Error Change** | **Twice Its Standard Error** |
 |---|---|---|---|---|
-| -6° to 5° | Even days | 0.45 | -0.024 | 0.030 |
-| -6° to 5° | Odd days | 0.34 | -0.039 | 0.030 |
+| -6° to 5° | Even days | 0.55 | 0.002 | 0.026 |
+| -6° to 5° | Odd days | 0.43 | -0.022 | 0.028 |
 
-The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. The reading takes the powers only where the band's error falls by more than twice its standard error in both halves, and the even days fall short, so the reading keeps the share as it is.
+The change is the band's median absolute logarithm of the ratio under the power less the error under the share as it is. The reading takes the powers only where the band's error falls by more than twice its standard error in both halves and no cloud quarter's error rises by more than its standard error, and neither half meets that bar, so the reading keeps the share as it is.
 
-The table gives each cloud quarter's error under the share as it is and under the fitted power. In no cloud quarter did the error rise by more than its standard error.
+The table gives each cloud quarter's error under the share as it is and under the fitted power. The fitted power raises the error by more than its standard error in the 50% to 75% quarter on even days and in the 25% to 50% and 50% to 75% quarters on odd days.
 
 | **Sun Altitude** | **Scored On** | **Total Cloud Cover** | **Current Error** | **Fitted Error** |
 |---|---|---|---|---|
-| -6° to 5° | Even days | 0% to 25% | 0.334 | 0.303 |
-| -6° to 5° | Even days | 25% to 50% | 0.270 | 0.266 |
-| -6° to 5° | Even days | 50% to 75% | 0.366 | 0.333 |
-| -6° to 5° | Even days | 75% to 100% | 0.509 | 0.342 |
-| -6° to 5° | Odd days | 0% to 25% | 0.331 | 0.298 |
-| -6° to 5° | Odd days | 25% to 50% | 0.331 | 0.280 |
-| -6° to 5° | Odd days | 50% to 75% | 0.438 | 0.434 |
-| -6° to 5° | Odd days | 75% to 100% | 0.631 | 0.425 |
+| -6° to 5° | Even days | 0% to 25% | 0.115 | 0.111 |
+| -6° to 5° | Even days | 25% to 50% | 0.264 | 0.284 |
+| -6° to 5° | Even days | 50% to 75% | 0.321 | 0.401 |
+| -6° to 5° | Even days | 75% to 100% | 0.456 | 0.431 |
+| -6° to 5° | Odd days | 0% to 25% | 0.122 | 0.114 |
+| -6° to 5° | Odd days | 25% to 50% | 0.256 | 0.294 |
+| -6° to 5° | Odd days | 50% to 75% | 0.444 | 0.506 |
+| -6° to 5° | Odd days | 75% to 100% | 0.534 | 0.520 |
 
 The reading keeps the share as it is, so the current errors are the reading's.
 

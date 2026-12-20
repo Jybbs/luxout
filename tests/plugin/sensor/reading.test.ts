@@ -87,7 +87,7 @@ test('logs the altitude, the clear sky, the factor, and both steps behind a read
   reading.start(new AbortController().signal)
 
   expect(vi.mocked(log.debug).mock.calls).toEqual([[
-    TEMPLATE.covered, '1515', '1.454', '1657', '0.9143', '0.9143',
+    TEMPLATE.covered, '1607', '1.454', '1757', '0.9143', '0.9143',
     '2026-10-11T00:45:00.000Z', '0.9143', '2026-10-11T01:00:00.000Z'
   ]])
 })
