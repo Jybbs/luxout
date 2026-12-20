@@ -49,7 +49,7 @@ export async function archived(
       start_date  : start,
       timeformat  : 'unixtime'
     })
-    const response = await fetcher(`${MODEL.api}?${query}`)
+    const response = await fetcher(`${MODEL.api}?${query.toString()}`)
 
     if (!response.ok) throw new Error(`Open-Meteo answered ${response.status}: ${await response.text()}`)
 

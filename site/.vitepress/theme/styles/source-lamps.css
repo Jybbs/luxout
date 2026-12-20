@@ -95,15 +95,15 @@
     pointer-events : none;
   }
 
-  .source-lamps-lamp:not([data-state='checked']):hover .source-lamps-orb {
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 40%, transparent);
-  }
-
   .source-lamps-lamp[data-state='checked'] .source-lamps-orb {
     background : color-mix(in srgb, var(--tone) 30%, var(--color-raised));
     box-shadow : 0 0 0 1.5px var(--tone),
                  0 0 0 7px color-mix(in srgb, var(--tone) 14%, transparent),
                  0 10px 26px -6px color-mix(in srgb, var(--tone) 60%, transparent);
+  }
+
+  .source-lamps-lamp:not([data-state='checked']):hover .source-lamps-orb {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
 
   .source-lamps-name {
