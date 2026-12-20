@@ -1,4 +1,4 @@
-min_version = "2026.11.12"
+min_version = "2026.12.3"
 
 [doctor.checks.bash]
 description = "`bash` is on the path, since every task script and the suites' configurations run through it and `.mise/config.toml` pins no release of it"
@@ -24,17 +24,50 @@ run         = 'test -z "$(mise ls --missing --no-global --no-header)"'
 AUDIT_IGNORE = ""
 
 COVERAGE_FLOOR            = "95"
+NODE_COMPILE_CACHE        = "{{config_root}}/.cache/node"
 NPM_CONFIG_IGNORE_SCRIPTS = "true"
 _.path                    = ".mise/bin"
 
 [settings]
 auto_install                        = false
+experimental                        = true
 locked                              = true
 minimum_release_age                 = "3d"
 task.source_freshness_hash_contents = true
 
+[task_config.input_groups]
+repository = [
+  ".gitattributes",
+  ".github/**",
+  ".gitignore",
+  ".mise/**",
+  "LICENSE",
+  "bun.lock",
+  "config.schema.json",
+  "package.json",
+  "site/**",
+  "src/**",
+  "tests/**",
+  "!**/node_modules/**",
+  "!site/.vitepress/.temp/**",
+  "!site/.vitepress/dist/**"
+]
+sources    = [
+  ".mise/**",
+  "bun.lock",
+  "config.schema.json",
+  "package.json",
+  "site/**",
+  "src/**",
+  "tests/**",
+  "!**/node_modules/**",
+  "!site/.vitepress/.temp/**",
+  "!site/.vitepress/dist/**"
+]
+
 [tools]
-bun       = "1.4.4"
+biome     = "2.6.11"
+bun       = "1.4.5"
 gh        = "2.104.0"
 jq        = "1.8.2"
 lychee    = "0.24.2"
