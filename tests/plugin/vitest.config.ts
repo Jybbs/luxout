@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-import { defineConfig } from 'vitest/config'
+import { defaultExclude, defineConfig } from 'vitest/config'
 
 import { thresholds }                        from './common/coverage.js'
 import { root }                              from './common/paths.js'
@@ -9,6 +9,8 @@ import { changedFiles, lockfiles, triggers } from './common/triggers.js'
 
 const INCLUDE = ['tests/plugin/**/*.test.ts']
 const PATHS   = ['.mise/config.toml', '.mise/mise.lock', 'site/.vitepress/vitest.config.ts']
+// Node only applies changes to TZ on the main thread of a process.
+const ZONED   = ['tests/plugin/sensor/reading.test.ts', 'tests/plugin/weather/schedule.test.ts']
 const read    = [...PATHS, ...lockfiles(root)].map((file) => join(root, file))
 
 export default defineConfig({
@@ -20,9 +22,7 @@ export default defineConfig({
     experimental        : { vcsProvider: changedFiles(INCLUDE) },
     forceRerunTriggers  : [import.meta.filename, ...triggers(root, INCLUDE), ...read],
     fsModuleCachePath   : '.cache/vitest',
-    include             : INCLUDE,
     isolate             : false,
-    pool                : 'threads',
     resolveSnapshotPath : (testPath, extension) => testPath + extension,
     restoreMocks        : true,
     sequence            : { shuffle: true },
@@ -37,6 +37,15 @@ export default defineConfig({
       reportsDirectory : '.cache/coverage',
       thresholds       : thresholds()
     },
+
+    projects: [
+      {
+        test: { exclude: [...defaultExclude, ...ZONED], include: INCLUDE, name: 'threads', pool: 'threads' }
+      },
+      {
+        test: { include: ZONED, name: 'forks', pool: 'forks' }
+      }
+    ],
 
     reporters: process.env.GITHUB_ACTIONS
              ? ['default', ['github-actions', { jobSummary: { enabled: false } }]]

@@ -36,7 +36,7 @@
   },
   "overrides": [
     {
-      "files": ["**/tests/plugin/**/*.ts"],
+      "files": ["**/tests/plugin/**/*.{js,ts}"],
       "plugins": ["vitest"],
       "rules": {
         "eslint/no-restricted-imports": "off",

@@ -12,6 +12,7 @@ watch      = [
   "config.schema.json",
   "package.json",
   "src/**/*.ts",
+  "src/**/tsconfig.json",
   "src/ui/public/index.css",
   "src/ui/public/index.html"
 ]
@@ -21,5 +22,5 @@ port       = { bump = true, expect = [5173] }
 proxy      = true
 ready_port = "{{port}}"
 retry      = false
-run        = "mise run site:serve -- --port $PORT --strictPort"
+run        = "mise run site:serve -- --host 127.0.0.1 --port $PORT --strictPort"
 watch      = ["site/.vitepress/config.ts"]

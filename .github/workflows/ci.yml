@@ -79,7 +79,7 @@ jobs:
             task  : plugin:cover
             tools : bun jq node
 
-          - name  : 🐂 Oxlint
+          - name  : 🐂 Plugin lint
             task  : plugin:lint
             tools : biome bun node
 

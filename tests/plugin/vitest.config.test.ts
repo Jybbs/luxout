@@ -15,6 +15,7 @@ import { changedFiles, requests, triggers, vite } from './common/triggers.js'
 import config                                     from './vitest.config.js'
 
 const BRANCHES   = { changes: false, deletes: true }
+const INCLUDE    = ['tests/plugin/**/*.test.ts']
 const PAGED      = ['tests/*.test.ts', 'outside.test.ts']
 const PAGE_TESTS = [
   'outside.test.ts', 'tests/glob.test.ts', 'tests/helper.test.ts', 'tests/list.test.ts', 'tests/own.test.ts',
@@ -23,7 +24,7 @@ const PAGE_TESTS = [
 ]
 const SCRIPT     = /\.[cm]?[jt]sx?$/
 const pragma     = /(?:\/\/|\*)\s*@module-tag\s+[\w\-/]+/
-const files      = glob(config.test?.include ?? [], { cwd: root, exclude: defaultExclude })
+const files      = glob(INCLUDE, { cwd: root, exclude: defaultExclude })
 const sources    = await Array.fromAsync(files, async (file) => ({
   file : file,
   text : await readFile(join(root, file), 'utf8')
@@ -239,8 +240,16 @@ function spawns(file: string, follows: (path: string) => boolean, seen = new Set
   })
 }
 
-it('runs each test file on a worker thread of its own', () => {
-  expect(config.test?.pool).toBe('threads')
+it('runs files that stub TZ in forks and all other plugin tests in threads', () => {
+  const zoned = sources
+    .filter(({ text }) => /\bstubEnv\s*\(\s*['"`]TZ['"`]/.test(text))
+    .map(({ file }) => file)
+    .sort()
+
+  expect(config.test?.projects).toMatchObject([
+    { test: { exclude: [...defaultExclude, ...zoned], include: INCLUDE, pool: 'threads' } },
+    { test: { include: zoned, pool: 'forks' } }
+  ])
 })
 
 it('shares one module environment across files, resetting cached modules at the start of each', () => {
