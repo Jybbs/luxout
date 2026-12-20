@@ -14,8 +14,16 @@ it('links each source to the address its bibliography entry gives, keeping the r
     'GeoNames'         : bibliography.address('geonames'),
     'Haurwitz'         : bibliography.address('reno2012'),
     'Open-Meteo'       : 'https://open-meteo.com/en/docs',
+    'Perez 1990'       : bibliography.address('perez1990'),
     'astronomy-engine' : 'https://www.npmjs.com/package/astronomy-engine'
   })
+})
+
+it('gives each source its own mark and tone', () => {
+  const sources = sourcesFrom(bibliography)
+
+  expect(new Set(sources.map(({ mark }) => mark)).size).toBe(sources.length)
+  expect(new Set(sources.map(({ tone }) => tone)).size).toBe(sources.length)
 })
 
 it('fails naming a source whose work the bibliography holds no entry for', () => {

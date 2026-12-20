@@ -148,13 +148,9 @@
 
   @media (width < 48rem) {
     .source-lamps-row {
-      grid-template-columns : repeat(6, minmax(0, 1fr));
+      grid-template-columns : repeat(3, minmax(0, 1fr));
       row-gap               : 12px;
     }
-
-    .source-lamps-lamp { grid-column: span 2; }
-
-    .source-lamps-lamp:nth-of-type(4) { grid-column: 2 / span 2; }
 
     .source-lamps-orb {
       width  : 50px;
