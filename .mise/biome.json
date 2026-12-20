@@ -1,0 +1,33 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "css": {
+    "linter": { "enabled": true },
+    "parser": { "tailwindDirectives": true }
+  },
+  "files": {
+    "includes": [
+      "**/*.css",
+      "!!**/node_modules",
+      "!!site/.vitepress/.temp",
+      "!!site/.vitepress/dist"
+    ]
+  },
+  "formatter": { "enabled": false },
+  "graphql": { "linter": { "enabled": false } },
+  "html": { "linter": { "enabled": false } },
+  "javascript": { "linter": { "enabled": false } },
+  "json": { "linter": { "enabled": false } },
+  "linter": { "enabled": true },
+  "overrides": [
+    {
+      "includes": ["src/ui/public/index.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -294,7 +294,7 @@ async function single(
         run                  : `${iso(run)}:00`,
         timeformat           : 'unixtime'
       })
-      const response = await fetcher(`${SINGLE.api}?${query}`)
+      const response = await fetcher(`${SINGLE.api}?${query.toString()}`)
       const text     = await response.text()
 
       if (response.status === 400 && text.includes('not available')) return { missing: text }

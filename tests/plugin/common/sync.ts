@@ -65,9 +65,24 @@ interface SyncSetup {
   live?   : Record<string, unknown>
 }
 
-const exec     = promisify(execFile)
-const fixtures = join(import.meta.dirname, '..', 'mise', 'fixtures')
-const path     = execFileSync('mise', ['x', '--', 'printenv', 'PATH'], { cwd: root, encoding: 'utf8' }).trim()
+const MISE_PATH = Symbol.for('luxout.test.misePath')
+const exec      = promisify(execFile)
+const fixtures  = join(import.meta.dirname, '..', 'mise', 'fixtures')
+
+function misePath(): string {
+  const cached = Reflect.get(globalThis, MISE_PATH)
+
+  if (typeof cached === 'string') return cached
+
+  const resolved = execFileSync('mise', ['x', '--', 'printenv', 'PATH'], {
+    cwd      : root,
+    encoding : 'utf8'
+  }).trim()
+
+  Reflect.set(globalThis, MISE_PATH, resolved)
+
+  return resolved
+}
 
 const source = (task: string): string => join('.mise', 'tasks', ...task.split(':'))
 
@@ -200,8 +215,9 @@ export async function sync(
       MISE_DATA_DIR     : join(scratch, 'tmp', 'mise', 'data'),
       MISE_PROJECT_ROOT : root,
       MISE_STATE_DIR    : join(scratch, 'tmp', 'mise', 'state'),
-      PATH              : join(scratch, 'bin') + delimiter + path,
-      TMPDIR            : join(scratch, 'tmp')
+      PATH              : join(scratch, 'bin') + delimiter + misePath(),
+      TMPDIR            : join(scratch, 'tmp'),
+      ...process.env.NODE_COMPILE_CACHE && { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE }
     }
   })
 
