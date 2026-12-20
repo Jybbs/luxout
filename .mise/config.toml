@@ -52,7 +52,7 @@ repository = [
   "!site/.vitepress/.temp/**",
   "!site/.vitepress/dist/**"
 ]
-sources = [
+sources    = [
   ".mise/**",
   "bun.lock",
   "config.schema.json",
