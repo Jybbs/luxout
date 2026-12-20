@@ -47,8 +47,8 @@ The platform block in `config.json` with each key set reads as follows.
   "thresholds": [
     {
       "name": "Dark Outside",
-      "offLux": 662,
-      "onLux": 2.99
+      "offLux": 625,
+      "onLux": 3.24
     }
   ]
 }

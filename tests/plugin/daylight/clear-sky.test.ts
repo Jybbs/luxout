@@ -146,3 +146,36 @@ test.prop([rising, climbing, rising])(
     expect(growth(altitude, altitude + above)).toBeLessThanOrEqual(growth(altitude - below, altitude) + 1e-9)
   }
 )
+
+// Golden's median natural logarithm of the curve over the photometer in each 1° band from -6° to 5°
+const BIAS = [-0.080, -0.235, -0.347, -0.310, -0.070, 0.120, 0.029, -0.063, -0.158, -0.259, -0.387]
+
+it.each(BIAS.map((bias, band) => ({ altitude: band - 5.5, bias })))(
+  'multiplies the curve by e^-$bias at the $altitude° center of its band',
+  ({ altitude, bias }) => {
+    expect(sky.corrected(altitude) / sky.illuminance(altitude)).toBeCloseTo(Math.exp(-bias), 12)
+  }
+)
+
+it.each([
+  { altitude: -6, bias: -0.080 },
+  { altitude: -5.7, bias: -0.080 },
+  { altitude: 4.8, bias: -0.387 },
+  { altitude: 5, bias: -0.387 }
+])('holds the correction at e^-$bias at $altitude°, past the end band centers', ({ altitude, bias }) => {
+  expect(sky.corrected(altitude) / sky.illuminance(altitude)).toBeCloseTo(Math.exp(-bias), 12)
+})
+
+it.each([-6.01, -20, 5.01, 30, 90])('leaves the curve as it is at %f°, outside the span', (altitude) => {
+  expect(sky.corrected(altitude)).toBe(sky.illuminance(altitude))
+})
+
+test.prop([fc.double({ max: -4.5, min: -5.5, noNaN: true })])(
+  'runs the correction linearly in altitude between two band centers',
+  (altitude) => {
+    const share = altitude + 5.5
+    const bias  = -0.080 + (-0.235 + 0.080) * share
+
+    expect(Math.log(sky.illuminance(altitude) / sky.corrected(altitude))).toBeCloseTo(bias, 9)
+  }
+)

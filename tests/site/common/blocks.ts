@@ -1,6 +1,12 @@
 import { capitalize } from 'vue'
 
-import { BRIDGE_SPAN, type ClearSky, TWILIGHT } from '../../../src/daylight/clear-sky.ts'
+import {
+  BRIDGE_SPAN,
+  CORRECTION_SPAN,
+  type ClearSky,
+  TWILIGHT,
+  TWILIGHT_BIAS
+} from '../../../src/daylight/clear-sky.ts'
 import type { CLOUD_TUNING }                    from '../../../src/daylight/cloud-factor.ts'
 import { PEREZ_FLOOR }                          from '../../../src/daylight/perez.ts'
 import type { REQUEST_TUNING }                  from '../../../src/weather/client.ts'
@@ -52,11 +58,26 @@ function markdownTable(headers: readonly string[], rows: readonly (readonly Cell
  */
 export function bridgeTable(sky: ClearSky): string {
   return markdownTable(
-    ["The Sun's Altitude", 'Clear Sky'],
+    ["The Sun's Altitude", 'Before Correction', 'Clear Sky'],
     BRIDGE_ALTITUDES.map((altitude) => [
       curve.altitudeWord(altitude),
-      `${format.formatLux(sky.illuminance(altitude))} lux`
+      `${format.formatLux(sky.illuminance(altitude))} lux`,
+      `${format.formatLux(sky.corrected(altitude))} lux`
     ])
+  )
+}
+
+/**
+ * Writes the correction's exponent at the center of each band it is measured
+ * in.
+ */
+export function biasTable(): string {
+  const centers = TWILIGHT_BIAS.map((_, band) => CORRECTION_SPAN[0] + 0.5 + band)
+  const figure  = (bias: number) => `${bias > 0 ? '+' : ''}${format.signed(bias.toFixed(3))}`
+
+  return markdownTable(
+    ["The Sun's Altitude", ...centers.map(curve.altitudeWord)],
+    [['**c**', ...TWILIGHT_BIAS.map(figure)]]
   )
 }
 
@@ -68,12 +89,13 @@ export function bridgeWords(sky: ClearSky): string {
   const low  = format.formatLux(sky.illuminance(BRIDGE_SPAN[0]))
   const high = format.formatLux(sky.illuminance(BRIDGE_SPAN[1]))
 
-  return `Below an altitude of ${curve.SUNSET_WORD}, the circular's refraction correction adds nothing, so `
+  return `Before the twilight correction, below an altitude of ${curve.SUNSET_WORD}, the circular's `
+       + 'refraction correction adds nothing, so '
        + `its refracted altitude steps by about ${step}° there and its lux jumps. The plugin keeps the `
        + `circular's curve at and below ${format.signed(BRIDGE_SPAN[0])}°, the end of civil twilight, and at `
        + `and above ${curve.SUNSET_WORD}. Between the two, the logarithm of the lux runs in a straight line `
        + `against the altitude, from the circular's ${low} lux to its ${high} lux, so the reading climbs `
-       + 'through the cutoff without a step.'
+       + 'through the cutoff without a step. The middle column below includes this bridge.'
 }
 
 /**
@@ -268,15 +290,16 @@ export function lampsTable(sections: readonly Section[]): string {
  */
 export function levelsTable(sky: ClearSky): string {
   return markdownTable(
-    ['Moment', "The Sun's Altitude", 'Clear Sky', 'Decade'],
+    ['Moment', "The Sun's Altitude", "The Circular's Clear Sky", 'Clear Sky', 'Decade'],
     LEVELS.map(({ altitude, name }) => {
-      const lux    = sky.illuminance(altitude)
+      const lux    = sky.corrected(altitude)
       const low    = 10 ** Math.floor(Math.log10(lux))
       const decade = `${format.formatLux(low)} to ${format.formatLux(low * 10)} lux`
 
       return [
         name,
         curve.altitudeWord(altitude),
+        `${format.formatLux(sky.illuminance(altitude))} lux`,
         `${format.formatLux(lux)} lux`,
         `[${decade}](../sensors/outside.md#nine-decades-of-lux)`
       ]

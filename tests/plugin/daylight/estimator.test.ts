@@ -1,5 +1,5 @@
-import { fc, test }   from '@fast-check/vitest'
-import { expect, it } from 'vitest'
+import { fc, test }       from '@fast-check/vitest'
+import { expect, it, vi } from 'vitest'
 
 import { ClearSky }                from '../../../src/daylight/clear-sky.js'
 import { CloudFactor }             from '../../../src/daylight/cloud-factor.js'
@@ -55,6 +55,28 @@ it('reads the clear-sky share below 5° of sun and the Perez illuminance from it
   expect(low.altitude).toBeGreaterThan(PEREZ_FLOOR)
   expect(low.reading).toBe(low.perez)
   expect(above.reading).toBe(above.perez)
+})
+
+it('takes Perez at 5° of sun and the corrected clear sky there without a forecast', () => {
+  const instant = new Date('2026-10-11T02:07:30Z')
+
+  vi.spyOn(sun, 'altitude').mockReturnValue(PEREZ_FLOOR)
+
+  const covered = estimator.estimate(instant, morning)
+
+  expect(covered.reading).toBe(covered.perez)
+  expect(estimator.estimate(instant).reading).toBe(sky.corrected(PEREZ_FLOOR))
+})
+
+it('takes the corrected clear sky through 5° of sun and the circular’s curve above it', () => {
+  const twilight = estimator.estimate(new Date('2026-10-11T01:00:00Z'))
+  const day      = estimator.estimate(new Date('2026-10-11T04:30:00Z'))
+
+  expect(twilight.altitude).toBeGreaterThan(-6)
+  expect(twilight.altitude).toBeLessThan(5)
+  expect(twilight.clearSky).toBe(sky.corrected(twilight.altitude))
+  expect(twilight.clearSky).not.toBe(sky.illuminance(twilight.altitude))
+  expect(day.clearSky).toBe(sky.illuminance(day.altitude))
 })
 
 it.each([

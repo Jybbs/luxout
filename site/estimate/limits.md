@@ -10,11 +10,11 @@ The forecast can place a cloud in the wrong spot or the wrong quarter-hour, and 
 
 The task `mise run plugin:backtest` replays the estimator over each minute of 2025 at the [Solar Radiation Research Laboratory's Baseline Measurement System](https://midcdmz.nlr.gov/apps/sitehome.pl?site=BMS) in Golden, Colorado, at 39.74, −105.18. It computes each minute's reading the way the plugin does, from the past forecast of NOAA's HRRR in [Open-Meteo's Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api), since that archive holds no RRFS forecast, the model a live fetch reads over the contiguous United States. [The models below](#which-model-a-fetch-reads) compare the two over the days that do. It compares each reading with the station's LI-COR LI-210 photometer over the 433,685 minutes in which the photometer read above zero, and scores the 288,288 of them with the sun at −6° or higher. The data credit is DOE/NLR/ALLIANCE, under the laboratory's [data notice](https://www.nlr.gov/disclaimer.html).
 
-The bias is the median of the reading over the measured lux, so 1 is unbiased and 0.83 reads 17% low. The error is the median absolute natural logarithm of that ratio, and the last column turns it into the factor the reading is off by in the median minute. The first band starts at −6°, the end of civil twilight, since the photometer's dark offset of about a lux makes a ratio at night measure noise. Each bias appears twice, as the plugin writes it after clamping into [the range HomeKit accepts](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel) and as the estimate stands before the clamp. The error and the factor match to two digits either way.
+The bias is the median of the reading over the measured lux, so 1 is unbiased and 0.96 reads 4% low. The error is the median absolute natural logarithm of that ratio, and the last column turns it into the factor the reading is off by in the median minute. The first band starts at −6°, the end of civil twilight, since the photometer's dark offset of about a lux makes a ratio at night measure noise. Each bias appears twice, as the plugin writes it after clamping into [the range HomeKit accepts](https://developers.homebridge.io/#/characteristic/CurrentAmbientLightLevel) and as the estimate stands before the clamp. The error and the factor match to two digits either way.
 
 | **Sun altitude** | **Minutes** | **Bias** | **Bias before the clamp** | **Error** | **Off by a factor of** |
 |---|---|---|---|---|---|
-| −6° to 5° | 45,002 | 0.83 | 0.83 | 0.31 | 1.37 |
+| −6° to 5° | 45,002 | 0.96 | 0.96 | 0.22 | 1.25 |
 | 5° to 15° | 42,020 | 0.95 | 0.95 | 0.25 | 1.28 |
 | 15° to 30° | 76,903 | 0.94 | 0.94 | 0.18 | 1.19 |
 | 30° to 60° | 98,965 | 0.94 | 0.94 | 0.15 | 1.16 |
@@ -23,8 +23,8 @@ The bias is the median of the reading over the measured lux, so 1 is unbiased an
 | **Total cloud cover** | **Minutes** | **Bias** | **Bias before the clamp** | **Error** | **Off by a factor of** |
 |---|---|---|---|---|---|
 | 0% to 25% | 61,089 | 0.93 | 0.93 | 0.08 | 1.08 |
-| 25% to 50% | 51,629 | 0.93 | 0.94 | 0.10 | 1.10 |
-| 50% to 75% | 30,313 | 0.91 | 0.92 | 0.25 | 1.29 |
+| 25% to 50% | 51,629 | 0.94 | 0.94 | 0.10 | 1.10 |
+| 50% to 75% | 30,313 | 0.92 | 0.93 | 0.25 | 1.29 |
 | 75% to 100% | 107,799 | 1.12 | 1.12 | 0.51 | 1.66 |
 
 With the sun high, the estimate and the photometer both pass 100,000 lux, which HomeKit cannot hold, so clamping the reading lowers the top altitude band's bias from 0.96 to 0.93. Overcast skies carry the most error, a median of 1.66 times too high or too low.
@@ -37,8 +37,8 @@ The task also scores RRFS against HRRR over each minute from 2026-09-27 to 2026-
 
 | **Sun altitude** | **Lead** | **Days** | **HRRR error** | **RRFS error** | **Change** | **Standard error** |
 |---|---|---|---|---|---|---|
-| −6° to 5° | 0 to 3 hours | 69 | 0.3624 | 0.3338 | −0.0286 | 0.0157 |
-| −6° to 5° | 3 to 6 hours | 70 | 0.3448 | 0.3385 | −0.0063 | 0.0121 |
+| −6° to 5° | 0 to 3 hours | 69 | 0.2601 | 0.2661 | 0.0061 | 0.0156 |
+| −6° to 5° | 3 to 6 hours | 70 | 0.2556 | 0.2594 | 0.0039 | 0.0120 |
 | 5° to 15° | 0 to 3 hours | 69 | 0.2860 | 0.2721 | −0.0139 | 0.0285 |
 | 5° to 15° | 3 to 6 hours | 70 | 0.2607 | 0.2698 | 0.0090 | 0.0318 |
 | 15° to 30° | 0 to 3 hours | 69 | 0.1431 | 0.1234 | −0.0197 | 0.0104 |
@@ -48,16 +48,16 @@ The task also scores RRFS against HRRR over each minute from 2026-09-27 to 2026-
 
 | **Total cloud cover** | **Lead** | **Days** | **HRRR error** | **RRFS error** | **Change** | **Standard error** |
 |---|---|---|---|---|---|---|
-| 0% to 25% | 0 to 3 hours | 53 | 0.0977 | 0.0755 | −0.0222 | 0.0025 |
-| 0% to 25% | 3 to 6 hours | 53 | 0.0978 | 0.0750 | −0.0228 | 0.0023 |
-| 25% to 50% | 0 to 3 hours | 65 | 0.1198 | 0.0961 | −0.0237 | 0.0035 |
-| 25% to 50% | 3 to 6 hours | 66 | 0.1241 | 0.0992 | −0.0248 | 0.0045 |
-| 50% to 75% | 0 to 3 hours | 52 | 0.2381 | 0.2264 | −0.0116 | 0.0167 |
-| 50% to 75% | 3 to 6 hours | 53 | 0.2337 | 0.2184 | −0.0153 | 0.0142 |
-| 75% to 100% | 0 to 3 hours | 48 | 0.5021 | 0.5224 | 0.0203 | 0.0330 |
-| 75% to 100% | 3 to 6 hours | 48 | 0.4889 | 0.5019 | 0.0130 | 0.0372 |
+| 0% to 25% | 0 to 3 hours | 53 | 0.0972 | 0.0750 | −0.0222 | 0.0025 |
+| 0% to 25% | 3 to 6 hours | 53 | 0.0973 | 0.0746 | −0.0228 | 0.0022 |
+| 25% to 50% | 0 to 3 hours | 65 | 0.1220 | 0.0985 | −0.0234 | 0.0037 |
+| 25% to 50% | 3 to 6 hours | 66 | 0.1263 | 0.1013 | −0.0250 | 0.0046 |
+| 50% to 75% | 0 to 3 hours | 52 | 0.2363 | 0.2308 | −0.0055 | 0.0161 |
+| 50% to 75% | 3 to 6 hours | 53 | 0.2387 | 0.2145 | −0.0242 | 0.0135 |
+| 75% to 100% | 0 to 3 hours | 48 | 0.5033 | 0.5252 | 0.0219 | 0.0329 |
+| 75% to 100% | 3 to 6 hours | 48 | 0.4915 | 0.5033 | 0.0118 | 0.0377 |
 
-RRFS reads closer than HRRR from 15° of sun up and in clear and partly cloudy skies, and no altitude band reads worse by more than its standard error. RRFS reads further from the photometer than HRRR in the 75% to 100% cloud quarter, by 0.0203 at the shorter lead and 0.0130 at the longer, and from 5° to 15° of sun at the longer lead, by 0.0090, each within its standard error. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
+RRFS reads closer than HRRR from 15° of sun up and in clear and partly cloudy skies, and no band reads worse by more than its standard error. RRFS reads further from the photometer than HRRR in the 75% to 100% cloud quarter, by 0.0219 at the shorter lead and 0.0118 at the longer, from −6° to 5° of sun, by 0.0061 at the shorter lead and 0.0039 at the longer, and from 5° to 15° of sun at the longer lead, by 0.0090, each within its standard error. A step the forecast gives 0 W/m² with the sun at 5° or higher counts as a step below that floor, since no sky leaves the ground with no sunlight, and takes the mean cloud factor of the nearest daylight steps. RRFS gives 0 W/m² at 65 of its 5,304 daylight steps in these days, against 2 of 5,885 for HRRR.
 
 ## At Your Own Spot
 
