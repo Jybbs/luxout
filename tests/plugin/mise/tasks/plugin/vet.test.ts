@@ -57,7 +57,7 @@ const scripts  = { NPM_CONFIG_IGNORE_SCRIPTS: process.env.NPM_CONFIG_IGNORE_SCRI
  */
 async function checkout(scratch: string, source: string): Promise<string> {
   const dir      = join(scratch, 'checkout')
-  const env      = { ...scripts, BUN_INSTALL_CACHE_DIR: join(scratch, 'cache'), PATH: process.env.PATH }
+  const env      = { ...scripts, HOME: scratch, PATH: process.env.PATH }
   const standIn  = await readFile(join(fixtures, 'homebridge.js'), 'utf8')
   const tarball  = (key: string): string => join(scratch, 'vendor', `${key}.tgz`)
   const manifest = JSON.stringify({
@@ -100,10 +100,10 @@ async function checkout(scratch: string, source: string): Promise<string> {
     'packed/package/package.json'         : manifest,
     'tests/plugin/homebridge/config.json' : JSON.stringify({ platforms: [{ platform: 'Luxout' }] })
   })
-  await exec('bun', ['install'], { cwd: dir, env })
+  await exec('bun', ['--no-orphans', 'install'], { cwd: dir, env })
 
   for (const release of RELEASES) {
-    await exec('bun', ['install', '--lockfile-only'], {
+    await exec('bun', ['--no-orphans', 'install', '--lockfile-only'], {
       cwd: join(dir, 'tests', 'plugin', 'vet', release),
       env
     })
@@ -143,7 +143,7 @@ async function vet(cwd: string, scratch: string, start: number) {
   const run = await sync(scratch, 'plugin:vet', {
     cwd : cwd,
     env : {
-      BUN_INSTALL_CACHE_DIR     : join(scratch, 'cache'),
+      HOME                      : scratch,
       NPM_CONFIG_IGNORE_SCRIPTS : 'false',
       PWD                       : cwd,
       TUNING                    : JSON.stringify({ ...TUNING, start })

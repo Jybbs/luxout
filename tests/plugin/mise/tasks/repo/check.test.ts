@@ -4,7 +4,10 @@ import { describe } from 'vitest'
 import { test }                     from '../../../common/scratch.js'
 import { type SyncRun, info, sync } from '../../../common/sync.js'
 
-const CHECKS = ['lock:check', 'plugin:lint', 'plugin:typecheck', 'repo:audit', 'site:lint', 'site:typecheck']
+const CHECKS = [
+  'lock:check', 'plugin:lint', 'plugin:typecheck', 'repo:audit',
+  'repo:lint:toml', 'repo:lint:workflows', 'site:lint', 'site:typecheck'
+]
 const DOCTOR = ['mise', 'doctor', 'project']
 const PLUGIN = ['mise', 'run', 'plugin:affected']
 const SITE   = ['mise', 'run', 'site:affected']

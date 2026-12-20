@@ -1,0 +1,22 @@
+amends "package://github.com/jdx/hk/releases/download/v1.58.1/hk@1.58.1#/Config.pkl"
+
+local checks = new Mapping<String, Step> {
+    ["toml"] {
+        glob = List("**/*.toml", "hk.pkl")
+        check = "mise run repo:lint:toml"
+    }
+    ["workflows"] {
+        glob = List(".github/**/*.yaml", ".github/**/*.yml", ".mise/tasks/repo/lint/workflows", "hk.pkl")
+        check = "mise run repo:lint:workflows"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        stash = "git"
+        steps = checks
+    }
+    ["check"] {
+        steps = checks
+    }
+}

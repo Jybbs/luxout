@@ -9,7 +9,7 @@ install_seed() {
 
   mkdir -p "$target"
   cp "$seed"/{bun.lock,package.json} "$target"
-  bun install --cwd "$target" --frozen-lockfile
+  bun --no-orphans install --cwd "$target" --frozen-lockfile
 }
 
 lifted_packages() {

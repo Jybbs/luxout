@@ -44,7 +44,9 @@ repository = [
   "LICENSE",
   "bun.lock",
   "config.schema.json",
+  "hk.pkl",
   "package.json",
+  "pitchfork.toml",
   "site/**",
   "src/**",
   "tests/**",
@@ -66,12 +68,15 @@ sources    = [
 ]
 
 [tools]
-biome     = "2.6.11"
-bun       = "1.4.5"
-gh        = "2.104.0"
-jq        = "1.8.2"
-lychee    = "0.24.2"
-node      = "26.13.1"
-pinact    = "5.0.2"
-watchexec = "2.8.0"
-zizmor    = "1.32.0"
+actionlint = "1.7.12"
+biome      = "2.6.11"
+bun        = "1.4.5"
+gh         = "2.104.0"
+hk         = "1.58.1"
+jq         = "1.8.2"
+lychee     = "0.24.2"
+node       = "26.13.1"
+pinact     = "5.0.2"
+taplo      = "0.10.0"
+watchexec  = "2.8.0"
+zizmor     = "1.32.0"

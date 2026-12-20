@@ -1,0 +1,12 @@
+paths:
+  .github/workflows/{deploy,draft}.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section\.'
+
+  .github/workflows/*.yml:
+    ignore:
+      - '^specifying action "\$/\.github/actions/provision" in invalid format because ref is missing\.'
+
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "check"
-#MISE description = "Run `mise doctor project`, then `lock:check`, `repo:audit`, and the plugin's and the site's type and lint checks, then `plugin:affected` and `site:affected`, the check run before each commit"
+#MISE description = "Run readiness, lockfile, repository, lint and type checks before the affected plugin and site tests"
 
 mise doctor project
 mise run \
@@ -8,6 +8,8 @@ mise run \
   plugin:lint ::: \
   plugin:typecheck ::: \
   repo:audit ::: \
+  repo:lint:toml ::: \
+  repo:lint:workflows ::: \
   site:lint ::: \
   site:typecheck
 mise run plugin:affected

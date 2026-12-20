@@ -10,14 +10,14 @@ object() {
   echo "$out"
 }
 
-advisories() {
-  local dir report tools
+tool_advisories() {
+  local report tools
 
   tools=$(
     mise ls --no-global --json | jq --raw-output '
       to_entries[] | .key as $tool | .value[] | "\($tool)@\(.version)"
     '
-  )
+  ) || return
   report=$(object mise audit --json $tools) || return
 
   jq --compact-output '
@@ -37,10 +37,18 @@ advisories() {
         patched: (if .fixed == [] then "" else "`\(.tool)` \(.fixed | join(", "))" end)
       }
     )
-  ' <<<"$report" || return
+  ' <<<"$report"
+}
 
+advisories() {
+  local dir report status=0
+
+  tool_advisories || status=$?
   for dir in $(bun_packages); do
-    report=$(object bun audit --cwd "$dir" --json) || return
+    report=$(object bun audit --cwd "$dir" --json) || {
+      status=$?
+      continue
+    }
 
     jq --arg dir "$dir" --compact-output '
       to_entries[] | .key as $package | .value[] | {
@@ -49,15 +57,17 @@ advisories() {
         source : "package",
         where  : "`\($package)` in \($dir)"
       }
-    ' <<<"$report" || return
+    ' <<<"$report" || status=$?
   done
+  return "$status"
 }
 
 ids=$(
   ignored_ids \
     | jq --compact-output --raw-input --slurp 'split("\n") | map(select(. != ""))'
 )
-rows=$(advisories) || exit
+status=0
+rows=$(advisories) || status=$?
 rows=$(jq --compact-output --slurp . <<<"$rows")
 patches={}
 
@@ -97,3 +107,5 @@ if [[ -n "$messages" ]]; then
   echo "$messages" >&2
   exit 1
 fi
+
+exit "$status"
