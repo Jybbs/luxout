@@ -98,7 +98,7 @@ describe('pinned', () => {
     expect(pinned([uses('ci.yml', 3, `actions/checkout@${COMMIT}`, comment)])).toMatchObject([
       {
         message:
-          `\`actions/checkout@${COMMIT}\` is not followed by a \`# vX.Y.Z\` comment naming` + `its release`,
+          `\`actions/checkout@${COMMIT}\` is not followed by a \`# vX.Y.Z\` comment naming ` + `its release`,
         spot: { file: 'ci.yml', line: 3 }
       }
     ])

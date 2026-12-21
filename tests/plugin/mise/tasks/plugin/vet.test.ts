@@ -211,7 +211,7 @@ describe.concurrent('plugin:vet', () => {
   )
 
   test(
-    'fails before installing where the test area lies inside a checkout reached through a' + 'symlink',
+    'fails before installing where the test area lies inside a checkout reached through a ' + 'symlink',
     async ({ expect, scratch, task }) => {
       const link = join(scratch, 'link')
 

@@ -69,7 +69,7 @@ it.each([
   expect(new PackageManifest(text, 'tests/plugin/vet/floor/package.json').findings).toEqual([
     {
       message:
-        `\`homebridge\` pins ${JSON.stringify(pin)} under \`${section}\`, which names no` + `exact release`,
+        `\`homebridge\` pins ${JSON.stringify(pin)} under \`${section}\`, which names no ` + `exact release`,
       spot: { file: 'tests/plugin/vet/floor/package.json', line: 3 },
       title: 'Exact pin'
     }

@@ -383,7 +383,7 @@ describe.concurrent('trigger and selection checks', () => {
   })
 
   test(
-    'lists a tsconfig an extends chain reaches through a linked file beside the file the link' + 'names',
+    'lists a tsconfig an extends chain reaches through a linked file beside the file the link ' + 'names',
     async ({ expect, scratch }) => {
       await plant(scratch, {
         'a.ts': 'export const a = 1\n',
@@ -435,7 +435,7 @@ describe.concurrent('trigger and selection checks', () => {
   )
 
   test(
-    'selects the test reading an uncommitted change alone where the run names no commit to start' + 'from',
+    'selects the test reading an uncommitted change alone where the run names no commit to start ' + 'from',
     async ({ expect, scratch }) => {
       await checkout('notes/a.md', scratch)
       await appendFile(join(scratch, 'docs', 'guide', 'a.md'), '\n')
@@ -582,7 +582,7 @@ describe.concurrent('trigger and selection checks', () => {
   })
 
   test(
-    'lists the path a tsconfig.json takes up to the filesystem root where no config claims a' + 'module',
+    'lists the path a tsconfig.json takes up to the filesystem root where no config claims a ' + 'module',
     async ({ expect, scratch }) => {
       await plant(scratch, { 'a/tsconfig.json': '{ "include": ["c"] }\n', 'a/x.ts': 'export const x = 1\n' })
       await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))

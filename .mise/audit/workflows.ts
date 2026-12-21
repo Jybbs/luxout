@@ -109,7 +109,7 @@ class Job {
         ? []
         : [
             new Finding(
-              `Step \`${build.label}\` builds the site and sets no \`id\`, so no later step can` +
+              `Step \`${build.label}\` builds the site and sets no \`id\`, so no later step can ` +
                 `read its outcome`,
               build.spot,
               'Site build'
@@ -326,7 +326,7 @@ class Workflow {
         ? []
         : [
             new Finding(
-              `The \`${GATE}\` gate runs without \`if: always()\`, so a failed job skips it and its` +
+              `The \`${GATE}\` gate runs without \`if: always()\`, so a failed job skips it and its ` +
                 `check passes`,
               gate.condition ?? gate.spot,
               'Reading gate'
@@ -404,7 +404,7 @@ export class Workflows {
       return first && value !== first.value
         ? [
             new Finding(
-              `\`${value}\` differs from \`${String(first.value)}\`, the image` +
+              `\`${value}\` differs from \`${String(first.value)}\`, the image ` +
                 `${first.file}:${first.line} names`,
               image,
               'Runner image'

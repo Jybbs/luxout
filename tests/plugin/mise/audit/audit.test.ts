@@ -47,7 +47,7 @@ test('prints a finding against each manifest beside the root', async ({ scratch 
   await new Audit(scratch, mise([]), write).report()
 
   expect(write.mock.calls.flat()).toEqual([
-    '::error file=tests/plugin/homebridge/package.json,line=3,title=Coverage' +
+    '::error file=tests/plugin/homebridge/package.json,line=3,title=Coverage ' +
       'pin::`@vitest/coverage-v8` pins ' +
       '5.0.4, whereas `vitest`, the release it runs under, pins 5.0.3'
   ])
@@ -70,7 +70,7 @@ test('prints a range and a parse error from each manifest Bun installs from, onc
   await new Audit(scratch, mise([]), write).report()
 
   expect(write.mock.calls.flat().filter(line => /title=(?:Exact pin|Parse error)/.test(line))).toEqual([
-    '::error file=tests/plugin/homebridge/package.json,line=2,title=Exact' +
+    '::error file=tests/plugin/homebridge/package.json,line=2,title=Exact ' +
       'pin::`homebridge-config-ui-x` pins ' +
       '"^5.30.1" under `dependencies`, which names no exact release',
     expect.stringMatching(/^::error file=tests\/plugin\/vet\/floor\/package\.json,line=1,title=Parse error::/)

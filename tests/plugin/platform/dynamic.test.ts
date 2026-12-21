@@ -159,7 +159,7 @@ test('reads the clear sky alone where the forecast stored is for another place a
 })
 
 test(
-  'requests through the global fetch where Homebridge builds the platform from its three' + 'arguments',
+  'requests through the global fetch where Homebridge builds the platform from its three ' + 'arguments',
   async ({ bridge, log }) => {
     const fetch = answering(Response.json(window))
 
@@ -212,7 +212,7 @@ test('logs no line carrying the coordinates', async ({ launch, log }) => {
 })
 
 test(
-  'registers one accessory per threshold entry beside Outside, each named for its entry under' +
+  'registers one accessory per threshold entry beside Outside, each named for its entry under ' +
     'its own UUID',
   async ({ bridge, launch }) => {
     const sensors = [OUTSIDE, thresholdEntry({ name: 'Dusk' }), thresholdEntry({ name: 'Glare' })]

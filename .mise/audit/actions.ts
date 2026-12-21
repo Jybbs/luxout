@@ -53,7 +53,7 @@ class Manifest {
       ...this.#file.anchors.map(
         anchor =>
           new Finding(
-            `\`${String(anchor.value)}\` is a YAML anchor or alias, which GitHub rejects in an` +
+            `\`${String(anchor.value)}\` is a YAML anchor or alias, which GitHub rejects in an ` +
               `action manifest`,
             anchor,
             'YAML anchor'

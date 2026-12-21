@@ -70,7 +70,11 @@ async function check(
   scratch: string,
   { config = String, env = {}, lines = String, lock = String, windows = {} }: Drift
 ): Promise<SyncRun> {
-  await cp(join(root, '.mise', 'tasks'), join(scratch, '.mise', 'tasks'), { recursive: true })
+  await Promise.all(
+    ['locks', 'tasks'].map(folder =>
+      cp(join(root, '.mise', folder), join(scratch, '.mise', folder), { recursive: true })
+    )
+  )
   const bunfigs = NESTED.map((dir): [string, string | null | undefined] => [
     `${dir}/bunfig.toml`,
     dir in windows ? windows[dir] : WINDOW

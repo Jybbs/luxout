@@ -80,7 +80,7 @@ test.for([
 )
 
 test(
-  'hands the reading the stored window and then the one fetched at launch, before starting' + 'settles',
+  'hands the reading the stored window and then the one fetched at launch, before starting ' + 'settles',
   async ({ log, reading, shutdown, store }) => {
     const stored = spaced(Array(6).fill(400), delhi, '2026-10-11T01:15:00Z')
 
@@ -152,7 +152,7 @@ test('logs the one line a failure renders at warn level and keeps serving the wi
 })
 
 test(
-  'retries a failing hour at waits doubling from a minute, sending six requests before the next' + 'one',
+  'retries a failing hour at waits doubling from a minute, sending six requests before the next ' + 'one',
   async ({ log, reading, shutdown, store }) => {
     const { fetch, sent } = served(refusal)
 
@@ -285,7 +285,7 @@ test('keeps fetching each hour after the held window runs out, until a fetch suc
 })
 
 test(
-  'cancels a retry still waiting once a fetch succeeds, as after a host sleeps past the next' +
+  'cancels a retry still waiting once a fetch succeeds, as after a host sleeps past the next ' +
     'hourly fetch',
   async ({ log, reading, shutdown, store }) => {
     const { fetch, sent } = served(index => (index === 0 ? refusal() : answer()))

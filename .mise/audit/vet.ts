@@ -75,7 +75,7 @@ export class VetManifests {
           ? []
           : [
               new Finding(
-                `\`homebridge\` pins ${pin ?? 'nothing'}, whereas ${held.source}` +
+                `\`homebridge\` pins ${pin ?? 'nothing'}, whereas ${held.source} ` +
                   `${held.release ?? 'nothing'}`,
                 entry ?? file.start,
                 TITLE

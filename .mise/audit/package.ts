@@ -75,7 +75,7 @@ export class PackageManifest {
           ? []
           : [
               new Finding(
-                `\`${String(name)}\` pins ${JSON.stringify(pin)} under \`${section}\`, which names` +
+                `\`${String(name)}\` pins ${JSON.stringify(pin)} under \`${section}\`, which names ` +
                   `no exact release`,
                 spot,
                 'Exact pin'

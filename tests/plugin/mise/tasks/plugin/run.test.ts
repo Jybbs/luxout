@@ -83,7 +83,7 @@ describe.concurrent('plugin:run', () => {
   )
 
   test(
-    'installs the UI, then runs hb-service with the links, the storage, and every further' + 'argument',
+    'installs the UI, then runs hb-service with the links, the storage, and every further ' + 'argument',
     async ({ expect, scratch }) => {
       const cache = join(scratch, CACHE)
       const plugins = join(cache, 'plugins')

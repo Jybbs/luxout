@@ -27,7 +27,7 @@ it('requests each 15-minute step from an hour back to six hours ahead from RRFS,
 })
 
 it(
-  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later' + 'fetch',
+  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later ' + 'fetch',
   async () => {
     const sent = refusedOnce()
     const client = new ForecastClient(sent)

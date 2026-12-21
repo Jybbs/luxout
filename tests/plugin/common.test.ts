@@ -9,7 +9,7 @@ import { plant, test } from './common/scratch.js'
 const LUXOUT = 'Luxout <luxout@example.com>'
 
 test.concurrent(
-  'builds each repository on main under one identity, reading no global or system' + 'config',
+  'builds each repository on main under one identity, reading no global or system ' + 'config',
   async ({ expect, scratch }) => {
     const hooks = join(scratch, 'template', 'hooks')
     const config =

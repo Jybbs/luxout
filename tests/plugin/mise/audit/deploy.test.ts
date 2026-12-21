@@ -447,7 +447,7 @@ describe.concurrent('deploy paths', () => {
       const findings = (await DeployPaths.read(audit)).findings(TaskList.read(audit))
 
       expect(findings.map(({ message }) => message)).toEqual([
-        `\`site/public/logo.svg\` matches no \`on.push.paths\` glob, though ${reason}, so a push` +
+        `\`site/public/logo.svg\` matches no \`on.push.paths\` glob, though ${reason}, so a push ` +
           `changing it ` +
           'leaves the site unpublished'
       ])

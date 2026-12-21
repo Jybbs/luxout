@@ -99,7 +99,7 @@ it.each([
 })
 
 it(
-  'reports a write into the directory Homebridge runs from lying in the temp directory, passing' +
+  'reports a write into the directory Homebridge runs from lying in the temp directory, passing ' +
     'its storage',
   () => {
     const area = join(tmpdir(), 'area')

@@ -48,6 +48,7 @@ jobs:
           - packages : root
             tools    : bun node
           - tools : jq
+          - tools : node oxfmt
           - tools : taplo
 
   brief:
