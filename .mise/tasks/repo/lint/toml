@@ -1,0 +1,5 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE description = "Validate each handwritten TOML file tracked by Git with Taplo"
+#MISE sources     = ["@group:repository"]
+
+git ls-files -z -- '*.toml' | xargs -0 taplo check

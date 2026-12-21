@@ -5,13 +5,37 @@ concurrency:
   group              : ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  check:
+  paths:
+    name            : 🧭 Paths
+    if              : ${{ !github.event.pull_request.draft }}
+    runs-on         : ubuntu-26.04
+    timeout-minutes : 5
+
+    outputs:
+      plugin : ${{ steps.paths.outputs.plugin }}
+      site   : ${{ steps.paths.outputs.site }}
+
+    steps:
+      - name : Check out both sides of the pull request
+        uses : actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth         : 0
+          persist-credentials : false
+
+      - name : Select suites from the merge base
+        id   : paths
+        run  : .mise/tasks/gha/paths
+        env:
+          PR_BASE : ${{ github.event.pull_request.base.sha }}
+          PR_HEAD : ${{ github.event.pull_request.head.sha }}
+
+  repo:
     name            : ${{ matrix.name }}
     if              : ${{ !github.event.pull_request.draft }}
     runs-on         : ubuntu-26.04
     timeout-minutes : 15
 
-    steps:
+    steps: &checks
       - name : Check out the repository
         uses : actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,7 +44,9 @@ jobs:
       - name : Provision the row's tools
         uses : $/.github/actions/provision
         with:
-          tools: ${{ matrix.tools }}
+          cache    : restore
+          packages : ${{ matrix.packages }}
+          tools    : ${{ matrix.tools }}
 
       - name : mise run ${{ matrix.task }}
         run  : mise run --report-file "$RUNNER_TEMP/report-run.json" "$TASK"
@@ -39,7 +65,7 @@ jobs:
         uses : actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found : ignore
-          name              : failed-${{ strategy.job-index }}
+          name              : failed-${{ github.job }}-${{ strategy.job-index }}
           path              : ${{ runner.temp }}/failed.json
 
       - name : Upload the plugin's coverage report
@@ -63,73 +89,123 @@ jobs:
 
       matrix:
         include:
-          - name  : ❄️ Lockfile
-            task  : lock:check
-            tools : bun
+          - name     : ❄️ Lockfile
+            packages : all
+            task     : lock:check
+            tools    : bun jq
 
-          - name  : 🛡️ Advisories
-            task  : lock:audit
-            tools : bun gh jq
+          - name     : 🛡️ Advisories
+            packages : none
+            task     : lock:audit
+            tools    : bun gh jq
 
-          - name  : 🗜️ Build
-            task  : plugin:build
-            tools : bun node
+          - name     : 🔭 Audit
+            packages : root
+            task     : repo:audit
+            tools    : bun node
 
-          - name  : ☀️ Suite
-            task  : plugin:cover
-            tools : bun jq node
+          - name     : 📝 TOML
+            packages : none
+            task     : repo:lint:toml
+            tools    : taplo
 
-          - name  : 🐂 Plugin lint
-            task  : plugin:lint
-            tools : biome bun node
+          - name     : 🗝️ Workflows
+            packages : none
+            task     : repo:lint:workflows
+            tools    : actionlint zizmor
 
-          - name  : 📦 Pack
-            task  : plugin:pack
-            tools : bun jq node
+          - name     : 🕸️ Unused
+            packages : root
+            task     : repo:scour
+            tools    : bun node
 
-          - name  : 🕯️ Node 22
-            task  : plugin:test:22
-            tools : bun jq node@22.23.5
+  plugin:
+    name            : ${{ matrix.name }}
+    if              : ${{ !github.event.pull_request.draft && needs.paths.outputs.plugin != 'false' }}
+    needs           : paths
+    runs-on         : ubuntu-26.04
+    timeout-minutes : 15
 
-          - name  : 💡 Node 24
-            task  : plugin:test:24
-            tools : bun jq node@24.22.3
+    steps: *checks
 
-          - name  : 🚩 Types
-            task  : plugin:typecheck
-            tools : bun node
+    strategy:
+      fail-fast: false
 
-          - name  : 🔦 Verification
-            task  : plugin:vet
-            tools : bun jq node
+      matrix:
+        include:
+          - name     : 🗜️ Build
+            packages : root
+            task     : plugin:build
+            tools    : bun node
 
-          - name  : 🔭 Audit
-            task  : repo:audit
-            tools : bun node
+          - name     : ☀️ Suite
+            packages : root
+            task     : plugin:cover
+            tools    : bun jq node
 
-          - name  : 🗝️ Workflows
-            task  : repo:lint:workflows
-            tools : zizmor
+          - name     : 🐂 Plugin lint
+            packages : root
+            task     : plugin:lint
+            tools    : biome bun node
 
-          - name  : 🕸️ Unused
-            task  : repo:scour
-            tools : bun node
+          - name     : 📦 Pack
+            packages : root
+            task     : plugin:pack
+            tools    : bun jq node
 
-          - name  : ☂️ Coverage
-            task  : site:cover
-            tools : bun node
+          - name     : 🕯️ Node 22
+            packages : root
+            task     : plugin:test:22
+            tools    : bun jq node@22.23.5
 
-          - name  : 🧶 Lint
-            task  : site:lint
-            tools : biome bun node
+          - name     : 💡 Node 24
+            packages : root
+            task     : plugin:test:24
+            tools    : bun jq node@24.22.3
 
-          - name  : 🚩 Types
-            task  : site:typecheck
-            tools : bun node
+          - name     : 🚩 Types
+            packages : root
+            task     : plugin:typecheck
+            tools    : bun node
+
+          - name     : 🔦 Verification
+            packages : vet
+            task     : plugin:vet
+            tools    : bun jq node
+
+  site:
+    name            : ${{ matrix.name }}
+    if              : ${{ !github.event.pull_request.draft && needs.paths.outputs.site != 'false' }}
+    needs           : paths
+    runs-on         : ubuntu-26.04
+    timeout-minutes : 15
+
+    steps: *checks
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - name     : ☂️ Coverage
+            packages : root
+            task     : site:cover
+            tools    : bun node
+
+          - name     : 🧶 Lint
+            packages : root
+            task     : site:lint
+            tools    : biome bun node
+
+          - name     : 🚩 Types
+            packages : root
+            task     : site:typecheck
+            tools    : bun node
 
   press:
     name            : ⛓️ Links
-    if              : ${{ !github.event.pull_request.draft }}
+    if              : ${{ !github.event.pull_request.draft && needs.paths.outputs.site != 'false' }}
+    needs           : paths
     runs-on         : ubuntu-26.04
     timeout-minutes : 15
 
@@ -142,7 +218,9 @@ jobs:
       - name : Provision the press job's tools
         uses : $/.github/actions/provision
         with:
-          tools: bun lychee node
+          cache    : restore
+          packages : root
+          tools    : bun lychee node
 
       - name : Build the site
         id   : press
@@ -176,7 +254,10 @@ jobs:
     timeout-minutes : 5
 
     needs:
-      - check
+      - paths
+      - repo
+      - plugin
+      - site
       - press
 
     steps:
@@ -188,7 +269,8 @@ jobs:
       - name : Provision the gate's tools
         uses : $/.github/actions/provision
         with:
-          tools: jq
+          cache : restore
+          tools : jq
 
       - name : Download the failed tasks' names
         uses : actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

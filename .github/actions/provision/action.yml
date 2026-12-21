@@ -1,7 +1,15 @@
 name        : Provision
-description : Install the mise release `min_version` names, then the tools a job reads at the releases `.mise/mise.lock` records, then run the readiness checks `.mise/config.toml` declares for the programs it pins no release of
+description : Install the locked selection and run the project's readiness checks
 
 inputs:
+  cache:
+    description : Restore the selection in CI or warm it on main. Other jobs use no cache.
+    default     : 'off'
+
+  packages:
+    description : Select a single lockfile to warm (root, homebridge, floor, pinned) or restore a group (vet includes root, all includes homebridge)
+    default     : none
+
   tools:
     description : The tools `mise install` installs, separated by spaces, each as `.mise/config.toml` names it or as `<tool>@<release>`
     required    : true
@@ -10,19 +18,71 @@ runs:
   using: composite
 
   steps:
-    - name  : Read the mise release `min_version` names
-      id    : mise
+    - name  : Read the tool versions for this selection
+      id    : pins
       shell : bash
-      run   : |
-        version=$(yq --exit-status --input-format toml --output-format yaml '.min_version' .mise/config.toml)
-        echo "version=$version" >> "$GITHUB_OUTPUT"
+      env:
+        TOOLS : ${{ inputs.tools }}
+        WARM  : ${{ inputs.cache == 'warm' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      run: |
+        pin() {
+          yq --exit-status --input-format toml --output-format yaml "$1" .mise/config.toml
+        }
+
+        node=$(pin .tools.node)
+        for tool in $TOOLS; do
+          if [[ $tool == node@* ]]; then node=${tool#node@}; fi
+        done
+        mise=$(pin .min_version)
+        bun=$(pin .tools.bun)
+
+        {
+          echo "version=$mise"
+          echo "bun=$bun"
+          echo "node=$node"
+          echo "warm=$WARM"
+        } >> "$GITHUB_OUTPUT"
 
     - name : Install mise and the job's tools
       uses : jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       with:
-        cache        : 'false'
+        cache        : ${{ inputs.cache != 'off' }}
+        cache_key    : luxout-mise-v1-${{ runner.os }}-${{ runner.arch }}-{{version}}-{{install_args_hash}}-node-${{ steps.pins.outputs.node }}-${{ hashFiles('.mise/mise.lock') }}
+        cache_save   : ${{ steps.pins.outputs.warm }}
         install_args : ${{ inputs.tools }}
-        version      : ${{ steps.mise.outputs.version }}
+        version      : ${{ steps.pins.outputs.version }}
+
+    - name : Root downloads
+      if   : ${{ inputs.cache != 'off' && contains(fromJSON('["root", "vet", "all"]'), inputs.packages) }}
+      uses : $/.github/actions/downloads
+      with:
+        package : .
+        version : ${{ steps.pins.outputs.bun }}
+        warm    : ${{ steps.pins.outputs.warm }}
+
+    - name : Homebridge UI downloads
+      if   : ${{ inputs.cache != 'off' && contains(fromJSON('["homebridge", "all"]'), inputs.packages) }}
+      uses : $/.github/actions/downloads
+      with:
+        package : tests/plugin/homebridge
+        version : ${{ steps.pins.outputs.bun }}
+        warm    : ${{ steps.pins.outputs.warm }}
+
+    - name : Oldest Homebridge downloads
+      if   : ${{ inputs.cache != 'off' && contains(fromJSON('["floor", "vet", "all"]'), inputs.packages) }}
+      uses : $/.github/actions/downloads
+      with:
+        package : tests/plugin/vet/floor
+        version : ${{ steps.pins.outputs.bun }}
+        warm    : ${{ steps.pins.outputs.warm }}
+
+    - name : Pinned Homebridge downloads
+      if   : ${{ inputs.cache != 'off' && contains(fromJSON('["pinned", "vet", "all"]'), inputs.packages) }}
+      uses : $/.github/actions/downloads
+      with:
+        package : tests/plugin/vet/pinned
+        version : ${{ steps.pins.outputs.bun }}
+        warm    : ${{ steps.pins.outputs.warm }}
 
     - name  : Run each readiness check but `tools`, which a job installing only the tools it reads fails
       shell : bash

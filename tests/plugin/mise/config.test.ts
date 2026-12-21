@@ -98,3 +98,19 @@ test.for([
 test('fails a provisioned job where mise writes no readiness report', async ({ expect, scratch }) => {
   expect((await readiness(scratch, '')).status).not.toBe(0)
 })
+
+test('passes a dispatch branch to Wrangler as one literal argument', async ({ expect, scratch }) => {
+  const file   = join(root, '.github', 'workflows', 'deploy.yml')
+  const deploy = parse(await readFile(file, 'utf8')).jobs.deploy
+  const branch = 'preview/$(echo-x);"dollar$HOME'
+  const script = deploy.steps.at(-1).with.postCommands
+  const env    = { ...process.env, GITHUB_REF_NAME: branch, GITHUB_SHA: 'abcd' }
+
+  const run = await spawned('bash', ['-c', `wrangler() { printf '%s\\n' "$@"; }\n${script}`], {
+    cwd: scratch,
+    env
+  })
+
+  expect(run.status).toBe(0)
+  expect(run.stdout.split('\n')).toContain(`--branch=${branch}`)
+})

@@ -14,6 +14,7 @@ interface Setup {
 }
 
 const ADVISORY  = 'GHSA-aaaa-bbbb-cccc'
+const BUN       = PACKAGES.map((dir) => ['bun', 'audit', '--cwd', dir, '--json'])
 const FOUND     = {
   'engine.io': [{
     id                  : 1,
@@ -80,11 +81,7 @@ describe.concurrent('lock:audit', () => {
     const run = await audit(scratch)
 
     expect(run).toMatchObject({
-      commands : [
-        ['mise', 'ls', '--no-global', '--json'],
-        MISE,
-        ...PACKAGES.map((dir) => ['bun', 'audit', '--cwd', dir, '--json'])
-      ],
+      commands : [['mise', 'ls', '--no-global', '--json'], MISE, ...BUN],
       status   : 0,
       stderr   : ''
     })
@@ -141,10 +138,22 @@ describe.concurrent('lock:audit', () => {
     })
   })
 
-  test('fails where a report is no JSON object', async ({ expect, scratch }) => {
-    expect(await audit(scratch, { mise: { status: 1, stdout: 'error' } })).toMatchObject({
-      commands : [['mise', 'ls', '--no-global', '--json'], MISE],
-      status   : 5
+  test('audits every lockfile and fails when the tool lookup returns no report', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, { mise: { status: 1, stdout: 'error' } })
+
+    expect(run).toMatchObject({ audited: [MISE, ...BUN], status: 5 })
+  })
+
+  test('reports a fixture advisory even when the root lookup fails', async ({ expect, scratch }) => {
+    const run = await audit(scratch, { audit: { '.': [], 'tests/plugin/vet/pinned': FOUND } })
+
+    expect(run).toMatchObject({
+      audited : [MISE, ...BUN],
+      status  : 1,
+      stderr  : expect.stringContaining(ADVISORY)
     })
   })
 

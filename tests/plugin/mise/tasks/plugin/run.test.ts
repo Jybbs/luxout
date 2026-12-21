@@ -51,8 +51,8 @@ async function run(
   return sync(scratch, 'plugin:run', {
     args   : args,
     canned : {
-      [`bun install --cwd ${cache} --frozen-lockfile`] : failing ? { status: 1 } : {},
-      [start.join(' ')]                                : {}
+      [`bun --no-orphans install --cwd ${cache} --frozen-lockfile`] : failing ? { status: 1 } : {},
+      [start.join(' ')]                                             : {}
     }
   })
 }
@@ -85,7 +85,7 @@ describe.concurrent('plugin:run', () => {
       expect(await run(scratch, { args: ['-T', 'holds a space'] })).toMatchObject({
         status   : 0,
         commands : [
-          ['bun', 'install', '--cwd', cache, '--frozen-lockfile'],
+          ['bun', '--no-orphans', 'install', '--cwd', cache, '--frozen-lockfile'],
           [
             'hb-service', 'run', '--plugin-path', plugins, '--stdout', '--strict-plugin-resolution',
             '--user-storage-path', storage, '-T', 'holds a space'
@@ -158,7 +158,7 @@ describe.concurrent('plugin:run', () => {
       result : {
         status   : 0,
         commands : [
-          ['bun', 'install', '--cwd', cache, '--frozen-lockfile'],
+          ['bun', '--no-orphans', 'install', '--cwd', cache, '--frozen-lockfile'],
           [
             'hb-service', 'run', '--plugin-path', plugins, '--stdout', '--strict-plugin-resolution',
             '--user-storage-path', join(cache, 'storage')

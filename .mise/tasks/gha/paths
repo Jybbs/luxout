@@ -1,0 +1,40 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE description = "Select CI suites from a pull request's complete diff, running both if it is unavailable"
+
+select_suites() {
+  local path plugin=false site=false
+
+  while IFS= read -r -d '' path; do
+    case "$path" in
+      .mise/tasks/site/affected|.mise/tasks/site/cover|.mise/tasks/site/test|\
+      tests/plugin/common/*|tests/plugin/tsconfig.json|\
+      site/.vitepress/vitest.config.ts|site/.vitepress/tsconfig.json|\
+      site/.vitepress/*/settings/*|site/.vitepress/*/settings-page.tsx|\
+      tests/site/*/settings/*|tests/site/common/data/settings.ts|\
+      tests/site/common/modules.ts)
+        plugin=true
+        site=true
+        ;;
+      site/*|tests/site/*|.mise/tasks/site/*)     site=true ;;
+      tests/plugin/*|src/platform/*|src/index.ts) plugin=true ;;
+      *)
+        plugin=true
+        site=true
+        ;;
+    esac
+  done
+
+  [[ $plugin == true || $site == true ]] || return 1
+  echo "plugin=$plugin"
+  echo "site=$site"
+}
+
+if [[ ${GITHUB_EVENT_NAME:-} == pull_request && -n ${PR_BASE:-} && -n ${PR_HEAD:-} ]] &&
+   suites=$(
+     git diff --name-only --no-renames -z "$PR_BASE...$PR_HEAD" -- | select_suites
+   )
+then
+  echo "$suites" >> "$GITHUB_OUTPUT"
+else
+  printf 'plugin=true\nsite=true\n' >> "$GITHUB_OUTPUT"
+fi

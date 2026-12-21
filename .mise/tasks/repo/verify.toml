@@ -31,6 +31,7 @@ run         = [
     "plugin:typecheck",
     "plugin:vet",
     "repo:audit",
+    "repo:lint:toml",
     "repo:lint:workflows",
     "repo:scour",
     "site:cover",

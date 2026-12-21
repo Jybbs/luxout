@@ -4,4 +4,4 @@
 #MISE outputs     = ["node_modules/.bin/vitest"]
 #MISE sources     = ["bun.lock", "package.json"]
 
-bun install --frozen-lockfile --ignore-scripts
+bun --no-orphans install --frozen-lockfile --ignore-scripts

@@ -11,13 +11,19 @@ git clone https://github.com/Jybbs/luxout.git
 mise trust luxout
 mise -C luxout install
 cd luxout
-bun install --frozen-lockfile --ignore-scripts
+bun --no-orphans install --frozen-lockfile --ignore-scripts
 mise doctor project
 ```
 
 As soon as `cd` runs, mise puts the `.mise/bin` wrappers on the path beside the releases `.mise/config.toml` pins, even when the block is pasted whole. The `bun` on the next line is therefore the pinned release, and it installs the packages alone, running no script `package.json` declares, so `dist/` comes only from `mise run build`. Once it has filled `node_modules/`, each program a task runs from the package's dependencies (*`tsc` and `vitest` among them*) runs by name through its wrapper. `mise doctor project` then runs the readiness checks `.mise/config.toml` declares under `[doctor.checks]`, reporting each that fails beside the command that fixes it. They confirm that every pinned tool is installed and that Bash, Git 2.35 or later, and tar are on the path, since the suites start each of the three and mise pins no release of them. `mise run check` and `mise run ci` each open on the same checks.
 
 ## Checking a Change
+
+Worktrees share Bun’s global download cache and install their own `node_modules/` from frozen lockfiles. CI warms the root and each Homebridge fixture on separate runners so each cache contains only the downloads for its lockfile. Cache keys include the runner platform and Bun version.
+
+`hk check --all` runs the same two tasks as the TOML and Workflows rows in CI. `mise run repo:lint:toml` checks tracked TOML with Taplo. `mise run repo:lint:workflows` runs actionlint and zizmor.
+
+Every ready pull request runs the repository checks, including the advisory check for every lockfile. CI selects the plugin and site jobs from the changes since the merge base. Shared inputs, unknown paths, and manual runs select both suites. The plugin suite exercises `site:affected`, `site:cover`, and `site:test`, so changes to those tasks or their shared test setup run both suites. Only the Warm workflow on `main` saves caches. Release, draft, and deploy jobs use fresh tools.
 
 `mise run check` runs `mise doctor project`, then `mise run lockfile`, which fails on a pin `.mise/mise.lock` does not record and on a locked version nothing in `.mise/` declares any longer, reading only the checkout, and the plugin's and the site's type and lint checks beside `mise run survey`, which audits the cross-config pins, every task, the workflows, and every TypeScript line's length. It then runs the tests Vitest selects as affected by the branch's changes since its merge base with `origin/main`, else with a local `main`, running every test where neither exists, through `mise run affected` for the plugin and `mise run site:affected` for the site, and it is the check to run before each commit. `mise run ci` runs `mise doctor project` and then every check a pull request runs in CI, on the release of Node `.mise/config.toml` pins, carrying each check to its end where another fails and finishing on the list of each that failed. CI runs the plugin's suite again on the oldest releases of Node 22 and 24 that `engines` in `package.json` admits, and `mise run plugin:test:22` and `mise run plugin:test:24` run those suites locally once `mise install --include-task-tools` has installed both releases. After an edit to any `package.json` or to `.mise/config.toml`, run `mise run relock` to re-resolve each lockfile against its manifest, since `mise run ci` fails on a lockfile that no longer matches its manifest. Each `bunfig.toml` below the root, and `mise run relock` for the root, holds new packages to a three-day release window, and `mise run lock:audit` fails on an advisory against a pinned tool or a locked package, with `AUDIT_IGNORE` in `.mise/config.toml` setting one aside while its advisory names no patched release. `mise run lift` lists each pin behind its newest release as a table, and `mise run lift --try --write` writes the lift in place and relocks once `mise run ci` passes on it in a scratch clone. `mise tasks` lists every task with its description.
 
