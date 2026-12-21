@@ -28,7 +28,10 @@ const TYPED = /^([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)$/u
  * region, and country, and the modal's Save writes that block to `config.json`.
  */
 export class LocationPage {
+  readonly #alias      : string
+  #baseline            : PluginBlock
   #block               : PluginBlock
+  #edits               : PluginBlock | undefined
   readonly #empty      : HTMLElement
   readonly #fail       : (error: unknown) => void
   readonly #homebridge : IHomebridgePluginUi
@@ -37,10 +40,14 @@ export class LocationPage {
   readonly #listbox    : HTMLUListElement
   readonly #longitude  : HTMLOutputElement
   #options             : ListCollection<Option>
+  #pending             : { block: PluginBlock, edits: PluginBlock | undefined } | undefined
   readonly #place      : HTMLOutputElement
   readonly #query      : HTMLInputElement
+  #searching           : symbol | undefined
   readonly #template   : HTMLLIElement
   readonly #unkept     : HTMLElement
+  #choice              = 0
+  #saving              = Promise.resolve()
 
   readonly #machine = new VanillaMachine(machine, {
     collection        : collection.empty(),
@@ -73,7 +80,9 @@ export class LocationPage {
     homebridge : IHomebridgePluginUi,
     language   : string
   ) {
+    this.#alias      = alias
     this.#block      = PluginBlock.from(alias, blocks)
+    this.#baseline   = this.#block
     this.#empty      = find(document, '#empty', HTMLElement)
     this.#fail       = (error) => homebridge.toast.error(message(error))
     this.#homebridge = homebridge
@@ -92,7 +101,23 @@ export class LocationPage {
       this.#submit().catch(this.#fail)
     })
     homebridge.addEventListener('configChanged', (event) => {
-      if (event instanceof MessageEvent) this.#block = PluginBlock.from(alias, event.data)
+      if (!(event instanceof MessageEvent)) return
+
+      const block   = PluginBlock.changed(alias, event.data)
+      const pending = this.#pending
+
+      if (!block) return
+      if (pending?.block.sameLocation(block)) {
+        this.#edits = this.#edits && this.#edits !== pending.edits
+                    ? block.withEdits(pending.block, this.#edits)
+                    : block
+        return
+      }
+      if (!this.#block.sameLocation(block)) this.#choice++
+
+      this.#edits = block
+      this.#block = block
+      this.#show()
     })
 
     this.#machine.subscribe(() => this.#render())
@@ -118,13 +143,18 @@ export class LocationPage {
    * they round to, named by `match` where the user confirmed one.
    */
   async #keep(coordinates: Coordinates, match?: Match): Promise<void> {
-    const place: Coordinates = await this.#homebridge.request('/check', coordinates)
+    const choice = ++this.#choice
 
-    this.#block = this.#block.located(place, match)
+    try {
+      const place: Coordinates = await this.#homebridge.request('/check', coordinates)
 
-    await this.#homebridge.updatePluginConfig(this.#block.blocks)
-
-    this.#show()
+      if (choice !== this.#choice) return
+      this.#saving = this.#saving.then(() => this.#save(choice, place, match)).catch((error) => {
+        if (choice === this.#choice) this.#fail(error)
+      })
+    } catch (error) {
+      if (choice === this.#choice) this.#fail(error)
+    }
   }
 
   /**
@@ -166,15 +196,55 @@ export class LocationPage {
     }
   }
 
+  /**
+   * Reads the form when this write reaches the front of the queue. A change
+   * reported during a read or write takes precedence over its older snapshot.
+   */
+  async #save(choice: number, place: Coordinates, match?: Match): Promise<void> {
+    if (choice !== this.#choice) return
+
+    const before = this.#edits
+    const blocks = await this.#homebridge.getPluginConfig()
+
+    if (choice !== this.#choice) return
+
+    const current = PluginBlock.from(this.#alias, blocks)
+    const edits   = this.#edits
+    const form    = edits === undefined ? current
+                  : edits === before ? current.withEdits(this.#baseline, edits)
+                  : edits.withEdits(this.#baseline, current)
+    const block   = form.located(place, match)
+
+    this.#pending = { block, edits }
+    try {
+      await this.#homebridge.updatePluginConfig(block.blocks)
+
+      this.#baseline = block
+      if (this.#edits === edits) this.#edits = undefined
+      if (choice !== this.#choice) return
+
+      this.#block = this.#edits?.located(place, match) ?? block
+      this.#show()
+    } finally {
+      this.#pending = undefined
+    }
+  }
+
   async #search(query: string): Promise<void> {
-    this.#homebridge.showSpinner()
+    const search = Symbol()
+
+    if (!this.#searching) this.#homebridge.showSpinner()
+    this.#searching = search
 
     try {
       const answers: Answer[] = await this.#homebridge.request('/search', { language: this.#language, query })
 
+      if (this.#searching !== search) return
       this.#list(answers.map(({ country, name, place, region }) => new Match(name, place, country, region)))
+    } catch (error) {
+      if (this.#searching === search) this.#fail(error)
     } finally {
-      this.#homebridge.hideSpinner()
+      if (this.#searching === search) this.#stopSearch()
     }
   }
 
@@ -188,6 +258,13 @@ export class LocationPage {
     name(this.#place, match)
   }
 
+  #stopSearch(): void {
+    if (!this.#searching) return
+
+    this.#searching = undefined
+    this.#homebridge.hideSpinner()
+  }
+
   async #submit(): Promise<void> {
     const query = this.#query.value.trim()
 
@@ -197,8 +274,12 @@ export class LocationPage {
 
     this.#list([])
 
-    if (!typed) return this.#search(query)
+    if (!typed) {
+      this.#choice++
+      return this.#search(query)
+    }
 
+    this.#stopSearch()
     return this.#keep({ latitude: Number(typed[1]), longitude: Number(typed[2]) })
   }
 }

@@ -49,6 +49,22 @@ it.each(levels)('bounds $key to the range CurrentAmbientLightLevel accepts', ({ 
   expect({ maximum, minimum }).toEqual({ maximum: props.maxValue, minimum: props.minValue })
 })
 
+it('requires a name on each threshold in the form and at launch', () => {
+  expect(schema.schema.properties.thresholds.items.required).toEqual(['name'])
+  expect(fields.name).toMatchObject({ maxLength: 47, minLength: 1, type: 'string' })
+  expect(ThresholdEntry.parse({}, 0)).toBeInstanceOf(ThresholdFault)
+})
+
+it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48)])(
+  'rejects %j in the form and at launch',
+  (name) => {
+    const rule = fields.name
+
+    expect(name.length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(false)
+    expect(ThresholdEntry.parse({ name }, 0)).toBeInstanceOf(ThresholdFault)
+  }
+)
+
 it('caps the name so the serial it gives fits the length SerialNumber accepts', () => {
   const name   = 'N'.repeat(fields.name.maxLength)
   const length = new hap.Characteristic.SerialNumber().props.maxLen
@@ -58,13 +74,16 @@ it('caps the name so the serial it gives fits the length SerialNumber accepts', 
 })
 
 it.each([
-  'Dark Outside', 'Café 2', "Jo's Porch, East", 'D', '7', '!', ' Dusk', 'Dusk!', 'Dusk 🌙'
+  'A', 'Hall 2', 'Café 2', "Jo's Porch, East", '家’s 9', '7', '!', ' Dusk', 'Dusk!', 'Dusk 🌙'
 ])('accepts the name %s only where HAP-NodeJS accepts it', (name) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
   new hap.Service.OccupancySensor(name)
 
-  expect(ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry).toBe(warn.mock.calls.length === 0)
+  const accepted = warn.mock.calls.length === 0
+
+  expect(new RegExp(fields.name.pattern, 'u').test(name)).toBe(accepted)
+  expect(ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry).toBe(accepted)
 })
 
 it('derives the serial of an entry from its name alone, whatever its levels', () => {

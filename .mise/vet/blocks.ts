@@ -25,7 +25,7 @@ interface Property {
   oneOf?      : { const?: unknown, enum?: unknown[] }[]
   pattern?    : string
   properties? : Record<string, Property>
-  required?   : boolean
+  required?   : boolean | string[]
   type?       : string
 }
 

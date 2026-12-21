@@ -1,5 +1,6 @@
-import { readFile, rename, writeFile } from 'node:fs/promises'
-import { join }                        from 'node:path'
+import { randomUUID }                      from 'node:crypto'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { join }                            from 'node:path'
 
 import type { Place }     from '../config/place.js'
 import { ForecastWindow } from './window.js'
@@ -36,10 +37,15 @@ export class WindowStore {
    * it into place, so a write that stops partway leaves the previous file.
    */
   async write(window: ForecastWindow): Promise<void> {
-    const temporary = `${this.#path}.tmp`
+    const temporary = `${this.#path}.${randomUUID()}.tmp`
 
-    await writeFile(temporary, JSON.stringify(window), { flush: true })
-    await rename(temporary, this.#path)
+    try {
+      await writeFile(temporary, JSON.stringify(window), { flag: 'wx', flush: true })
+      await rename(temporary, this.#path)
+    } catch (error) {
+      await rm(temporary, { force: true })
+      throw error
+    }
   }
 }
 

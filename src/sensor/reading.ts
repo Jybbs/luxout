@@ -50,10 +50,13 @@ export class Reading {
 
   /**
    * Derives the cloud factor of every later reading from `window`, carrying the
-   * daylight steps of the factor it replaces.
+   * daylight steps of the factor it replaces. Refreshes a clear-sky fallback
+   * as soon as a window arrives.
    */
   use(window: ForecastWindow): void {
     this.#factor = this.#estimator.derive(window, this.#factor)
+
+    if (this.#fallback) this.#read()
   }
 
   #read(): void {

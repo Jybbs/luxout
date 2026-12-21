@@ -12,6 +12,11 @@ import * as clock         from './clock.ts'
 import forecast           from './forecast.json' with { type: 'json' }
 import { clampLux }       from './homekit.ts'
 
+/** The sample day's drawings use one cloud factor per recorded step. */
+interface Recording extends ForecastWindow {
+  readonly irradiances: readonly number[]
+}
+
 const MIDNIGHT                          = Date.UTC(2026, 9, 4, 4)  // October 4, 2026, in `timezone`
 const { latitude, longitude, timezone } = recording.results[0]!
 const clockFormat                       = clock.clockFormatIn(timezone)
@@ -42,7 +47,7 @@ export class SampleDay {
   readonly sky        : ClearSky
   readonly steps      : readonly (Interpolation['steps'] | undefined)[]  // The steps around each minute
   readonly sun        : Sun
-  readonly window     : ForecastWindow
+  readonly window     : Recording
 
   /**
    * Builds the day from the recorded forecast, failing where it no longer
@@ -52,11 +57,12 @@ export class SampleDay {
     const parsed = ForecastWindow.parse(forecast, place)
 
     if (!parsed.ok) throw new Error(parsed.message)
+    if (!complete(parsed.value)) throw new Error('The sample day is missing shortwave radiation')
 
     return new SampleDay(parsed.value)
   }
 
-  private constructor(window: ForecastWindow) {
+  private constructor(window: Recording) {
     const sky       = new ClearSky()
     const sun       = new Sun(place)
     const estimator = new Estimator(sky, sun)
@@ -136,6 +142,10 @@ export class SampleDay {
   refractedAt(time: number): number {
     return this.sky.refracted(this.sun.altitude(new Date(time)))
   }
+}
+
+function complete(window: ForecastWindow): window is Recording {
+  return window.irradiances.every((value) => value !== null)
 }
 
 /**

@@ -7,6 +7,7 @@ import { expect, vi }                      from 'vitest'
 import { LuxoutPlatform }         from '../../../src/platform/dynamic.js'
 import { OUTSIDE, OutsideSensor } from '../../../src/sensor/outside.js'
 import { Sensor }                 from '../../../src/sensor/sensor.js'
+import { FetchSchedule }          from '../../../src/weather/schedule.js'
 import { WindowStore }            from '../../../src/weather/store.js'
 import { answering }              from '../common/fetch.js'
 import * as homebridge            from '../common/homebridge.js'
@@ -21,7 +22,7 @@ const MINUTE = 60_000
  * a case answers through it, and `start`, which builds a platform on a block
  * that requests through that `fetch` and draws its hourly fetch at 03:00:00,
  * hands it each accessory the cache restored, and fires `didFinishLaunching`.
- * `launch` runs `start` and waits for the first reading the platform logs.
+ * `launch` runs `start` and waits for the initial refresh to settle.
  */
 const test = homebridge.test
   .extend('fetch', () => vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed')))
@@ -35,10 +36,11 @@ const test = homebridge.test
 
     bridge.emit('didFinishLaunching')
   })
-  .extend('launch', ({ log, start }) => async (block: object, ...accessories: PlatformAccessory[]) => {
-    start(block, ...accessories)
+  .extend('launch', ({ start }) => async (block: object, ...accessories: PlatformAccessory[]) => {
+    const schedule = vi.spyOn(FetchSchedule.prototype, 'start')
 
-    await vi.waitUntil(() => vi.mocked(log.debug).mock.lastCall)
+    start(block, ...accessories)
+    await schedule.mock.results[0]?.value
   })
 const window = spaced(Array(28).fill(400), delhi, '2026-10-11T01:00:00Z')
 
@@ -124,19 +126,36 @@ test(
     await launch(delhi)
 
     expect(vi.mocked(log.debug).mock.lastCall?.[0]).toContain('interpolated between')
-    expect(log.warn).not.toHaveBeenCalled()
+    expect(log.warn).toHaveBeenCalledOnce()
     expect(fetch).not.toHaveBeenCalled()
   }
 )
 
 test(
-  'reads at once from the forecast it fetches at launch where none is stored',
-  async ({ fetch, launch, log }) => {
-    fetch.mockResolvedValue(Response.json(window))
-    await launch(delhi)
+  'reads the current location while the first fetch waits, then immediately applies its forecast',
+  async ({ bridge, fetch, launch, log, scratch }) => {
+    const pending = Promise.withResolvers<Response>()
+    const outside = bridge.cached()
 
-    expect(vi.mocked(log.debug).mock.calls[0]?.[0]).toContain('interpolated between')
-    expect(log.warn).not.toHaveBeenCalled()
+    await new WindowStore(scratch).write(spaced([10, 10], boston, '2026-10-11T02:00:00Z'))
+    fetch.mockReturnValue(pending.promise)
+    const launched = launch(delhi, outside)
+
+    expect(vi.mocked(log.debug).mock.calls[0]?.[0]).toContain('since no forecast covers the minute')
+    const first = Number(homebridge.level(outside).value)
+
+    expect(first).toBeCloseTo(22190, -1)
+    await vi.waitUntil(() => fetch.mock.lastCall)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(homebridge.level(outside).value).toBeGreaterThan(first)
+    expect(log.warn).toHaveBeenCalledOnce()
+
+    pending.resolve(Response.json(window))
+    await launched
+
+    expect(vi.mocked(log.debug).mock.lastCall?.[0]).toContain('interpolated between')
+    expect(homebridge.level(outside).value).toBeGreaterThan(40000)
+    await expect(new WindowStore(scratch).read(delhi)).resolves.toEqual(window)
   }
 )
 
@@ -148,8 +167,8 @@ test(
 
     expect(vi.mocked(log.debug).mock.lastCall?.[0]).toContain('since no forecast covers the minute')
     expect(vi.mocked(log.warn).mock.calls).toEqual([
-      ['Open-Meteo could not be reached'],
-      ['Outside reads the clear sky alone until a forecast covers the present']
+      ['Outside reads the clear sky alone until a forecast covers the present'],
+      ['Open-Meteo could not be reached']
     ])
   }
 )
@@ -157,7 +176,8 @@ test(
 test(
   'requests through the global fetch where Homebridge builds the platform from its three arguments',
   async ({ bridge, log }) => {
-    const fetch = answering(Response.json(window))
+    const fetch    = answering(Response.json(window))
+    const schedule = vi.spyOn(FetchSchedule.prototype, 'start')
 
     vi.stubGlobal('fetch', fetch)
     new LuxoutPlatform(
@@ -166,7 +186,7 @@ test(
       bridge.api
     )
     bridge.emit('didFinishLaunching')
-    await vi.waitUntil(() => vi.mocked(log.debug).mock.lastCall)
+    await schedule.mock.results[0]?.value
 
     expect(fetch).toHaveBeenCalledOnce()
     expect(log.error).not.toHaveBeenCalled()
@@ -182,7 +202,7 @@ test('leaves no timer running once Homebridge shuts down', async ({ bridge, laun
 })
 
 test(
-  'starts no reading where shutdown comes before the stored forecast is read',
+  'stops after one immediate reading where shutdown comes before the stored forecast is read',
   async ({ bridge, fetch, log, start }) => {
     const read = Promise.withResolvers<undefined>()
 
@@ -192,9 +212,40 @@ test(
     read.resolve(undefined)
     await vi.advanceTimersByTimeAsync(MINUTE)
 
-    expect(log.debug).not.toHaveBeenCalled()
+    expect(log.debug).toHaveBeenCalledOnce()
     expect(fetch).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
+  }
+)
+
+test(
+  'stops reading and aborts the pending refresh at shutdown, ignoring a late answer',
+  async ({ bridge, fetch, launch, log, scratch }) => {
+    const pending = Promise.withResolvers<Response>()
+    const stored  = spaced([100, 100], delhi, '2026-10-11T02:00:00Z')
+    const store   = new WindowStore(scratch)
+    const outside = bridge.cached()
+
+    await store.write(stored)
+    fetch.mockReturnValue(pending.promise)
+    const launched = launch(delhi, outside)
+
+    await vi.waitUntil(() => fetch.mock.lastCall)
+    const current = homebridge.level(outside).value
+
+    expect(current).toBeLessThan(15000)
+    expect(vi.mocked(log.debug).mock.lastCall?.[0]).toContain('interpolated between')
+    bridge.emit('shutdown')
+    expect(fetch.mock.lastCall?.[1]?.signal?.aborted).toBe(true)
+
+    pending.resolve(Response.json(window))
+    await launched
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+
+    expect(homebridge.level(outside).value).toBe(current)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
+    await expect(store.read(delhi)).resolves.toEqual(stored)
   }
 )
 
@@ -327,7 +378,7 @@ test(
 )
 
 test(
-  'compares the first reading against the forecast the launch fetches, not the clear sky alone',
+  'updates a threshold from the initial clear sky to the forecast as soon as it arrives',
   async ({ bridge, fetch, launch, log }) => {
     fetch.mockResolvedValue(Response.json(spaced(Array(28).fill(150), delhi, '2026-10-11T01:00:00Z')))
     await launch({ ...DELHI, thresholds: [{ name: 'Glare', offLux: 19000, onLux: 20000 }] })
@@ -336,7 +387,7 @@ test(
       .find(({ displayName }) => displayName === 'Glare')
 
     expect(glare && homebridge.detection(glare).value).toBe(0)
-    expect(log.info).not.toHaveBeenCalled()
+    expect(vi.mocked(log.info).mock.calls.map((call) => call[2])).toEqual(['on', 'off'])
   }
 )
 

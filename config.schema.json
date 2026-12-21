@@ -45,12 +45,15 @@
         "type": "array",
         "items": {
           "type": "object",
+          "required": ["name"],
           "properties": {
             "name": {
               "title": "Name",
               "description": "The name the sensor takes in the Home app, where a new name adds a new sensor in place of the old one. It starts and ends on a letter or a number, and holds only letters, numbers, spaces, apostrophes, and & ! . _ : ; ( ) / , -",
               "type": "string",
-              "maxLength": 47
+              "minLength": 1,
+              "maxLength": 47,
+              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{N}\\p{Zs}’'&!._:;()/,-]*[\\p{L}\\p{N}])?$"
             },
             "onLux": {
               "title": "On Level",
