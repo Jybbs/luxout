@@ -19,7 +19,7 @@ const LEADS = [
 ]
 const READINGS = [
   {
-    name : 'Clear-sky efficacy, clamped into the range HomeKit accepts',
+    name : 'Clear-sky efficacy, corrected from -6° to 5° of sun, clamped into the range HomeKit accepts',
     read : ({ clearSky }: Pair) => clearSky
   },
   {

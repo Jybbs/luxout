@@ -1,9 +1,10 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "workflows"
-#MISE description = "Audit every workflow and composite action under `.github/` with zizmor, passing any further arguments to it"
+#MISE description = "Check workflows with actionlint and audit every workflow and composite action under `.github/` with zizmor, passing any further arguments to it"
 #MISE sources     = [".github/**", ".mise/config.toml", ".mise/mise.lock"]
 
 format=plain
 [[ -z "${GITHUB_ACTIONS:-}" ]] || format=github
 
+actionlint
 zizmor --format "$format" --offline --strict-collection "$@" .github

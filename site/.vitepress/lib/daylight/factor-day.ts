@@ -101,7 +101,7 @@ function curvePlot({ altitudes, clearSkies, sky }: SampleDay): CurvePlot {
   const x      = scaleLinear(ALTITUDES, [0, WIDTH])
   const y      = scaleLog(LUX, [AXIS, TOP]).clamp(true)
   const degree = range(ALTITUDES[0], ALTITUDES[1] + 0.01, 0.5)
-  const top    = (altitude: number) => y(sky.illuminance(altitude))
+  const top    = (altitude: number) => y(sky.corrected(altitude))
 
   return {
     area    : area<number>().digits(1).x(x).y0(AXIS).y1(top)(degree)!,
@@ -183,9 +183,9 @@ export function factorDay(day: SampleDay): FactorDay {
     terms   : [
       {
         figures : minutes.map((minute) => format.formatLux(clearSkies[minute]!)),
-        label   : 'Circular 171’s clear-sky lux against the sun’s altitude, the minute’s altitude marked',
+        label   : 'Clear-sky lux with the twilight correction, the minute’s altitude marked',
         name    : 'Clear sky',
-        note    : 'Circular 171 gives the clear sky’s lux from the sun’s altitude alone, and the sample '
+        note    : 'The plugin applies the twilight correction to Circular 171’s curve. The sample '
                 + `day’s sun peaks at ${format.formatDegrees(max(altitudes)!)}.`,
         sources : minutes.map((minute) => `The sun at ${format.formatDegrees(altitudes[minute]!)}`),
         unit    : 'lux'
@@ -203,9 +203,9 @@ export function factorDay(day: SampleDay): FactorDay {
         figures : minutes.map((minute) => format.formatLux(readings[minute]!)),
         label   : `HomeKit’s range from ${span} lux, the clear sky above it and the reading on it`,
         name    : 'Reading',
-        note    : `HomeKit accepts ${span} lux, so the plugin clamps into that range the clear sky times `
-                + `the factor below ${PEREZ_FLOOR}° of sun, or the forecast’s sunlight times the Perez `
-                + 'efficacy from there up, before writing it.',
+        note    : `The plugin clamps the reading to ${span} lux. From ${PEREZ_FLOOR}° of sun it uses `
+                + 'forecast sunlight times the Perez efficacy when available. Otherwise it uses the '
+                + 'clear sky times the cloud factor.',
         sources : minutes.map((minute) => heldWord(raw[minute]!)),
         unit    : 'lux'
       }

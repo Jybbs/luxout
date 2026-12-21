@@ -48,6 +48,11 @@ const MARKS = {
   pin: () => [
     <path class={INK} d="M22 28C22 28 12 17.5 12 11A10 10 0 0 1 32 11C32 17.5 22 28 22 28Z" />,
     <circle class={INK} cx="22" cy="11" r="3.4" />
+  ],
+
+  rays: () => [
+    <path class={INK} d="M2 26H42M22 2V9M8 7L13 12M36 7L31 12M2 19H8M42 19H36" />,
+    <path class="fill-estimate stroke-ink stroke-[1.5]" d="M12 26A10 10 0 0 1 32 26Z" />
   ]
 } satisfies Record<Source['mark'], () => VNode[]>
 const { sources } = data
@@ -63,26 +68,27 @@ export const SourceLamps = defineComponent({
   setup() {
     const id      = useId()
     const root    = shallowRef<HTMLElement>()
-    const chosen  = shallowRef(sources[0]!.name)
+    const chosen  = shallowRef(0)
     const speech  = new Speech(root)
     const service = useMachine(radio.machine, computed(() => ({
       id            : id,
       name          : 'source',
       onValueChange : ({ value }: radio.ValueChangeDetails) => choose(value!),
       orientation   : 'horizontal' as const,
-      value         : chosen.value
+      value         : sources[chosen.value]!.mark
     })))
     const api    = computed(() => radio.connect(service, normalizeProps))
-    const pauses = new Pauses((name: string) => api.value.setValue(name))
-    const choose = (name: string) => {
-      const { says, terms } = sources.find((source) => source.name === name)!
+    const pauses = new Pauses((mark: string) => api.value.setValue(mark))
+    const choose = (mark: string) => {
+      const at              = sources.findIndex((source) => source.mark === mark)
+      const { says, terms } = sources[at]!
 
-      chosen.value = name
+      chosen.value = at
       speech.say(`${says} ${terms}.`)
     }
 
     return () => {
-      const at    = sources.findIndex(({ name }) => name === chosen.value)
+      const at    = chosen.value
       const style = { '--lit': at, '--sources': sources.length, '--tone': toneOf(sources[at]!) }
 
       return (
@@ -92,23 +98,23 @@ export const SourceLamps = defineComponent({
             <span {...api.value.getLabelProps()} class="sr-only">The sources the reading rests on</span>
             {...sources.map((source) => (
               <label
-                {...mergeProps(api.value.getItemProps({ value: source.name }), {
-                  onPointerenter : (event: PointerEvent) => pauses.rest(event, source.name),
+                {...mergeProps(api.value.getItemProps({ value: source.mark }), {
+                  onPointerenter : (event: PointerEvent) => pauses.rest(event, source.mark),
                   onPointerleave : pauses.dwell.stop
                 })}
                 class="source-lamps-lamp"
                 style={{ '--tone': toneOf(source) }}
               >
-                <span {...api.value.getItemControlProps({ value: source.name })} class="source-lamps-orb">
+                <span {...api.value.getItemControlProps({ value: source.mark })} class="source-lamps-orb">
                   <svg aria-hidden class="block h-5.5 w-8 overflow-visible" viewBox="0 0 44 30">
                     {...MARKS[source.mark]()}
                   </svg>
                 </span>
-                <span {...api.value.getItemTextProps({ value: source.name })} class="source-lamps-name">
+                <span {...api.value.getItemTextProps({ value: source.mark })} class="source-lamps-name">
                   {source.name}
                 </span>
                 <span class="source-lamps-role widget-caps">{source.role}</span>
-                <input {...api.value.getItemHiddenInputProps({ value: source.name })} />
+                <input {...api.value.getItemHiddenInputProps({ value: source.mark })} />
               </label>
             ))}
           </div>

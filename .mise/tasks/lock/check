@@ -36,32 +36,24 @@ done
 "$aged" || exit 1
 
 for dir in $(bun_packages); do
-  bun install --cwd "$dir" --dry-run --frozen-lockfile
+  bun --no-orphans install --cwd "$dir" --dry-run --frozen-lockfile
 done
 
 mise lock --check
 
+lock='JSON.stringify('
+lock+='Bun.TOML.parse(await Bun.file(".mise/mise.lock").text()).tools ?? {}'
+lock+=')'
+
 locked=$(
-  awk '
-    /^\[\[tools\./ {
-      name = $0
-      sub(/^\[\[tools\./, "", name)
-      sub(/\]\]$/, "", name)
-      gsub(/"/, "", name)
-      next
-    }
-    name && /^specifiers = / {
-      list = $0
-      sub(/^[^[]*\[/, "", list)
-      sub(/\].*$/, "", list)
-      count = split(list, specs, /, */)
-      for (i = 1; i <= count; i++) {
-        gsub(/"/, "", specs[i])
-        print name "@" specs[i]
-      }
-      name = ""
-    }
-  ' .mise/mise.lock | sort --unique
+  bun --print "$lock" \
+    | jq --raw-output '
+      to_entries[]
+      | .key as $tool
+      | .value[].specifiers[]
+      | "\($tool)@\(.)"
+    ' \
+    | sort --unique
 )
 
 pins='Object.entries(require("./.mise/config.toml").tools ?? {})'

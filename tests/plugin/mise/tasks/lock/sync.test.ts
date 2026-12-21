@@ -6,7 +6,7 @@ import { plant, test }        from '../../../common/scratch.js'
 import { type SyncRun, sync } from '../../../common/sync.js'
 
 const BAKE    = PACKAGES.map((dir) => [
-  'bun', 'install', '--cwd', dir, '--lockfile-only',
+  'bun', '--no-orphans', 'install', '--cwd', dir, '--lockfile-only',
   ...dir === '.' ? ['--minimum-release-age=259200'] : []
 ])
 const MISSING = ['mise', 'ls', '--json', '--missing', '--no-global']

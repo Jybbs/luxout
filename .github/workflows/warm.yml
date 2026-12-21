@@ -1,0 +1,100 @@
+name: 🔆 Warm
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  warm:
+    name            : 🌤️ Warm ${{ matrix.tools }}
+    if              : github.ref == 'refs/heads/main'
+    runs-on         : ubuntu-26.04
+    timeout-minutes : 15
+
+    steps:
+      - name : Check out the repository
+        uses : actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name : Cache the selection
+        uses : $/.github/actions/provision
+        with:
+          cache    : warm
+          packages : ${{ matrix.packages || 'none' }}
+          tools    : ${{ matrix.tools }}
+
+      - name : Audit every lockfile even on a cache hit
+        if   : matrix.tools == 'bun gh jq'
+        run  : mise run lock:audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - tools : actionlint zizmor
+          - tools : biome bun node
+          - tools : bun gh jq
+          - packages : homebridge
+            tools    : bun jq
+          - packages : floor
+            tools    : bun jq node
+          - tools : bun jq node@22.23.5
+          - tools : bun jq node@24.22.3
+          - packages : pinned
+            tools    : bun lychee node
+          - packages : root
+            tools    : bun node
+          - tools : jq
+          - tools : taplo
+
+  brief:
+    name            : ✨ Reading
+    if              : always() && github.ref == 'refs/heads/main'
+    runs-on         : ubuntu-26.04
+    timeout-minutes : 5
+
+    needs:
+      - warm
+
+    steps:
+      - name : Check out the repository
+        uses : actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name : Provision the gate's tools
+        uses : $/.github/actions/provision
+        with:
+          cache : restore
+          tools : jq
+
+      - name : Render the run's brief
+        run  : mise run gha:brief
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+
+on:
+  push:
+    branches:
+      - main
+
+    paths:
+      - .github/actions/**
+      - .github/workflows/ci.yml
+      - .github/workflows/warm.yml
+      - .mise/config.toml
+      - .mise/lib/lock.sh
+      - .mise/mise.lock
+      - .mise/tasks/plugin/bake
+      - .mise/tasks/plugin/lines.toml
+      - '**/bun.lock'
+      - '**/bunfig.toml'
+      - '**/package.json'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read

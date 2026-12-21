@@ -50,6 +50,7 @@ export async function affected(
   planted                                                                : Record<string, string>
 ): Promise<{ ran: boolean, status: number | null }> {
   await plant(repo, planted)
+  await mkdir(join(scratch, 'bin'), { recursive: true })
   await Promise.all([
     ...[
       ...copied,
@@ -59,7 +60,7 @@ export async function affected(
       'tests/plugin/common/tags.ts',
       'tests/plugin/common/triggers.ts'
     ].map((file) => cp(join(root, file), join(repo, file))),
-    cp(join(fixtures, 'mise.sh'), join(scratch, 'bin', 'mise')),
+    symlink(join(fixtures, 'mise.sh'), join(scratch, 'bin', 'mise')),
     ...Object.entries({ ...linked, node_modules: join(root, 'node_modules') }).map(async ([link, target]) => {
       await mkdir(dirname(join(repo, link)), { recursive: true })
       await symlink(target, join(repo, link))

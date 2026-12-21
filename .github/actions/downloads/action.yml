@@ -1,0 +1,40 @@
+name        : Downloads
+description : Restore one Bun package cache and populate it only in the main branch warmer
+
+inputs:
+  package:
+    description : Directory holding the manifest and lockfile
+    required    : true
+
+  version:
+    description : Pinned Bun release
+    required    : true
+
+  warm:
+    description : Whether this is the warm job on main
+    default     : 'false'
+
+runs:
+  using: composite
+
+  steps:
+    - name : Restore the downloads
+      id   : restore
+      uses : actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key  : bun-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ inputs.package }}-${{ hashFiles(format('{0}/bun.lock', inputs.package)) }}
+        path : ~/.bun/install/cache
+
+    - name  : Fetch the locked packages without running lifecycle scripts
+      if    : ${{ inputs.warm == 'true' && steps.restore.outputs.cache-hit != 'true' }}
+      run   : bun --no-orphans install --cwd "$PACKAGE" --frozen-lockfile --ignore-scripts
+      shell : bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+
+    - name : Save only the downloads
+      if   : ${{ inputs.warm == 'true' && steps.restore.outputs.cache-hit != 'true' }}
+      uses : actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key  : ${{ steps.restore.outputs.cache-primary-key }}
+        path : ~/.bun/install/cache

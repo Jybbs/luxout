@@ -26,9 +26,15 @@ const PINS     = [
   ' [pins].flat().map((pin) => `${tool}@${pin.version ?? pin}`))',
   '.join("\\n")'
 ].join('')
+const LOCKED   = [
+  'bun', '--print', 'JSON.stringify(Bun.TOML.parse(await Bun.file(".mise/mise.lock").text()).tools ?? {})'
+]
 const DECLARED = ['bun', '--print', PINS]
 const BLOCK    = /^\[\[tools\.jq\]\]\n[\s\S]*?(?=^\[\[tools\.)/m
-const BUN      = PACKAGES.map((dir) => ['bun', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'])
+const BUN      = PACKAGES.map((dir) => [
+  'bun', '--no-orphans', 'install', '--cwd', dir, '--dry-run', '--frozen-lockfile'
+])
+const COMMANDS = [...AGES, ...BUN, LOCKED, DECLARED]
 const EXTRA    = '[[tools.jq]]\nversion = "1.0.0"\nbackend = "aqua:jqlang/jq"\nspecifiers = ["1.0.0"]\n'
 const LINE     = /^tools\s*=\s*\{ node = "(?<release>[^"]+)" \}\n/gm
 const PIN      = (tool: string): RegExp => new RegExp(`^${tool}\\s*=\\s*"(?<release>[^"]+)"\\n`, 'm')
@@ -89,7 +95,7 @@ describe.concurrent('lock:check', () => {
     expect,
     scratch
   }) => {
-    expect(await check(scratch, {})).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
+    expect(await check(scratch, {})).toMatchObject({ commands: COMMANDS, status: 0 })
   })
 
   test('passes where a pin is an inline table with a trailing comment', async ({ expect, scratch }) => {
@@ -99,15 +105,15 @@ describe.concurrent('lock:check', () => {
     )
 
     expect(await check(scratch, { config })).toMatchObject({
-      commands: [...AGES, ...BUN, DECLARED],
-      status  : 0
+      commands : COMMANDS,
+      status   : 0
     })
   })
 
   test('passes where a tool version is set in the environment', async ({ expect, scratch }) => {
     const env = { MISE_JQ_VERSION: '0.0.1' }
 
-    expect(await check(scratch, { env })).toMatchObject({ commands: [...AGES, ...BUN, DECLARED], status: 0 })
+    expect(await check(scratch, { env })).toMatchObject({ commands: COMMANDS, status: 0 })
   })
 
   test('passes where a pin lists each version the lockfile holds', async ({ expect, scratch }) => {
@@ -116,7 +122,7 @@ describe.concurrent('lock:check', () => {
     const lock   = (text: string): string => `${text}\n${BLOCK.exec(text)?.[0].replaceAll(pinned, '1.0.0')}`
 
     expect(await check(scratch, { config, lock })).toMatchObject({
-      commands : [...AGES, ...BUN, DECLARED],
+      commands : COMMANDS,
       status   : 0
     })
   })
@@ -171,13 +177,18 @@ describe.concurrent('lock:check', () => {
       stale : [...LINES.matchAll(LINE)].map(({ groups }) => `node@${groups?.release}`)
     },
     {
+      drift : { lock: (text: string) => text + EXTRA.replace('["1.0.0"]', '[\n  "1.0.0", # old\n]') },
+      kind  : 'an extra release in a multiline TOML array with a comment',
+      stale : ['jq@1.0.0']
+    },
+    {
       drift : { lock: (text: string) => `${text}\n${EXTRA}` },
       kind  : 'a version the lockfile holds beside the one the config declares',
       stale : ['jq@1.0.0']
     }
   ])('fails naming $kind', async ({ drift, stale }, { expect, scratch }) => {
     expect(await check(scratch, drift)).toMatchObject({
-      commands : [...AGES, ...BUN, DECLARED],
+      commands : COMMANDS,
       status   : 1,
       stderr   : `.mise/mise.lock locks ${stale.join(', ')}, which nothing in .mise/ declares any `
                + 'longer, so run `mise run relock`\n'

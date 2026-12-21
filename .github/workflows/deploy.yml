@@ -51,7 +51,8 @@ jobs:
         with:
           accountId       : ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           apiToken        : ${{ secrets.CLOUDFLARE_TOKEN }}
-          command         : pages deploy bundle --branch=${{ github.ref_name }} --commit-hash=${{ github.sha }} --project-name=luxout
+          command         : --version
+          postCommands    : wrangler pages deploy bundle --branch="$GITHUB_REF_NAME" --commit-hash="$GITHUB_SHA" --project-name=luxout
           wranglerVersion : 4.151.1
 
   brief:

@@ -160,8 +160,9 @@ test('reports the clamped and the unclamped bias apart where the forecast passes
     lines.slice(lines.indexOf(heading)).find((line) => line.startsWith('| Above 60°'))?.split('|')[3]
   )
 
-  expect(bias('Estimate unclamped'))
-    .toBeGreaterThan(bias('Clear-sky efficacy, clamped into the range HomeKit accepts'))
+  expect(bias('Estimate unclamped')).toBeGreaterThan(
+    bias('Clear-sky efficacy, corrected from -6° to 5° of sun, clamped into the range HomeKit accepts')
+  )
 })
 
 test('compares the two efficacies per band, and says whether Perez meets the altitude rule', async ({

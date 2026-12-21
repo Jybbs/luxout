@@ -16,19 +16,19 @@ it('stops at each tenth of a degree from −6° to 12°, with one more stop at t
 })
 
 it('rests the sun at −3°, inside the span', () => {
-  expect([degrees[rest], figures[rest]]).toEqual(['−3.0°', '68.8 lux'])
+  expect([degrees[rest], figures[rest]]).toEqual(['−3.0°', '95.5 lux'])
   expect(rest).toBeLessThan(cut)
 })
 
 it('writes each stop’s lux from the plugin’s curve', () => {
-  expect(figures[0]).toBe('2.99 lux')
-  expect(figures[cut]).toBe(`${Math.round(new ClearSky().illuminance(BRIDGE_SPAN[1]))} lux`)
+  expect(figures[0]).toBe('3.24 lux')
+  expect(figures[cut]).toBe(`${Math.round(new ClearSky().corrected(BRIDGE_SPAN[1]))} lux`)
   expect(figures.at(-1)).toBe('14,755 lux')
 })
 
 it('labels both ends of the span with the lux the plugin computes there', () => {
-  expect(low).toEqual({ word: '2.99 lux', x: 0, y: y[0] })
-  expect(high).toEqual({ word: '662 lux', x: x[cut], y: y[cut] })
+  expect(low).toEqual({ word: '3.24 lux', x: 0, y: y[0] })
+  expect(high).toEqual({ word: '625 lux', x: x[cut], y: y[cut] })
 })
 
 it('names the span’s ends and its cutoff in the words a reader hears', () => {
@@ -43,12 +43,11 @@ it('lays the stops left to right across the drawing, each to a tenth', () => {
   expect([...x, ...y].filter((place) => tenth(place) !== place)).toStrictEqual([])
 })
 
-it('climbs at every stop, with no rise at the cutoff past what the span’s slope gives', () => {
+it('climbs at every stop but the one past 5°, where the correction ends', () => {
   const rises = pairs(y).map(([left, right]) => left - right)
-  const slope = rises[0]! / (x[1]! - x[0]!)
+  const ends  = degrees.indexOf('5.0°')
 
-  expect(rises.filter((rise) => rise <= 0)).toStrictEqual([])
-  expect(rises[cut - 1]! / (x[cut]! - x[cut - 1]!)).toBeCloseTo(slope, 0)
+  expect(rises.flatMap((rise, stop) => rise <= 0 ? [stop] : [])).toStrictEqual([ends])
 })
 
 it('sets the decades on the logarithmic scale, the lowest on the floor', () => {
