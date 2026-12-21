@@ -1,11 +1,11 @@
 /** @module-tag spawns */
 import { describe } from 'vitest'
 
-import { start }       from '../../../../common/repository.js'
+import { start } from '../../../../common/repository.js'
 import { plant, test } from '../../../../common/scratch.js'
-import { sync }        from '../../../../common/sync.js'
+import { sync } from '../../../../common/sync.js'
 
-const FILES  = ['site/theme.css', 'src/index.ts', 'tests/spaced name.ts'] as const
+const FILES = ['site/theme.css', 'src/index.ts', 'tests/spaced name.ts'] as const
 const FORMAT = ['oxfmt', '--check', '--config', '.mise/oxfmt.json', ...FILES]
 
 describe.concurrent('repo:lint:format', () => {

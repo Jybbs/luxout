@@ -1,34 +1,37 @@
 import type { Place } from '../../../../src/config/place.ts'
-import * as clock     from './clock.ts'
+import * as clock from './clock.ts'
 
-const FACTOR_DIGITS = 3  // The decimals a cloud factor other than exactly 1 takes
+const FACTOR_DIGITS = 3 // The decimals a cloud factor other than exactly 1 takes
 /**
  * The unit of sunlight at the ground, whose case holds inside capitals, since
  * `M` is the prefix for mega.
  */
 export const IRRADIANCE = 'W/m²'
-const SMALLEST          = 1e-4  // The lux below which a value takes scientific notation
-const SUPERSCRIPTS      = '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'
-const clockFormat       = clock.clockFormatIn('UTC')
-const dayFormat         = clock.dateFormatIn('UTC')
-const degreeFormat      = new Intl.NumberFormat('en-US', {
-  maximumFractionDigits : 1,
-  minimumFractionDigits : 1,
-  signDisplay           : 'negative',
-  style                 : 'unit',
-  unit                  : 'degree',
-  unitDisplay           : 'narrow'
+const SMALLEST = 1e-4 // The lux below which a value takes scientific notation
+const SUPERSCRIPTS = '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'
+const clockFormat = clock.clockFormatIn('UTC')
+const dayFormat = clock.dateFormatIn('UTC')
+const degreeFormat = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 1,
+  signDisplay: 'negative',
+  style: 'unit',
+  unit: 'degree',
+  unitDisplay: 'narrow'
 })
 export const listFormat = new Intl.ListFormat('en-US')
-const preciseFormat     = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 })
-const tinyFormat        = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, notation: 'scientific' })
-const wholeFormat       = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const preciseFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 })
+const tinyFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, notation: 'scientific' })
+const wholeFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
 /**
  * Writes `text` in capitals, each `IRRADIANCE` in it keeping its own case.
  */
 export function capitals(text: string): string {
-  return text.split(IRRADIANCE).map((part) => part.toUpperCase()).join(IRRADIANCE)
+  return text
+    .split(IRRADIANCE)
+    .map(part => part.toUpperCase())
+    .join(IRRADIANCE)
 }
 
 /**
@@ -77,7 +80,7 @@ export function formatLux(lux: number): string {
 
   const [mantissa, exponent] = tinyFormat.format(lux).split('E') as [string, string]
 
-  return `${mantissa} × 10${exponent.replace(/./g, (digit) => SUPERSCRIPTS['-0123456789'.indexOf(digit)]!)}`
+  return `${mantissa} × 10${exponent.replace(/./g, digit => SUPERSCRIPTS['-0123456789'.indexOf(digit)]!)}`
 }
 
 /**
@@ -93,12 +96,12 @@ export function formatPlace({ latitude, longitude }: Place): string {
  * and 45 minutes`.
  */
 export function formatSpan(milliseconds: number): string {
-  const hours   = Math.floor(milliseconds / clock.HOUR)
+  const hours = Math.floor(milliseconds / clock.HOUR)
   const minutes = (milliseconds - hours * clock.HOUR) / clock.MINUTE
 
   return listFormat.format([
-    ...hours ? [formatAmount(hours, 'hour')] : [],
-    ...minutes ? [formatAmount(minutes, 'minute')] : []
+    ...(hours ? [formatAmount(hours, 'hour')] : []),
+    ...(minutes ? [formatAmount(minutes, 'minute')] : [])
   ])
 }
 

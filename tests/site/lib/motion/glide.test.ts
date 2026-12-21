@@ -1,10 +1,10 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, expect, vi } from 'vitest'
 
-import { Glide }     from '../../../../site/.vitepress/lib/motion/glide.ts'
+import { Glide } from '../../../../site/.vitepress/lib/motion/glide.ts'
 import { useMotion } from '../../../../site/.vitepress/lib/motion/motion.ts'
 import { DURATIONS } from '../../../../site/.vitepress/lib/motion/timing.ts'
-import { test }      from '../../common/clock.ts'
+import { test } from '../../common/clock.ts'
 import { stubMedia } from '../../common/media.ts'
 
 function frames(): void {
@@ -17,10 +17,10 @@ beforeEach(() => {
 })
 
 test('eases to the goal through values between the two, and reports once it settles', () => {
-  const write   = vi.fn<(value: number) => void>()
+  const write = vi.fn<(value: number) => void>()
   const settled = vi.fn<() => void>()
-  const glide   = new Glide(0, undefined, settled, write)
-  const start   = performance.now()
+  const glide = new Glide(0, undefined, settled, write)
+  const start = performance.now()
 
   glide.ease(10)
   vi.advanceTimersToNextFrame()
@@ -28,7 +28,7 @@ test('eases to the goal through values between the two, and reports once it sett
 
   const [between] = write.mock.lastCall!
 
-  expect(between).toBeLessThan(10 * (performance.now() - start) / DURATIONS.move)
+  expect(between).toBeLessThan((10 * (performance.now() - start)) / DURATIONS.move)
   expect(between).toBeGreaterThan(0)
   expect(between).toBeLessThan(10)
   expect(settled).not.toHaveBeenCalled()
@@ -78,9 +78,9 @@ test('continues from where it stands when a new goal arrives partway', () => {
 test('snaps to the goal under reduced motion', () => {
   stubMedia(() => true)
 
-  const write   = vi.fn<(value: number) => void>()
+  const write = vi.fn<(value: number) => void>()
   const settled = vi.fn<() => void>()
-  const glide   = new Glide(0, undefined, settled, write)
+  const glide = new Glide(0, undefined, settled, write)
 
   glide.ease(10)
 
@@ -113,7 +113,7 @@ test('stops a motion under way when told to snap', () => {
 
 test('runs a motion over the duration it is built with', () => {
   const settled = vi.fn<() => void>()
-  const glide   = new Glide(0, undefined, settled, vi.fn<(value: number) => void>(), DURATIONS.settle)
+  const glide = new Glide(0, undefined, settled, vi.fn<(value: number) => void>(), DURATIONS.settle)
 
   glide.ease(10)
   frames()

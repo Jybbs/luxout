@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import { type AST, ParseError, getStaticTOMLValue, parseTOML, traverseNodes }       from 'toml-eslint-parser'
+import { type AST, ParseError, getStaticTOMLValue, parseTOML, traverseNodes } from 'toml-eslint-parser'
 import { type Document, LineCounter, isAlias, isMap, isNode, parseDocument, visit } from 'yaml'
 
 import { Finding, type Spot } from './finding.ts'
@@ -9,8 +9,8 @@ import { Finding, type Spot } from './finding.ts'
  * A value an audited file holds, beside any comment trailing it on its line.
  */
 export interface Entry extends Spot {
-  value    : unknown
-  comment? : string
+  value: unknown
+  comment?: string
 }
 
 export type Key = number | string
@@ -18,23 +18,23 @@ export type Key = number | string
 const PARSE = 'Parse error'
 
 export class TomlFile {
-  readonly errors   : Finding[]
-  readonly file     : string
-  readonly #program : AST.TOMLProgram
-  readonly #text    : string
-  readonly #value   : unknown
+  readonly errors: Finding[]
+  readonly file: string
+  readonly #program: AST.TOMLProgram
+  readonly #text: string
+  readonly #value: unknown
 
   constructor(file: string, text: string) {
-    this.file  = file
+    this.file = file
     this.#text = text
 
     try {
       this.#program = parseTOML(text)
-      this.errors   = []
+      this.errors = []
     } catch (error) {
       if (!(error instanceof ParseError)) throw error
       this.#program = parseTOML('')
-      this.errors   = [new Finding(error.message, { file, line: error.lineNumber }, PARSE)]
+      this.errors = [new Finding(error.message, { file, line: error.lineNumber }, PARSE)]
     }
 
     this.#value = getStaticTOMLValue(this.#program)
@@ -45,7 +45,7 @@ export class TomlFile {
    * key, or an inline table spells it out, and the whole file at an empty path.
    */
   at(...path: Key[]): Entry | undefined {
-    const node  = this.#find(path)
+    const node = this.#find(path)
     const value = path.reduce<unknown>((table, key) => Reflect.get(Object(table), key), this.#value)
 
     return node && { file: this.file, line: node.loc.start.line, value }
@@ -60,8 +60,8 @@ export class TomlFile {
     let line: number | undefined
 
     traverseNodes(this.#find(path) ?? this.#program, {
-      leaveNode : () => {},
-      enterNode : (node) => {
+      leaveNode: () => {},
+      enterNode: node => {
         if (node.type === 'TOMLValue' && node.kind === 'string' && node.value === text) {
           line ??= node.loc.start.line + Number(node.multiline && this.#text[node.range[0] + 3] === '\n')
         }
@@ -79,13 +79,13 @@ export class TomlFile {
 }
 
 export class YamlFile {
-  readonly file      : string
-  readonly #document : Document.Parsed
-  readonly #lines    : LineCounter
+  readonly file: string
+  readonly #document: Document.Parsed
+  readonly #lines: LineCounter
 
   constructor(file: string, text: string) {
-    this.file      = file
-    this.#lines    = new LineCounter()
+    this.file = file
+    this.#lines = new LineCounter()
     this.#document = parseDocument(text, { lineCounter: this.#lines, prettyErrors: false })
   }
 
@@ -108,7 +108,7 @@ export class YamlFile {
   }
 
   get errors(): Finding[] {
-    return this.#document.errors.map((error) => new Finding(error.message, this.#spot(error.pos[0]), PARSE))
+    return this.#document.errors.map(error => new Finding(error.message, this.#spot(error.pos[0]), PARSE))
   }
 
   get start(): Spot {
@@ -119,15 +119,15 @@ export class YamlFile {
     const node = this.#document.getIn(path, true)
 
     return isNode(node) && node.range
-         ? { ...this.#spot(node.range[0]), comment: node.comment ?? undefined, value: node.toJSON() }
-         : undefined
+      ? { ...this.#spot(node.range[0]), comment: node.comment ?? undefined, value: node.toJSON() }
+      : undefined
   }
 
   keys(...path: Key[]): Entry[] {
     const node = this.#document.getIn(path, true)
     const keys = isMap(node) ? node.items.map(({ key }) => key).filter(isNode) : []
 
-    return keys.flatMap((key) => key.range ? [{ ...this.#spot(key.range[0]), value: key.toJSON() }] : [])
+    return keys.flatMap(key => (key.range ? [{ ...this.#spot(key.range[0]), value: key.toJSON() }] : []))
   }
 
   items(...path: Key[]): Entry[] {
@@ -142,8 +142,8 @@ export class YamlFile {
 }
 
 function* keyed(
-  body   : (AST.TOMLKeyValue | AST.TOMLTable)[],
-  prefix : Key[] = []
+  body: (AST.TOMLKeyValue | AST.TOMLTable)[],
+  prefix: Key[] = []
 ): Generator<[Key[], AST.TOMLNode]> {
   for (const node of body) {
     if (node.type === 'TOMLTable') {

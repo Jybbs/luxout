@@ -1,5 +1,5 @@
-import { theGap }    from '../../../../site/.vitepress/lib/daylight/gap.ts'
-import { luxScale }  from '../../../../site/.vitepress/lib/daylight/lux-scale.ts'
+import { theGap } from '../../../../site/.vitepress/lib/daylight/gap.ts'
+import { luxScale } from '../../../../site/.vitepress/lib/daylight/lux-scale.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 
 const day = SampleDay.record()

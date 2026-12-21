@@ -1,5 +1,5 @@
 import { Characteristic } from '@homebridge/hap-nodejs'
-import { clamp }          from '@vueuse/core'
+import { clamp } from '@vueuse/core'
 
 const { maxValue = Infinity, minValue = -Infinity } = new Characteristic.CurrentAmbientLightLevel().props
 /**

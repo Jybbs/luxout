@@ -1,34 +1,37 @@
 import type { Logging, PlatformAccessory } from 'homebridge'
-import { expect, vi }                      from 'vitest'
+import { expect, vi } from 'vitest'
 
-import type { Place }                          from '../../../src/config/place.js'
-import { ClearSky }                            from '../../../src/daylight/clear-sky.js'
-import { Estimator }                           from '../../../src/daylight/estimator.js'
-import { PEREZ_FLOOR }                         from '../../../src/daylight/perez.js'
-import { Sun }                                 from '../../../src/daylight/sun.js'
-import { figure }                              from '../../../src/sensor/figure.js'
-import { OutsideSensor }                       from '../../../src/sensor/outside.js'
-import { Reading }                             from '../../../src/sensor/reading.js'
-import { ThresholdSensor }                     from '../../../src/sensor/threshold.js'
+import type { Place } from '../../../src/config/place.js'
+import { ClearSky } from '../../../src/daylight/clear-sky.js'
+import { Estimator } from '../../../src/daylight/estimator.js'
+import { PEREZ_FLOOR } from '../../../src/daylight/perez.js'
+import { Sun } from '../../../src/daylight/sun.js'
+import { figure } from '../../../src/sensor/figure.js'
+import { OutsideSensor } from '../../../src/sensor/outside.js'
+import { Reading } from '../../../src/sensor/reading.js'
+import { ThresholdSensor } from '../../../src/sensor/threshold.js'
 import { type Bridge, detection, level, test } from '../common/homebridge.js'
-import { angeles, boston, delhi }              from '../common/places.js'
-import { thresholdEntry }                      from '../common/threshold.js'
-import { spaced }                              from '../common/window.js'
+import { angeles, boston, delhi } from '../common/places.js'
+import { thresholdEntry } from '../common/threshold.js'
+import { spaced } from '../common/window.js'
 
-const MINUTE   = 60_000
+const MINUTE = 60_000
 const TEMPLATE = {
-  covered   : 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
-            + 'and a cloud factor of %s interpolated between %s at %s and %s at %s',
-  perez     : 'Outside reads %s lux from the forecast\'s sunlight at the Perez efficacy, at a solar '
-            + 'altitude of %s°, beside a clear-sky illuminance of %s lux and a cloud factor of %s '
-            + 'interpolated between %s at %s and %s at %s',
-  uncovered : 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
-            + 'and a cloud factor of %s, since no forecast covers the minute'
+  covered:
+    'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, ' +
+    'and a cloud factor of %s interpolated between %s at %s and %s at %s',
+  perez:
+    "Outside reads %s lux from the forecast's sunlight at the Perez efficacy, at a solar " +
+    'altitude of %s°, beside a clear-sky illuminance of %s lux and a cloud factor of %s ' +
+    'interpolated between %s at %s and %s at %s',
+  uncovered:
+    'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, ' +
+    'and a cloud factor of %s, since no forecast covers the minute'
 }
 
 test('shows a reading at start and one each minute after it', ({ bridge, log }) => {
   const { accessory, reading } = meter(bridge, log, delhi)
-  const shown: unknown[]       = []
+  const shown: unknown[] = []
 
   level(accessory).on('change', ({ newValue }) => shown.push(newValue))
   reading.start(new AbortController().signal)
@@ -48,17 +51,17 @@ test('reads again at the start of the next minute', ({ bridge, log }) => {
   expect(log.debug).toHaveBeenCalledTimes(2)
 })
 
-test(
-  'reads each minute through the hour a fall-back repeats on a host in America/New_York',
-  ({ bridge, log }) => {
-    vi.stubEnv('TZ', 'America/New_York')
-    vi.setSystemTime(new Date('2026-11-01T05:58:30Z'))
-    meter(bridge, log, delhi).reading.start(new AbortController().signal)
-    vi.advanceTimersByTime(3 * MINUTE)
+test('reads each minute through the hour a fall-back repeats on a host in America/New_York', ({
+  bridge,
+  log
+}) => {
+  vi.stubEnv('TZ', 'America/New_York')
+  vi.setSystemTime(new Date('2026-11-01T05:58:30Z'))
+  meter(bridge, log, delhi).reading.start(new AbortController().signal)
+  vi.advanceTimersByTime(3 * MINUTE)
 
-    expect(log.debug).toHaveBeenCalledTimes(4)
-  }
-)
+  expect(log.debug).toHaveBeenCalledTimes(4)
+})
 
 test('stops reading once its signal aborts, leaving no timer behind', ({ bridge, log }) => {
   const shutdown = new AbortController()
@@ -86,18 +89,27 @@ test('logs the altitude, the clear sky, the factor, and both steps behind a read
   reading.use(spaced(Array(28).fill(200), delhi, '2026-10-11T00:00:00Z'))
   reading.start(new AbortController().signal)
 
-  expect(vi.mocked(log.debug).mock.calls).toEqual([[
-    TEMPLATE.covered, '1607', '1.454', '1757', '0.9143', '0.9143',
-    '2026-10-11T00:45:00.000Z', '0.9143', '2026-10-11T01:00:00.000Z'
-  ]])
+  expect(vi.mocked(log.debug).mock.calls).toEqual([
+    [
+      TEMPLATE.covered,
+      '1607',
+      '1.454',
+      '1757',
+      '0.9143',
+      '0.9143',
+      '2026-10-11T00:45:00.000Z',
+      '0.9143',
+      '2026-10-11T01:00:00.000Z'
+    ]
+  ])
 })
 
 test('shows the Perez illuminance, not the clear sky times the factor, from 5° of sun', ({ bridge, log }) => {
   const { reading } = meter(bridge, log, delhi)
-  const estimator   = new Estimator(new ClearSky(), new Sun(delhi))
-  const window      = spaced(Array(28).fill(600), delhi, '2026-10-11T04:00:00Z')
-  const now         = new Date('2026-10-11T05:00:00Z')
-  const estimate    = estimator.estimate(now, estimator.derive(window))
+  const estimator = new Estimator(new ClearSky(), new Sun(delhi))
+  const window = spaced(Array(28).fill(600), delhi, '2026-10-11T04:00:00Z')
+  const now = new Date('2026-10-11T05:00:00Z')
+  const estimate = estimator.estimate(now, estimator.derive(window))
 
   vi.setSystemTime(now)
   reading.use(window)
@@ -111,14 +123,14 @@ test('shows the Perez illuminance, not the clear sky times the factor, from 5° 
   expect(estimate.reading).not.toBeCloseTo(estimate.lux, -2)
 })
 
-test(
-  'logs the altitude, the clear sky, and a factor of 1 behind a reading no forecast covers',
-  ({ bridge, log }) => {
-    meter(bridge, log, delhi).reading.start(new AbortController().signal)
+test('logs the altitude, the clear sky, and a factor of 1 behind a reading no forecast covers', ({
+  bridge,
+  log
+}) => {
+  meter(bridge, log, delhi).reading.start(new AbortController().signal)
 
-    expect(vi.mocked(log.debug).mock.calls).toEqual([[TEMPLATE.uncovered, '22190', '15.87', '22190', '1']])
-  }
-)
+  expect(vi.mocked(log.debug).mock.calls).toEqual([[TEMPLATE.uncovered, '22190', '15.87', '22190', '1']])
+})
 
 test('logs the clamped reading and a clear sky of 0 lux under a night sun', ({ bridge, log }) => {
   meter(bridge, log, boston).reading.start(new AbortController().signal)
@@ -150,10 +162,10 @@ test('warns again once a forecast that covered a reading runs out', ({ bridge, l
 })
 
 test('keeps a twilight factor across a window replacing the one before it', ({ bridge, log }) => {
-  const evening   = spaced(Array(28).fill(20), angeles, '2026-10-10T23:00:00Z')
-  const night     = spaced(Array(28).fill(0), angeles, '2026-10-11T01:00:00Z')
-  const replaced  = meter(bridge, log, angeles)
-  const kept      = meter(bridge, log, angeles)
+  const evening = spaced(Array(28).fill(20), angeles, '2026-10-10T23:00:00Z')
+  const night = spaced(Array(28).fill(0), angeles, '2026-10-11T01:00:00Z')
+  const replaced = meter(bridge, log, angeles)
+  const kept = meter(bridge, log, angeles)
   const unrelated = meter(bridge, log, angeles)
 
   replaced.reading.use(evening)
@@ -168,16 +180,15 @@ test('keeps a twilight factor across a window replacing the one before it', ({ b
 })
 
 test('switches each threshold sensor on the clamped reading Outside shows', ({ bridge, log }) => {
-  const floor     = thresholdEntry({ name: 'Floor', offLux: 1, onLux: 0.0001 })
-  const dark      = thresholdEntry({ name: 'Dark' })
-  const cached = [floor, dark].map((entry) => ({ accessory: bridge.cached(entry.name, entry.serial), entry }))
+  const floor = thresholdEntry({ name: 'Floor', offLux: 1, onLux: 0.0001 })
+  const dark = thresholdEntry({ name: 'Dark' })
+  const cached = [floor, dark].map(entry => ({ accessory: bridge.cached(entry.name, entry.serial), entry }))
   const estimator = new Estimator(new ClearSky(), new Sun(boston))
-  const sensors   = cached.map(({ accessory, entry }) =>
-    new ThresholdSensor(accessory, bridge.api, entry, log)
-  )
+  const sensors = cached.map(({ accessory, entry }) => new ThresholdSensor(accessory, bridge.api, entry, log))
 
-  new Reading(estimator, log, new OutsideSensor(bridge.cached(), bridge.api), sensors)
-    .start(new AbortController().signal)
+  new Reading(estimator, log, new OutsideSensor(bridge.cached(), bridge.api), sensors).start(
+    new AbortController().signal
+  )
 
   expect(cached.map(({ accessory }) => detection(accessory).value)).toEqual([1, 1])
   expect(vi.mocked(log.info).mock.calls).toEqual([
@@ -203,10 +214,10 @@ test('logs an error a reading raises and reads again the next minute', ({ bridge
  * Builds a reading at `place` that shows on a fresh Outside accessory.
  */
 function meter(
-  bridge : Bridge,
-  log    : Logging,
-  place  : Place
-): { accessory: PlatformAccessory, reading: Reading } {
+  bridge: Bridge,
+  log: Logging,
+  place: Place
+): { accessory: PlatformAccessory; reading: Reading } {
   const accessory = bridge.cached()
   const estimator = new Estimator(new ClearSky(), new Sun(place))
 

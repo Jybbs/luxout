@@ -1,15 +1,15 @@
 import { formatHex, interpolate, rgb, wcagContrast } from 'culori'
-import { range }                                     from 'd3-array'
-import { scaleLog }                                  from 'd3-scale'
+import { range } from 'd3-array'
+import { scaleLog } from 'd3-scale'
 
 import { luxRange } from '../daylight/homekit.ts'
 import { skyShade } from '../daylight/sky-ramp.ts'
 
 type Channels = readonly [red: number, green: number, blue: number]
 
-const STEPS  = 255
-const fills  = range(STEPS + 1).map((step) => skyShade(step / STEPS).fill)
-const scale  = scaleLog([luxRange.min, luxRange.max], [0, STEPS]).clamp(true)
+const STEPS = 255
+const fills = range(STEPS + 1).map(step => skyShade(step / STEPS).fill)
+const scale = scaleLog([luxRange.min, luxRange.max], [0, STEPS]).clamp(true)
 const parsed = fills.map(channelsOf)
 
 function stepOf(lux: number): number {
@@ -45,9 +45,11 @@ export function colorAt(lux: number): string {
  * returning `toward` itself where no share of the two holds it.
  */
 export function holding(ground: string, hue: string, ratio: number, toward: string): string {
-  return range(0, 1, 0.02)
-    .map((share) => mix(hue, toward, share))
-    .find((color) => wcagContrast(color, ground) >= ratio) ?? toward
+  return (
+    range(0, 1, 0.02)
+      .map(share => mix(hue, toward, share))
+      .find(color => wcagContrast(color, ground) >= ratio) ?? toward
+  )
 }
 
 /**

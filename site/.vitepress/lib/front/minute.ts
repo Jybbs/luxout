@@ -1,10 +1,10 @@
 import { createGlobalState } from '@vueuse/core'
-import { range }             from 'd3-array'
-import { shallowRef }        from 'vue'
+import { range } from 'd3-array'
+import { shallowRef } from 'vue'
 
-import { DAY_MINUTES }         from '../daylight/clock.ts'
+import { DAY_MINUTES } from '../daylight/clock.ts'
 import { type Facts, factsAt } from './facts.ts'
-import { data }                from './front.data.ts'
+import { data } from './front.data.ts'
 
 /**
  * Reads the figures of every whole minute of the sample day, built once on the
@@ -12,7 +12,7 @@ import { data }                from './front.data.ts'
  * made.
  */
 export const useFrontFacts = createGlobalState((): readonly Facts[] =>
-  range(DAY_MINUTES + 1).map((minute) => factsAt(data.day, minute))
+  range(DAY_MINUTES + 1).map(minute => factsAt(data.day, minute))
 )
 
 /**

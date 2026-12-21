@@ -1,12 +1,12 @@
-import { RequestError }   from '@homebridge/plugin-ui-utils'
+import { RequestError } from '@homebridge/plugin-ui-utils'
 import { expect, it, vi } from 'vitest'
 
-import { Place }           from '../../../src/config/place.js'
-import { Geocoder }        from '../../../src/ui/geocoder.js'
+import { Place } from '../../../src/config/place.js'
+import { Geocoder } from '../../../src/ui/geocoder.js'
 import { LocationService } from '../../../src/ui/location.js'
-import { Match }           from '../../../src/ui/public/match.js'
-import { answering }       from '../common/fetch.js'
-import search              from './fixtures/search.json' with { type: 'json' }
+import { Match } from '../../../src/ui/public/match.js'
+import { answering } from '../common/fetch.js'
+import search from './fixtures/search.json' with { type: 'json' }
 
 const BOUNDS = 'Coordinates take a latitude from -90 to 90 and a longitude from -180 to 180'
 
@@ -29,8 +29,11 @@ it.each([
 it('returns the places a search matches, ignoring the other keys of the request', async () => {
   const matches = await service().search({ language: 'en', platform: 'Luxout', query: '75001' })
 
-  expect(matches.map(({ country, name }) => `${name}, ${country}`))
-    .toStrictEqual(['Paris, France', 'Addison, United States', 'Paris 01 Louvre, France'])
+  expect(matches.map(({ country, name }) => `${name}, ${country}`)).toStrictEqual([
+    'Paris, France',
+    'Addison, United States',
+    'Paris 01 Louvre, France'
+  ])
 })
 
 it.each([
@@ -46,7 +49,7 @@ it.each([
 })
 
 it('fails a search matching nothing with a hint to search by the city’s name', async () => {
-  const query   = 'SW1A 1AA'
+  const query = 'SW1A 1AA'
   const pending = service(answering(Response.json({}))).search({ language: 'en', query })
 
   await expect(pending).rejects.toStrictEqual(
@@ -55,7 +58,7 @@ it('fails a search matching nothing with a hint to search by the city’s name',
 })
 
 it('sends a blank search as typed and fails it with the hint quoting the empty query', async () => {
-  const fetch   = answering(Response.json({ generationtime_ms: 0.03 }))
+  const fetch = answering(Response.json({ generationtime_ms: 0.03 }))
   const pending = service(fetch).search({ language: 'en', query: '' })
 
   await expect(pending).rejects.toStrictEqual(
@@ -65,7 +68,7 @@ it('sends a blank search as typed and fails it with the hint quoting the empty q
 })
 
 it('fails the search with the failure’s one line where the request to Open-Meteo fails', async () => {
-  const fetch   = answering(new Response('Bad Gateway', { status: 502 }))
+  const fetch = answering(new Response('Bad Gateway', { status: 502 }))
   const pending = service(fetch).search({ language: 'en', query: '75001' })
 
   await expect(pending).rejects.toStrictEqual(
@@ -84,8 +87,9 @@ it.each([
 ])('fails a malformed search, sending nothing, as $message', async ({ message, payload }) => {
   const fetch = answering(Response.json(search))
 
-  await expect(service(fetch).search(payload))
-    .rejects.toStrictEqual(new RequestError(message, expect.any(Array)))
+  await expect(service(fetch).search(payload)).rejects.toStrictEqual(
+    new RequestError(message, expect.any(Array))
+  )
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -94,8 +98,9 @@ it('searches through a geocoder on the global fetch unless it is given another',
 
   vi.stubGlobal('fetch', fetch)
 
-  await expect(new LocationService().search({ language: 'en', query: '75001' }))
-    .resolves.toContainEqual(expect.any(Match))
+  await expect(new LocationService().search({ language: 'en', query: '75001' })).resolves.toContainEqual(
+    expect.any(Match)
+  )
   expect(fetch).toHaveBeenCalledOnce()
 })
 

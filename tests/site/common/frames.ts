@@ -1,12 +1,12 @@
 import { glob, readFile } from 'node:fs/promises'
-import { join }           from 'node:path'
+import { join } from 'node:path'
 
 import { AtRule, type Root, parse } from 'postcss'
 
-import { DARK, Tokens }    from '../../../site/.vitepress/lib/theme/tokens.ts'
+import { DARK, Tokens } from '../../../site/.vitepress/lib/theme/tokens.ts'
 import { site, vitepress } from './paths.ts'
 
-const lib    = join(site, '.vitepress', 'lib')
+const lib = join(site, '.vitepress', 'lib')
 const tokens = await Tokens.read(vitepress)
 
 /**
@@ -16,10 +16,10 @@ const tokens = await Tokens.read(vitepress)
  */
 export async function frameSheet(name: string): Promise<Root> {
   const [path] = await Array.fromAsync(glob(`*/${name}-frame.css`, { cwd: lib }))
-  const root   = parse(await readFile(join(lib, path!), 'utf8'))
+  const root = parse(await readFile(join(lib, path!), 'utf8'))
 
-  root.walkDecls((declaration) => {
-    const query  = declaration.parent?.parent
+  root.walkDecls(declaration => {
+    const query = declaration.parent?.parent
     const scheme = query instanceof AtRule && query.params === DARK ? 'dark' : 'light'
 
     declaration.value = tokens.computed(declaration.value, scheme)

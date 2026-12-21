@@ -7,16 +7,16 @@ export type Coordinates = Pick<Place, 'latitude' | 'longitude'>
  * region, and the country the user confirms it by.
  */
 export class Match {
-  readonly country : string | undefined
-  readonly name    : string
-  readonly place   : Coordinates
-  readonly region  : string | undefined
+  readonly country: string | undefined
+  readonly name: string
+  readonly place: Coordinates
+  readonly region: string | undefined
 
   constructor(name: string, place: Coordinates, country?: string, region?: string) {
     this.country = country
-    this.name    = name
-    this.place   = place
-    this.region  = region
+    this.name = name
+    this.place = place
+    this.region = region
   }
 
   /**

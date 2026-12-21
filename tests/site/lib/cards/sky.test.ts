@@ -1,10 +1,10 @@
 import { wcagContrast } from 'culori'
-import { expect, it }   from 'vitest'
+import { expect, it } from 'vitest'
 
 import { readPalette } from '../../../../site/.vitepress/lib/cards/palette.ts'
-import * as sky        from '../../../../site/.vitepress/lib/cards/sky.ts'
-import { luxRange }    from '../../../../site/.vitepress/lib/daylight/homekit.ts'
-import { vitepress }   from '../../common/paths.ts'
+import * as sky from '../../../../site/.vitepress/lib/cards/sky.ts'
+import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
+import { vitepress } from '../../common/paths.ts'
 
 const palette = await readPalette(vitepress)
 

@@ -11,9 +11,11 @@ describe.concurrent('plugin:watch', () => {
     expect,
     scratch
   }) => {
-    expect(await sync(scratch, 'plugin:watch', {
-      args   : WATCH.slice(4),
-      canned : { [WATCH.join(' ')]: {} }
-    })).toMatchObject({ commands: [WATCH], status: 0 })
+    expect(
+      await sync(scratch, 'plugin:watch', {
+        args: WATCH.slice(4),
+        canned: { [WATCH.join(' ')]: {} }
+      })
+    ).toMatchObject({ commands: [WATCH], status: 0 })
   })
 })

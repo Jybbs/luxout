@@ -1,11 +1,11 @@
-import { Cron }         from 'croner'
+import { Cron } from 'croner'
 import type { Logging } from 'homebridge'
 
-import type { CloudFactor }     from '../daylight/cloud-factor.js'
-import type { Estimator }       from '../daylight/estimator.js'
-import type { ForecastWindow }  from '../weather/window.js'
-import { figure }               from './figure.js'
-import type { OutsideSensor }   from './outside.js'
+import type { CloudFactor } from '../daylight/cloud-factor.js'
+import type { Estimator } from '../daylight/estimator.js'
+import type { ForecastWindow } from '../weather/window.js'
+import { figure } from './figure.js'
+import type { OutsideSensor } from './outside.js'
 import type { ThresholdSensor } from './threshold.js'
 
 /**
@@ -14,23 +14,23 @@ import type { ThresholdSensor } from './threshold.js'
  * logs every value behind it at debug level.
  */
 export class Reading {
-  readonly #estimator  : Estimator
-  #factor              : CloudFactor | undefined
-  #fallback            : boolean
-  readonly #log        : Logging
-  readonly #sensor     : OutsideSensor
-  readonly #thresholds : readonly ThresholdSensor[]
+  readonly #estimator: Estimator
+  #factor: CloudFactor | undefined
+  #fallback: boolean
+  readonly #log: Logging
+  readonly #sensor: OutsideSensor
+  readonly #thresholds: readonly ThresholdSensor[]
 
   constructor(
-    estimator  : Estimator,
-    log        : Logging,
-    sensor     : OutsideSensor,
-    thresholds : readonly ThresholdSensor[] = []
+    estimator: Estimator,
+    log: Logging,
+    sensor: OutsideSensor,
+    thresholds: readonly ThresholdSensor[] = []
   ) {
-    this.#estimator  = estimator
-    this.#fallback   = false
-    this.#log        = log
-    this.#sensor     = sensor
+    this.#estimator = estimator
+    this.#fallback = false
+    this.#log = log
+    this.#sensor = sensor
     this.#thresholds = thresholds
   }
 
@@ -59,8 +59,8 @@ export class Reading {
   #read(): void {
     try {
       const estimate = this.#estimator.estimate(new Date(), this.#factor)
-      const shown    = this.#sensor.report(estimate.reading)
-      const lux      = figure.format(shown)
+      const shown = this.#sensor.report(estimate.reading)
+      const lux = figure.format(shown)
       const altitude = figure.format(estimate.altitude)
       const clearSky = figure.format(estimate.clearSky)
       const fallback = estimate.steps === undefined
@@ -71,8 +71,8 @@ export class Reading {
         }
 
         this.#log.debug(
-            'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
-          + 'and a cloud factor of %s, since no forecast covers the minute',
+          'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, ' +
+            'and a cloud factor of %s, since no forecast covers the minute',
           lux,
           altitude,
           clearSky,
@@ -83,11 +83,11 @@ export class Reading {
 
         this.#log.debug(
           estimate.perezReading === undefined
-            ? 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, '
-            + 'and a cloud factor of %s interpolated between %s at %s and %s at %s'
-            : 'Outside reads %s lux from the forecast\'s sunlight at the Perez efficacy, at a solar '
-            + 'altitude of %s°, beside a clear-sky illuminance of %s lux and a cloud factor of %s '
-            + 'interpolated between %s at %s and %s at %s',
+            ? 'Outside reads %s lux from a solar altitude of %s°, a clear-sky illuminance of %s lux, ' +
+                'and a cloud factor of %s interpolated between %s at %s and %s at %s'
+            : "Outside reads %s lux from the forecast's sunlight at the Perez efficacy, at a solar " +
+                'altitude of %s°, beside a clear-sky illuminance of %s lux and a cloud factor of %s ' +
+                'interpolated between %s at %s and %s at %s',
           lux,
           altitude,
           clearSky,

@@ -28,7 +28,7 @@ it('writes each duration and the easing onto the element', () => {
 })
 
 it('sets every duration to a millisecond under reduced motion, and follows a change', () => {
-  const root     = document.createElement('div')
+  const root = document.createElement('div')
   const { flip } = preference(true)
 
   timing.writeTiming(root)
@@ -45,7 +45,7 @@ it('reports the reader’s preference', () => {
 })
 
 it('keeps a pause out of the durations reduced motion shortens', () => {
-  expect(Object.keys(timing.PAUSES).filter((name) => name in timing.DURATIONS)).toEqual([])
+  expect(Object.keys(timing.PAUSES).filter(name => name in timing.DURATIONS)).toEqual([])
 })
 
 it.each([

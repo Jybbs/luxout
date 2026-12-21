@@ -1,7 +1,7 @@
-import type { Audit }           from './audit.ts'
+import type { Audit } from './audit.ts'
 import { type Entry, YamlFile } from './files.ts'
-import { Finding }              from './finding.ts'
-import type { Workflows }       from './workflows.ts'
+import { Finding } from './finding.ts'
+import type { Workflows } from './workflows.ts'
 
 const RULESETS = '.github/rulesets/*.json'
 
@@ -16,7 +16,8 @@ class Ruleset {
     return this.#file.items('rules').flatMap((_, index) => {
       const checks = ['rules', index, 'parameters', 'required_status_checks']
 
-      return this.#file.items(...checks)
+      return this.#file
+        .items(...checks)
         .flatMap((_, check) => this.#file.at(...checks, check, 'context') ?? [])
     })
   }
@@ -32,23 +33,33 @@ class Ruleset {
     if (errors.length > 0 || (this.#file.at('target')?.value ?? 'branch') !== 'branch') return errors
 
     const contexts = this.#contexts
-    const gates    = workflows.gates
-    const name     = String(this.#file.at('name')?.value)
-    const named    = new Set(gates.map((gate) => gate.name))
+    const gates = workflows.gates
+    const name = String(this.#file.at('name')?.value)
+    const named = new Set(gates.map(gate => gate.name))
     const required = new Set(contexts.map(({ value }) => value))
 
     return [
-      ...contexts.filter(({ value }) => !named.has(value)).map((context) => new Finding(
-        `\`${name}\` requires the check \`${String(context.value)}\`, `
-      + 'which is not the gate of any workflow that runs on `pull_request`',
-        context,
-        'Required check'
-      )),
-      ...gates.filter((gate) => !required.has(gate.name)).map((gate) => new Finding(
-        `\`${name}\` does not require \`${String(gate.name)}\`, the gate \`${gate.spot.file}\` ends on`,
-        this.#file.at('rules') ?? this.#file.start,
-        'Required check'
-      ))
+      ...contexts
+        .filter(({ value }) => !named.has(value))
+        .map(
+          context =>
+            new Finding(
+              `\`${name}\` requires the check \`${String(context.value)}\`, ` +
+                'which is not the gate of any workflow that runs on `pull_request`',
+              context,
+              'Required check'
+            )
+        ),
+      ...gates
+        .filter(gate => !required.has(gate.name))
+        .map(
+          gate =>
+            new Finding(
+              `\`${name}\` does not require \`${String(gate.name)}\`, the gate \`${gate.spot.file}\` ends on`,
+              this.#file.at('rules') ?? this.#file.start,
+              'Required check'
+            )
+        )
     ]
   }
 }
@@ -65,6 +76,6 @@ export class Rulesets {
   }
 
   findings(workflows: Workflows): Finding[] {
-    return this.#rulesets.flatMap((ruleset) => ruleset.findings(workflows))
+    return this.#rulesets.flatMap(ruleset => ruleset.findings(workflows))
   }
 }

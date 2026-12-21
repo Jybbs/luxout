@@ -1,18 +1,18 @@
 /** @module-tag spawns */
 import { readFile, readdir } from 'node:fs/promises'
-import { join, relative }    from 'node:path'
+import { join, relative } from 'node:path'
 
-import getPort        from 'get-port'
+import getPort from 'get-port'
 import { expect, vi } from 'vitest'
 
-import { Homebridge }              from '../../../../.mise/vet/homebridge.ts'
-import type * as scenario          from '../../../../.mise/vet/scenario.ts'
-import { Vet }                     from '../../../../.mise/vet/vet.ts'
-import { plant }                   from '../../common/scratch.js'
+import { Homebridge } from '../../../../.mise/vet/homebridge.ts'
+import type * as scenario from '../../../../.mise/vet/scenario.ts'
+import { Vet } from '../../../../.mise/vet/vet.ts'
+import { plant } from '../../common/scratch.js'
 import { checkout, install, test } from '../../common/vet.js'
-import config                      from '../../homebridge/config.json' with { type: 'json' }
+import config from '../../homebridge/config.json' with { type: 'json' }
 
-vi.mock(import('get-port'), async (original) => {
+vi.mock(import('get-port'), async original => {
   const actual = await original()
 
   return { ...actual, default: vi.fn<typeof actual.default>(actual.default) }
@@ -24,7 +24,7 @@ vi.mock(import('get-port'), async (original) => {
  */
 function check(name: string, failures: string[] = []) {
   const stages: scenario.Stage[] = []
-  const run                      = vi.fn<scenario.Check['run']>(async (_, stage) => {
+  const run = vi.fn<scenario.Check['run']>(async (_, stage) => {
     stages.push(stage)
 
     return { failures, output: `${name} output` }
@@ -34,35 +34,35 @@ function check(name: string, failures: string[] = []) {
 }
 
 test('prints a passing line for each check under each release and exits 0', async ({ scratch, tuning }) => {
-  const write    = vi.fn<(line: string) => void>()
-  const checks   = [check('no config'), check('full config')]
+  const write = vi.fn<(line: string) => void>()
+  const checks = [check('no config'), check('full config')]
   const releases = [
     new Homebridge(join(scratch, 'floor'), '1.8.5'),
     new Homebridge(join(scratch, 'pinned'), '2.4.0')
   ]
-  const status   = await new Vet(checks, releases, scratch, tuning, write).run()
+  const status = await new Vet(checks, releases, scratch, tuning, write).run()
 
   expect({ lines: write.mock.calls.flat(), status }).toEqual({
-    lines  : [
+    lines: [
       'Homebridge 1.8.5, no config: passes',
       'Homebridge 1.8.5, full config: passes',
       'Homebridge 2.4.0, no config: passes',
       'Homebridge 2.4.0, full config: passes'
     ],
-    status : 0
+    status: 0
   })
 })
 
 test('prints each failure and the output of a failing check and exits 1', async ({ scratch, tuning }) => {
-  const write    = vi.fn<(line: string) => void>()
-  const failing  = check('full config', ['logs TypeError', 'never initializes the Luxout platform'])
+  const write = vi.fn<(line: string) => void>()
+  const failing = check('full config', ['logs TypeError', 'never initializes the Luxout platform'])
   const releases = [new Homebridge(join(scratch, 'pinned'), '2.4.0')]
 
   expect(await new Vet([check('no config'), failing], releases, scratch, tuning, write).run()).toBe(1)
   expect(write.mock.calls.flat()).toEqual([
     'Homebridge 2.4.0, no config: passes',
-    'Homebridge 2.4.0, full config: fails, since it logs TypeError '
-  + 'and never initializes the Luxout platform\nfull config output'
+    'Homebridge 2.4.0, full config: fails, since it logs TypeError ' +
+      'and never initializes the Luxout platform\nfull config output'
   ])
 })
 
@@ -70,7 +70,7 @@ test('hands each run an empty storage directory under .cache/vet and a port no o
   scratch,
   tuning
 }) => {
-  const checks   = [check('no config'), check('full config')]
+  const checks = [check('no config'), check('full config')]
   const releases = [
     new Homebridge(join(scratch, 'floor'), '1.8.5'),
     new Homebridge(join(scratch, 'pinned'), '2.4.0')
@@ -82,15 +82,15 @@ test('hands each run an empty storage directory under .cache/vet and a port no o
   const stages = checks.flatMap(({ stages }) => stages)
 
   expect({
-    aborted  : stages.map(({ signal }) => signal.aborted),
-    ports    : new Set(stages.map(({ port }) => port)).size,
-    stale    : await readdir(join(scratch, '.cache', 'vet', 'pinned', 'no-config')),
-    storages : stages.map(({ storage }) => relative(scratch, storage)).toSorted()
+    aborted: stages.map(({ signal }) => signal.aborted),
+    ports: new Set(stages.map(({ port }) => port)).size,
+    stale: await readdir(join(scratch, '.cache', 'vet', 'pinned', 'no-config')),
+    storages: stages.map(({ storage }) => relative(scratch, storage)).toSorted()
   }).toEqual({
-    aborted  : [true, true, true, true],
-    ports    : 4,
-    stale    : [],
-    storages : [
+    aborted: [true, true, true, true],
+    ports: 4,
+    stale: [],
+    storages: [
       '.cache/vet/floor/full-config',
       '.cache/vet/floor/no-config',
       '.cache/vet/pinned/full-config',
@@ -99,19 +99,17 @@ test('hands each run an empty storage directory under .cache/vet and a port no o
   })
 })
 
-test('holds each run to the checks’ 30-second window and 12-second grace by default', async ({
-  scratch
-}) => {
-  const stub  = check('no config')
+test('holds each run to the checks’ 30-second window and 12-second grace by default', async ({ scratch }) => {
+  const stub = check('no config')
   const write = vi.fn<(line: string) => void>()
 
   await new Vet([stub], [new Homebridge(scratch, '2.4.0')], scratch, undefined, write).run()
 
   expect(stub.run.mock.calls[0]?.[2]).toEqual({
-    grace   : 12_000,
-    observe : 30_000,
-    settle  : 1_500,
-    start   : 30_000
+    grace: 12_000,
+    observe: 30_000,
+    settle: 1_500,
+    start: 30_000
   })
 })
 
@@ -136,13 +134,13 @@ test('reads the schema, the run config, the built plugin, and each release under
   await install(join(scratch, 'releases', 'pinned'), '2.4.0')
   await plant(scratch, { 'releases/pinned/node_modules/.bin/homebridge': 'process.exit(3)\n' })
 
-  const vet     = await Vet.read(['releases/pinned'], scratch, tuning, write)
-  const status  = await vet.run()
+  const vet = await Vet.read(['releases/pinned'], scratch, tuning, write)
+  const status = await vet.run()
   const storage = join(scratch, '.cache', 'vet', 'pinned', 'services-over-HAP')
   const started = JSON.parse(await readFile(join(storage, 'config.json'), 'utf8'))
 
-  expect({ lines: write.mock.calls.flat().map((line) => line.split(':')[0]), status }).toEqual({
-    lines  : [
+  expect({ lines: write.mock.calls.flat().map(line => line.split(':')[0]), status }).toEqual({
+    lines: [
       'Homebridge 2.4.0, no config',
       'Homebridge 2.4.0, platform only',
       'Homebridge 2.4.0, full config',
@@ -150,7 +148,7 @@ test('reads the schema, the run config, the built plugin, and each release under
       'Homebridge 2.4.0, shutdown and restart',
       'Homebridge 2.4.0, services over HAP'
     ],
-    status : 1
+    status: 1
   })
   expect(started.platforms).toEqual(config.platforms.filter(({ platform }) => platform === 'Luxout'))
 })

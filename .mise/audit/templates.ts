@@ -1,10 +1,10 @@
-import type { Audit }           from './audit.ts'
+import type { Audit } from './audit.ts'
 import { type Entry, YamlFile } from './files.ts'
-import type { Finding }         from './finding.ts'
-import type { LabelRegistry }   from './labels.ts'
+import type { Finding } from './finding.ts'
+import type { LabelRegistry } from './labels.ts'
 
 const FRONTMATTER = /^---\n.*?\n(?=---(?:\n|$))/s
-const TEMPLATES   = '.github/ISSUE_TEMPLATE/*.{md,yaml,yml}'
+const TEMPLATES = '.github/ISSUE_TEMPLATE/*.{md,yaml,yml}'
 
 class IssueTemplate {
   readonly #file: YamlFile
@@ -14,7 +14,7 @@ class IssueTemplate {
    * each line keeps its number.
    */
   constructor(file: string, text: string) {
-    this.#file = new YamlFile(file, file.endsWith('.md') ? text.match(FRONTMATTER)?.[0] ?? '' : text)
+    this.#file = new YamlFile(file, file.endsWith('.md') ? (text.match(FRONTMATTER)?.[0] ?? '') : text)
   }
 
   get #labels(): Entry[] {
@@ -24,7 +24,7 @@ class IssueTemplate {
 
     return labels.value
       .split(',')
-      .map((name) => ({ ...labels, value: name.trim() }))
+      .map(name => ({ ...labels, value: name.trim() }))
       .filter(({ value }) => value !== '')
   }
 
@@ -45,6 +45,6 @@ export class IssueTemplates {
   }
 
   findings(registry: LabelRegistry): Finding[] {
-    return this.#templates.flatMap((template) => template.findings(registry))
+    return this.#templates.flatMap(template => template.findings(registry))
   }
 }

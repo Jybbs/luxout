@@ -1,17 +1,17 @@
-import { readFile }      from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-import { noop }                      from '@vueuse/core'
+import { noop } from '@vueuse/core'
 import { type VNode, cloneVNode, h } from 'vue'
 
-import { Faces, MONO }                     from '../cards/faces.ts'
-import { pageOpening }                     from '../config/pages.ts'
-import { SVG_NAMESPACE }                   from '../daylight/svg.ts'
-import { tenth }                           from '../daylight/tenth.ts'
-import { type Scheme, Tokens }             from '../theme/tokens.ts'
-import { FONT_FILES }                      from '../type/typeface.ts'
+import { Faces, MONO } from '../cards/faces.ts'
+import { pageOpening } from '../config/pages.ts'
+import { SVG_NAMESPACE } from '../daylight/svg.ts'
+import { tenth } from '../daylight/tenth.ts'
+import { type Scheme, Tokens } from '../theme/tokens.ts'
+import { FONT_FILES } from '../type/typeface.ts'
 import { CONSTRUCTION, type Construction } from './construction.ts'
-import * as wordmark                       from './wordmark.ts'
+import * as wordmark from './wordmark.ts'
 
 export type Asset = (typeof ASSETS)[number]
 
@@ -23,11 +23,11 @@ export type Form = (typeof FORMS)[number]
  * the font size.
  */
 interface Frame {
-  bottom  : number
-  horizon : { from: number, stroke: number, to: number }
-  left    : number
-  right   : number
-  top     : number
+  bottom: number
+  horizon: { from: number; stroke: number; to: number }
+  left: number
+  right: number
+  top: number
 }
 
 /**
@@ -35,8 +35,8 @@ interface Frame {
  * paragraph opening the site's front page.
  */
 interface Lettering {
-  faces   : Faces
-  tagline : string
+  faces: Faces
+  tagline: string
 }
 
 /**
@@ -45,9 +45,9 @@ interface Lettering {
  * where it is left out, and the text every id a drawing defines opens on.
  */
 interface Paint {
-  above?  : string
-  ground? : string
-  prefix? : string
+  above?: string
+  ground?: string
+  prefix?: string
 }
 
 export const ASSETS = ['lockup', 'mark', 'title'] as const
@@ -63,10 +63,10 @@ export const FORMS = ['mark', 'title'] as const
  * unit.
  */
 export class Logo {
-  readonly #construction : Construction
-  readonly #lettering    : Lettering
-  readonly #tokens       : Tokens
-  readonly #word         : wordmark.Wordmark
+  readonly #construction: Construction
+  readonly #lettering: Lettering
+  readonly #tokens: Tokens
+  readonly #word: wordmark.Wordmark
 
   /**
    * Reads Bodoni Moda, the faces, and the theme's tokens from beneath `root`,
@@ -86,9 +86,9 @@ export class Logo {
 
   constructor(tokens: Tokens, word: wordmark.Wordmark, construction: Construction, lettering: Lettering) {
     this.#construction = construction
-    this.#lettering    = lettering
-    this.#tokens       = tokens
-    this.#word         = word
+    this.#lettering = lettering
+    this.#tokens = tokens
+    this.#word = word
   }
 
   /**
@@ -96,19 +96,19 @@ export class Logo {
    * two ends, its sun's radius, and the width of its horizon's line, each as a
    * share of the title's width.
    */
-  get shares(): { height: number, horizon: number, left: number, line: number, right: number, sun: number } {
+  get shares(): { height: number; horizon: number; left: number; line: number; right: number; sun: number } {
     const { ascent, descent, ink, size, sun, width } = this.#word
 
     const margin = this.#margin
     const across = width + 2 * margin
 
     return {
-      height  : (ascent - descent + 2 * margin) / across,
-      horizon : (ascent + margin - sun.cy) / across,
-      left    : (ink.left + margin) / across,
-      line    : Math.round(size * this.#construction.horizon.stroke.title) / across,
-      right   : (ink.right + margin) / across,
-      sun     : sun.r / across
+      height: (ascent - descent + 2 * margin) / across,
+      horizon: (ascent + margin - sun.cy) / across,
+      left: (ink.left + margin) / across,
+      line: Math.round(size * this.#construction.horizon.stroke.title) / across,
+      right: (ink.right + margin) / across,
+      sun: sun.r / across
     }
   }
 
@@ -143,35 +143,43 @@ export class Logo {
    */
   lockup(scheme: Scheme): VNode {
     const { glow, ink, lockup, word } = this.#construction
-    const { faces, tagline }          = this.#lettering
-    const shares                      = this.shares
+    const { faces, tagline } = this.#lettering
+    const shares = this.shares
 
-    const left     = shares.left * lockup.width
-    const right    = shares.right * lockup.width
-    const horizon  = shares.horizon * lockup.width
+    const left = shares.left * lockup.width
+    const right = shares.right * lockup.width
+    const horizon = shares.horizon * lockup.width
     const baseline = horizon + shares.sun * lockup.below * lockup.width
-    const top      = Math.floor(horizon - shares.sun * glow.radius * lockup.width)
-    const height   = Math.ceil(baseline + lockup.size / 2) - top
+    const top = Math.floor(horizon - shares.sun * glow.radius * lockup.width)
+    const height = Math.ceil(baseline + lockup.size / 2) - top
     const capitals = tagline.toUpperCase().replace(/\.$/, '')
-    const plain    = faces.set(MONO, lockup.size, capitals).ink
-    const track    = (right - left - plain.right + plain.left) / (capitals.length - 1)
+    const plain = faces.set(MONO, lockup.size, capitals).ink
+    const track = (right - left - plain.right + plain.left) / (capitals.length - 1)
 
-    return h('svg', {
-      'aria-label' : `${word}. ${tagline}`,
-      height       : height,
-      role         : 'img',
-      viewBox      : `0 ${top} ${lockup.width} ${height}`,
-      width        : lockup.width,
-      xmlns        : SVG_NAMESPACE
-    }, [
-      this.titleAcross(left, right, scheme, horizon),
-      faces.say(capitals, { ...MONO, track }, {
-        fill : this.#tokens.resolve(ink[scheme], scheme),
-        size : lockup.size,
-        x    : left,
-        y    : baseline
-      })
-    ])
+    return h(
+      'svg',
+      {
+        'aria-label': `${word}. ${tagline}`,
+        height: height,
+        role: 'img',
+        viewBox: `0 ${top} ${lockup.width} ${height}`,
+        width: lockup.width,
+        xmlns: SVG_NAMESPACE
+      },
+      [
+        this.titleAcross(left, right, scheme, horizon),
+        faces.say(
+          capitals,
+          { ...MONO, track },
+          {
+            fill: this.#tokens.resolve(ink[scheme], scheme),
+            size: lockup.size,
+            x: left,
+            y: baseline
+          }
+        )
+      ]
+    )
   }
 
   /**
@@ -199,17 +207,17 @@ export class Logo {
     const across = (right - left) / (shares.right - shares.left)
 
     return cloneVNode(this.title(scheme), {
-      height : tenth(shares.height * across),
-      width  : tenth(across),
-      x      : tenth(left - shares.left * across),
-      y      : tenth(y - shares.horizon * across)
+      height: tenth(shares.height * across),
+      width: tenth(across),
+      x: tenth(left - shares.left * across),
+      y: tenth(y - shares.horizon * across)
     })
   }
 
   #mark(scheme: Scheme, paint: Paint = {}): VNode {
     const { cx, cy, r } = this.#word.sun
-    const half          = Math.round(r * this.#construction.mark / 2)
-    const horizon       = { from: cx - half, stroke: this.#construction.horizon.stroke.mark, to: cx + half }
+    const half = Math.round((r * this.#construction.mark) / 2)
+    const horizon = { from: cx - half, stroke: this.#construction.horizon.stroke.mark, to: cx + half }
 
     return this.#draw(
       { bottom: cy - half, horizon, left: cx - half, right: cx + half, top: cy + half },
@@ -220,25 +228,24 @@ export class Logo {
   }
 
   #draw(
-    { bottom, horizon, left, right, top } : Frame,
-    glyphs                                : readonly wordmark.Glyph[],
-    scheme                                : Scheme,
-    { above, ground, prefix = '' }        : Paint
+    { bottom, horizon, left, right, top }: Frame,
+    glyphs: readonly wordmark.Glyph[],
+    scheme: Scheme,
+    { above, ground, prefix = '' }: Paint
   ): VNode {
     const { below, glow, ink, sun } = this.#construction
-    const { cx, cy, r }             = this.#word.sun
+    const { cx, cy, r } = this.#word.sun
 
-    const colors  = { ink: this.#tokens.resolve(ink[scheme], scheme), sun: this.#tokens.resolve(sun, scheme) }
-    const url     = (id: string) => `url(#${prefix}${id})`
-    const radius  = Math.round(r * glow.radius)
+    const colors = { ink: this.#tokens.resolve(ink[scheme], scheme), sun: this.#tokens.resolve(sun, scheme) }
+    const url = (id: string) => `url(#${prefix}${id})`
+    const radius = Math.round(r * glow.radius)
     const opening = Math.round(r * this.#construction.horizon.gap)
-    const stroke  = Math.round(this.#word.size * horizon.stroke)
-    const edge    = Math.round(cy - stroke / 2)
-    const letters = (fill: (glyph: wordmark.Glyph) => string | void) => glyphs.map((glyph) =>
-      h('path', { d: glyph.d, fill: fill(glyph), transform: `translate(${glyph.x})` })
-    )
+    const stroke = Math.round(this.#word.size * horizon.stroke)
+    const edge = Math.round(cy - stroke / 2)
+    const letters = (fill: (glyph: wordmark.Glyph) => string | void) =>
+      glyphs.map(glyph => h('path', { d: glyph.d, fill: fill(glyph), transform: `translate(${glyph.x})` }))
     const across = right - left
-    const sunlit = letters((glyph) => glyph.sun ? colors.sun : undefined)
+    const sunlit = letters(glyph => (glyph.sun ? colors.sun : undefined))
     const dimmed = letters(noop)
 
     return h('svg', { viewBox: `${left} ${-top} ${across} ${top - bottom}`, xmlns: SVG_NAMESPACE }, [
@@ -260,9 +267,9 @@ export class Logo {
       ]),
       h('g', { transform: 'scale(1 -1)' }, [
         h('circle', { 'clip-path': url('sky'), cx, cy, fill: url('glow'), r: radius }),
-        h('g', { 'clip-path': url('sky'), 'fill': above ?? colors.ink }, sunlit),
-        h('g', { 'clip-path': url('land'), 'fill': colors.ink, 'fill-opacity': below[scheme] }, dimmed),
-        h('g', { 'fill': colors.ink, 'fill-opacity': this.#construction.horizon.opacity }, [
+        h('g', { 'clip-path': url('sky'), fill: above ?? colors.ink }, sunlit),
+        h('g', { 'clip-path': url('land'), fill: colors.ink, 'fill-opacity': below[scheme] }, dimmed),
+        h('g', { fill: colors.ink, 'fill-opacity': this.#construction.horizon.opacity }, [
           h('rect', { height: stroke, width: cx - opening - horizon.from, x: horizon.from, y: edge }),
           h('rect', { height: stroke, width: horizon.to - cx - opening, x: cx + opening, y: edge })
         ])
@@ -273,7 +280,7 @@ export class Logo {
   #title(scheme: Scheme, paint: Paint = {}): VNode {
     const { ascent, descent, glyphs, ink, width } = this.#word
 
-    const margin  = this.#margin
+    const margin = this.#margin
     const horizon = { from: ink.left, stroke: this.#construction.horizon.stroke.title, to: ink.right }
 
     return this.#draw(

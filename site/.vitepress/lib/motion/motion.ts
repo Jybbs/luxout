@@ -1,5 +1,5 @@
 import { StorageSerializers, useLocalStorage, usePreferredReducedMotion } from '@vueuse/core'
-import { type ComputedRef, computed, watchEffect }                        from 'vue'
+import { type ComputedRef, computed, watchEffect } from 'vue'
 
 const KEY = 'luxout-paused'
 
@@ -28,11 +28,13 @@ interface Motion {
  */
 export function useMotion(): Motion {
   const reduced = usePreferredReducedMotion()
-  const chosen  = useLocalStorage<boolean | null>(KEY, null, { serializer: StorageSerializers.boolean })
+  const chosen = useLocalStorage<boolean | null>(KEY, null, { serializer: StorageSerializers.boolean })
 
   return {
-    paused : computed(() => chosen.value ?? reduced.value === 'reduce'),
-    set    : (paused) => { chosen.value = paused }
+    paused: computed(() => chosen.value ?? reduced.value === 'reduce'),
+    set: paused => {
+      chosen.value = paused
+    }
   }
 }
 

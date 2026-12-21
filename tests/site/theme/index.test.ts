@@ -1,19 +1,19 @@
 /** @vitest-environment happy-dom */
-import { readFile }                     from 'node:fs/promises'
-import { join }                         from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { parse }                           from 'postcss'
-import DefaultTheme                        from 'vitepress/theme-without-fonts'
-import { expect, it, vi }                  from 'vitest'
+import { parse } from 'postcss'
+import DefaultTheme from 'vitepress/theme-without-fonts'
+import { expect, it, vi } from 'vitest'
 import { type VNode, createApp, nextTick } from 'vue'
 
-import { useMotion }    from '../../../site/.vitepress/lib/motion/motion.ts'
-import { Tokens }       from '../../../site/.vitepress/lib/theme/tokens.ts'
+import { useMotion } from '../../../site/.vitepress/lib/motion/motion.ts'
+import { Tokens } from '../../../site/.vitepress/lib/theme/tokens.ts'
 import { WIDGET_NAMES } from '../../../site/.vitepress/lib/widgets/placements.ts'
-import { PauseSwitch }  from '../../../site/.vitepress/theme/controls/pause-switch.tsx'
-import theme            from '../../../site/.vitepress/theme/index.ts'
-import { site }         from '../common/paths.ts'
+import { PauseSwitch } from '../../../site/.vitepress/theme/controls/pause-switch.tsx'
+import theme from '../../../site/.vitepress/theme/index.ts'
+import { site } from '../common/paths.ts'
 
 const vitepress = vi.hoisted(() => ({
   get inBrowser() {
@@ -29,16 +29,23 @@ vi.mock('../../../site/.vitepress/lib/front/front.data.ts', () => import('../com
 vi.mock('../../../site/.vitepress/lib/search/search.data.ts', () => import('../common/data/search.ts'))
 vi.mock('../../../site/.vitepress/lib/settings/settings.data.ts', () => import('../common/data/settings.ts'))
 
-const source  = await readFile(join(site, '.vitepress', 'theme', 'index.ts'), 'utf8')
-const tokens  = await Tokens.read(pathToFileURL(`${site}/.vitepress/`))
-const sheets  = await Promise.all(source.matchAll(/^import '(@fontsource-variable\/[^']+)'$/gm)
-  .map(([, name]) => readFile(fileURLToPath(import.meta.resolve(name!)), 'utf8')))
-const faces   = sheets.flatMap((sheet) => parse(sheet).nodes
-  .filter((node) => node.type === 'atrule')
-  .filter(({ name }) => name === 'font-face')
-  .map((face) => Object.fromEntries(face.nodes!
-    .filter((node) => node.type === 'decl')
-    .map(({ prop, value }) => [prop, value]))))
+const source = await readFile(join(site, '.vitepress', 'theme', 'index.ts'), 'utf8')
+const tokens = await Tokens.read(pathToFileURL(`${site}/.vitepress/`))
+const sheets = await Promise.all(
+  source
+    .matchAll(/^import '(@fontsource-variable\/[^']+)'$/gm)
+    .map(([, name]) => readFile(fileURLToPath(import.meta.resolve(name!)), 'utf8'))
+)
+const faces = sheets.flatMap(sheet =>
+  parse(sheet)
+    .nodes.filter(node => node.type === 'atrule')
+    .filter(({ name }) => name === 'font-face')
+    .map(face =>
+      Object.fromEntries(
+        face.nodes!.filter(node => node.type === 'decl').map(({ prop, value }) => [prop, value])
+      )
+    )
+)
 const context = () => ({ app: createApp({}), router: {} as never, siteData: {} as never })
 
 it('extends the default theme that leaves out its bundled face', () => {
@@ -50,12 +57,15 @@ it('registers each widget a placement names, and the fold beneath it', () => {
 
   theme.enhanceApp(enhanced)
 
-  expect([...WIDGET_NAMES, 'TableFold'].filter((name) => !enhanced.app.component(name))).toEqual([])
+  expect([...WIDGET_NAMES, 'TableFold'].filter(name => !enhanced.app.component(name))).toEqual([])
 })
 
 it('passes the hero, the Day Strip, and the pause switch into the layout’s slots', () => {
   expect(Object.keys(theme.Layout().children as object)).toEqual([
-    'home-hero-after', 'home-hero-info', 'nav-bar-content-after', 'nav-screen-content-after'
+    'home-hero-after',
+    'home-hero-info',
+    'nav-bar-content-after',
+    'nav-screen-content-after'
   ])
 })
 
@@ -100,10 +110,12 @@ it.for([
   ({ axis, token }) => {
     const family = /^'[^']+'/.exec(tokens.resolve(token, 'light'))![0]
 
-    expect(faces).toContainEqual(expect.objectContaining({
-      'font-family' : family,
-      'font-style'  : 'normal',
-      'src'         : expect.stringMatching(new RegExp(`-${axis}-normal\\.woff2\\)`))
-    }))
+    expect(faces).toContainEqual(
+      expect.objectContaining({
+        'font-family': family,
+        'font-style': 'normal',
+        src: expect.stringMatching(new RegExp(`-${axis}-normal\\.woff2\\)`))
+      })
+    )
   }
 )

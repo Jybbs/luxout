@@ -1,4 +1,4 @@
-import { type LiveRegion, createLiveRegion }           from '@zag-js/live-region'
+import { type LiveRegion, createLiveRegion } from '@zag-js/live-region'
 import { type ShallowRef, onBeforeUnmount, onMounted } from 'vue'
 
 import { PAUSES } from './timing.ts'

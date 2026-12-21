@@ -1,18 +1,18 @@
-import { readFile }      from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 
 import { describe, expect, it } from 'vitest'
 
-import manifest              from '../../../../package.json' with { type: 'json' }
-import COLORS                from '../../../../site/.vitepress/theme/styles/colors.json' with { type: 'json' }
-import * as identity         from '../../../../site/.vitepress/lib/identity/identity.ts'
-import { CONSTRUCTION }      from '../../../../site/.vitepress/lib/logo/construction.ts'
+import manifest from '../../../../package.json' with { type: 'json' }
+import COLORS from '../../../../site/.vitepress/theme/styles/colors.json' with { type: 'json' }
+import * as identity from '../../../../site/.vitepress/lib/identity/identity.ts'
+import { CONSTRUCTION } from '../../../../site/.vitepress/lib/logo/construction.ts'
 import { ASSETS, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
-import { SCHEMES, Tokens }   from '../../../../site/.vitepress/lib/theme/tokens.ts'
-import { vitepress }         from '../../common/paths.ts'
+import { SCHEMES, Tokens } from '../../../../site/.vitepress/lib/theme/tokens.ts'
+import { vitepress } from '../../common/paths.ts'
 
-const site   = await identity.readIdentity(vitepress)
-const load   = createRequire(vitepress)
+const site = await identity.readIdentity(vitepress)
+const load = createRequire(vitepress)
 const tokens = await Tokens.read(vitepress)
 
 describe('the palette', () => {
@@ -24,8 +24,10 @@ describe('the palette', () => {
     ({ name, scheme }, { expect }) => {
       const ground = site.grounds[scheme]
 
-      expect([ground.name, tokens.color(ground.token, 'light')])
-        .toEqual([name, tokens.color('--color-ground', scheme)])
+      expect([ground.name, tokens.color(ground.token, 'light')]).toEqual([
+        name,
+        tokens.color('--color-ground', scheme)
+      ])
     }
   )
 
@@ -40,12 +42,12 @@ describe('the palette', () => {
   ])(
     'reads $name at the contrast the identity records against each ground, and the use it admits',
     ({ dark, hex, light, name, use }) => {
-      const color = site.colors.find((candidate) => candidate.name === name)!
+      const color = site.colors.find(candidate => candidate.name === name)!
 
       expect(color.hex).toBe(hex)
-      expect([color.contrast.light, color.contrast.dark]).toStrictEqual([light, dark].map((v) =>
-        expect.closeTo(v, 2)
-      ))
+      expect([color.contrast.light, color.contrast.dark]).toStrictEqual(
+        [light, dark].map(v => expect.closeTo(v, 2))
+      )
       expect(color.use).toEqual(use)
     }
   )
@@ -71,8 +73,9 @@ describe('the palette', () => {
   it('fails where the tokens hold a palette color colors.json leaves unnamed', () => {
     const sheet = Tokens.parse(':root { --luxout-a: #fff; --luxout-b: #000; }')
 
-    expect(() => identity.colorsOf(sheet, { '--luxout-a': { meaning: '', name: 'A' } }))
-      .toThrow('colors.json and the tokens disagree on --luxout-b')
+    expect(() => identity.colorsOf(sheet, { '--luxout-a': { meaning: '', name: 'A' } })).toThrow(
+      'colors.json and the tokens disagree on --luxout-b'
+    )
   })
 })
 
@@ -80,29 +83,32 @@ describe('the faces', () => {
   it('reads each face in its role, with the axes and the style its stylesheets load', () => {
     expect(site.faces).toEqual([
       {
-        axes   : { opsz: { default: 14, max: 60, min: 8 }, wght: { default: 400, max: 900, min: 200 } },
-        family : 'Source Serif 4',
-        italic : true,
-        role   : 'base'
+        axes: { opsz: { default: 14, max: 60, min: 8 }, wght: { default: 400, max: 900, min: 200 } },
+        family: 'Source Serif 4',
+        italic: true,
+        role: 'base'
       },
       {
-        axes   : { opsz: { default: 11, max: 96, min: 6 }, wght: { default: 400, max: 900, min: 400 } },
-        family : 'Bodoni Moda',
-        italic : true,
-        role   : 'display'
+        axes: { opsz: { default: 11, max: 96, min: 6 }, wght: { default: 400, max: 900, min: 400 } },
+        family: 'Bodoni Moda',
+        italic: true,
+        role: 'display'
       },
       {
-        axes   : { wght: { default: 400, max: 800, min: 100 } },
-        family : 'JetBrains Mono',
-        italic : false,
-        role   : 'mono'
+        axes: { wght: { default: 400, max: 800, min: 100 } },
+        family: 'JetBrains Mono',
+        italic: false,
+        role: 'mono'
       }
     ])
   })
 
   it('lists each face’s axes by tag', () => {
-    expect(site.faces.map(({ axes }) => Object.keys(axes)))
-      .toEqual([['opsz', 'wght'], ['opsz', 'wght'], ['wght']])
+    expect(site.faces.map(({ axes }) => Object.keys(axes))).toEqual([
+      ['opsz', 'wght'],
+      ['opsz', 'wght'],
+      ['wght']
+    ])
   })
 
   it('reads the weight axis alone from a face’s weight stylesheet', () => {
@@ -115,17 +121,19 @@ describe('the faces', () => {
   })
 
   it('fails on a face the theme imports no Fontsource package for', () => {
-    expect(() => identity.facesOf(load, '', tokens))
-      .toThrow('The theme imports no Fontsource package for Source Serif 4 Variable')
+    expect(() => identity.facesOf(load, '', tokens)).toThrow(
+      'The theme imports no Fontsource package for Source Serif 4 Variable'
+    )
   })
 })
 
 describe('the logo, the tagline, and the byline', () => {
-  it.for(ASSETS.flatMap((asset) => SCHEMES.map((scheme) => ({ asset, scheme }))))(
+  it.for(ASSETS.flatMap(asset => SCHEMES.map(scheme => ({ asset, scheme }))))(
     'reads the $scheme $asset the site serves',
     async ({ asset, scheme }, { expect }) => {
-      expect(site.logo.svgs[asset][scheme])
-        .toBe(await readFile(new URL(`../public${addressOf(asset, scheme)}`, vitepress), 'utf8'))
+      expect(site.logo.svgs[asset][scheme]).toBe(
+        await readFile(new URL(`../public${addressOf(asset, scheme)}`, vitepress), 'utf8')
+      )
     }
   )
 

@@ -1,7 +1,7 @@
 import { defineLoader } from 'vitepress'
 
 import type { SealMarks } from './seal-drawing.ts'
-import { Seal }           from './seal.ts'
+import { Seal } from './seal.ts'
 
 declare const data: SealMarks
 

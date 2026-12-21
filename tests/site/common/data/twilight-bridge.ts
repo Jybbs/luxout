@@ -1,4 +1,4 @@
-import { ClearSky }       from '../../../../src/daylight/clear-sky.ts'
+import { ClearSky } from '../../../../src/daylight/clear-sky.ts'
 import { twilightBridge } from '../../../../site/.vitepress/lib/daylight/twilight-bridge.ts'
 
 /**

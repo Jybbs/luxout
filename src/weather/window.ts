@@ -18,19 +18,21 @@ export const FORECAST_FIELDS = [
   'direct_normal_irradiance_instant',
   'shortwave_radiation_instant'
 ] as const
-const STEP        = 900  // The seconds between two `minutely_15` steps
-const storedPlace = v.object({ latitude: v.number(), longitude: v.number() })
+const STEP = 900 // The seconds between two `minutely_15` steps
+const storedPlace = v
+  .object({ latitude: v.number(), longitude: v.number() })
   .map(({ latitude, longitude }) => new Place(latitude, longitude))
 const forecastBody = v.object({
-  minutely_15: v.object({
-    dew_point_2m                     : v.array(v.number()),
-    diffuse_radiation_instant        : v.array(v.number()),
-    direct_normal_irradiance_instant : v.array(v.number()),
-    shortwave_radiation_instant      : v.array(v.number()),
-    time                             : v.array(v.number())
-  })
+  minutely_15: v
+    .object({
+      dew_point_2m: v.array(v.number()),
+      diffuse_radiation_instant: v.array(v.number()),
+      direct_normal_irradiance_instant: v.array(v.number()),
+      shortwave_radiation_instant: v.array(v.number()),
+      time: v.array(v.number())
+    })
     .assert(
-      (steps) => FORECAST_FIELDS.every((field) => steps[field].length === steps.time.length),
+      steps => FORECAST_FIELDS.every(field => steps[field].length === steps.time.length),
       'the step times and the forecast fields differ in length'
     )
     .assert(
@@ -45,12 +47,12 @@ const forecastBody = v.object({
  * 15-minute step.
  */
 export class ForecastWindow {
-  readonly dewPoints   : readonly number[]  // Degrees Celsius, one per step
-  readonly diffuses    : readonly number[]  // Watts per square meter on a horizontal surface, one per step
-  readonly directs     : readonly number[]  // Watts per square meter normal to the sun's rays, one per step
-  readonly irradiances : readonly number[]  // Watts per square meter on a horizontal surface, one per step
-  readonly place       : Place
-  readonly times       : readonly number[]  // Milliseconds since the Unix epoch, one per step
+  readonly dewPoints: readonly number[] // Degrees Celsius, one per step
+  readonly diffuses: readonly number[] // Watts per square meter on a horizontal surface, one per step
+  readonly directs: readonly number[] // Watts per square meter normal to the sun's rays, one per step
+  readonly irradiances: readonly number[] // Watts per square meter on a horizontal surface, one per step
+  readonly place: Place
+  readonly times: readonly number[] // Milliseconds since the Unix epoch, one per step
 
   /**
    * Parses a body Open-Meteo returned for `place`, ignoring every field beside
@@ -73,12 +75,12 @@ export class ForecastWindow {
   }
 
   private constructor(place: Place, steps: Steps) {
-    this.dewPoints   = steps.dew_point_2m
-    this.diffuses    = steps.diffuse_radiation_instant
-    this.directs     = steps.direct_normal_irradiance_instant
+    this.dewPoints = steps.dew_point_2m
+    this.diffuses = steps.diffuse_radiation_instant
+    this.directs = steps.direct_normal_irradiance_instant
     this.irradiances = steps.shortwave_radiation_instant
-    this.place       = place
-    this.times       = steps.time.map((seconds) => seconds * 1000)
+    this.place = place
+    this.times = steps.time.map(seconds => seconds * 1000)
   }
 
   /**
@@ -86,7 +88,7 @@ export class ForecastWindow {
    * `instant` between them, either end included.
    */
   bracket(instant: Date): Bracket | undefined {
-    const time  = instant.getTime()
+    const time = instant.getTime()
     const index = this.times.findIndex((step, i) => step <= time && time <= (this.times[i + 1] ?? -Infinity))
 
     return index < 0 ? undefined : [index, index + 1]
@@ -102,14 +104,14 @@ export class ForecastWindow {
    */
   toJSON() {
     return {
-      latitude    : this.place.latitude,
-      longitude   : this.place.longitude,
-      minutely_15 : {
-        dew_point_2m                     : this.dewPoints,
-        diffuse_radiation_instant        : this.diffuses,
-        direct_normal_irradiance_instant : this.directs,
-        shortwave_radiation_instant      : this.irradiances,
-        time                             : this.times.map((time) => time / 1000)
+      latitude: this.place.latitude,
+      longitude: this.place.longitude,
+      minutely_15: {
+        dew_point_2m: this.dewPoints,
+        diffuse_radiation_instant: this.diffuses,
+        direct_normal_irradiance_instant: this.directs,
+        shortwave_radiation_instant: this.irradiances,
+        time: this.times.map(time => time / 1000)
       }
     }
   }

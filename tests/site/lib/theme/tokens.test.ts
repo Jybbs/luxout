@@ -16,8 +16,10 @@ it('follows every var() a property names to the value it ends on', () => {
 })
 
 it('takes what the dark rule declares over the root rule in the dark scheme', () => {
-  expect([tokens.resolve('--link', 'dark'), tokens.resolve('--link', 'light')])
-    .toEqual(['#f2f1ee', '#1a1a1a'])
+  expect([tokens.resolve('--link', 'dark'), tokens.resolve('--link', 'light')]).toEqual([
+    '#f2f1ee',
+    '#1a1a1a'
+  ])
 })
 
 it('keeps a root property the dark rule leaves alone in the dark scheme', () => {
@@ -29,8 +31,10 @@ it('reads no rule but the theme block, the root rule, and the dark rule', () => 
 })
 
 it('reads the theme block in each scheme, beneath the root and the dark rules', () => {
-  expect([tokens.resolve('--ground', 'light'), tokens.resolve('--wash', 'dark')])
-    .toEqual(['#f2f1ee', 'color-mix(in srgb, var(--ink) 25%, var(--ground))'])
+  expect([tokens.resolve('--ground', 'light'), tokens.resolve('--wash', 'dark')]).toEqual([
+    '#f2f1ee',
+    'color-mix(in srgb, var(--ink) 25%, var(--ground))'
+  ])
 })
 
 it('mixes a color-mix() of two properties in sRGB as each scheme resolves them', () => {
@@ -53,7 +57,10 @@ it('keeps a value that names no property as written', () => {
   expect(tokens.follow('1px solid', 'light')).toBe('1px solid')
 })
 
-it.for([['light', '#bcbbb9'], ['dark', '#f2f1ee']] as const)(
+it.for([
+  ['light', '#bcbbb9'],
+  ['dark', '#f2f1ee']
+] as const)(
   'computes a var() that ends on a color-mix() as the hex code the %s scheme mixes',
   ([scheme, hex]) => {
     expect(tokens.computed('var(--wash)', scheme)).toBe(hex)
@@ -72,6 +79,6 @@ it('names the property and the scheme that declare nothing', () => {
   expect(() => tokens.resolve('--sky', 'dark')).toThrow('The tokens declare no --sky in the dark scheme')
 })
 
-it.for(SCHEMES)('writes the sheet as the %s scheme applies it', (scheme) => {
+it.for(SCHEMES)('writes the sheet as the %s scheme applies it', scheme => {
   expect(tokens.flatten(sheet, scheme)).toMatchSnapshot()
 })

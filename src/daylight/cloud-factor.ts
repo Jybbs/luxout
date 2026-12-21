@@ -1,16 +1,16 @@
 import { DEG2RAD } from 'astronomy-engine'
 
 import type { ForecastWindow } from '../weather/window.js'
-import type { ClearSky }       from './clear-sky.js'
-import { perezEfficacy }       from './perez.js'
-import type { Sun }            from './sun.js'
+import type { ClearSky } from './clear-sky.js'
+import { perezEfficacy } from './perez.js'
+import type { Sun } from './sun.js'
 
 /**
  * The cloud factor at an instant between two steps, beside those two steps.
  */
 export interface Interpolation {
-  factor : number
-  steps  : readonly [StepFactor, StepFactor]
+  factor: number
+  steps: readonly [StepFactor, StepFactor]
 }
 
 /**
@@ -18,29 +18,29 @@ export interface Interpolation {
  * milliseconds since the Unix epoch.
  */
 interface StepFactor {
-  factor : number
-  time   : number
+  factor: number
+  time: number
 }
 
 /**
  * A step of the forecast with the Perez efficacy it takes, if any.
  */
 interface PerezStep {
-  efficacy   : number | undefined
-  irradiance : number
-  time       : number
+  efficacy: number | undefined
+  irradiance: number
+  time: number
 }
 
 type Tuning = typeof CLOUD_TUNING
 
 export const CLOUD_TUNING = {
-  ahead   : 14_400_000,  // Four hours in milliseconds, the span after a step below the floor
-  behind  : 43_200_000,  // Twelve hours in milliseconds, the span before it
-  floor   : 5,           // The refracted altitude in degrees below which the ratio carries no signal
-  nearest : 4            // The count of daylight steps whose mean factor a step below the floor takes
+  ahead: 14_400_000, // Four hours in milliseconds, the span after a step below the floor
+  behind: 43_200_000, // Twelve hours in milliseconds, the span before it
+  floor: 5, // The refracted altitude in degrees below which the ratio carries no signal
+  nearest: 4 // The count of daylight steps whose mean factor a step below the floor takes
 }
-const HAURWITZ_ATTENUATION = 0.057  // The attenuation coefficient of equation 18 in SAND2012-2389
-const HAURWITZ_PEAK        = 1098   // The irradiance that equation scales by cos z, in watts per square meter
+const HAURWITZ_ATTENUATION = 0.057 // The attenuation coefficient of equation 18 in SAND2012-2389
+const HAURWITZ_PEAK = 1098 // The irradiance that equation scales by cos z, in watts per square meter
 
 /**
  * Derives the cloud factor at each step of a forecast window, as the ratio of
@@ -58,25 +58,24 @@ const HAURWITZ_PEAK        = 1098   // The irradiance that equation scales by co
  * place.
  */
 export class CloudFactor {
-  readonly steps     : readonly StepFactor[]
-  readonly #daylight : readonly StepFactor[]
-  readonly #efficacy : readonly (number | undefined)[]
-  readonly #tuning   : Tuning
-  readonly #window   : ForecastWindow
+  readonly steps: readonly StepFactor[]
+  readonly #daylight: readonly StepFactor[]
+  readonly #efficacy: readonly (number | undefined)[]
+  readonly #tuning: Tuning
+  readonly #window: ForecastWindow
 
   constructor(
-    sky      : ClearSky,
-    sun      : Sun,
-    window   : ForecastWindow,
-    earlier? : CloudFactor,
-    tuning   : Tuning = CLOUD_TUNING
+    sky: ClearSky,
+    sun: Sun,
+    window: ForecastWindow,
+    earlier?: CloudFactor,
+    tuning: Tuning = CLOUD_TUNING
   ) {
-    const first   = window.times[0] ?? Infinity
-    const carried = earlier !== undefined && earlier.#window.place.equals(window.place)
-                  ? earlier.#daylight
-                  : []
+    const first = window.times[0] ?? Infinity
+    const carried =
+      earlier !== undefined && earlier.#window.place.equals(window.place) ? earlier.#daylight : []
     const daylight = window.times.flatMap((time, index) => {
-      const altitude   = sky.refracted(sun.altitude(new Date(time)))
+      const altitude = sky.refracted(sun.altitude(new Date(time)))
       const irradiance = window.irradiances[index] ?? 0
 
       if (altitude < tuning.floor || irradiance <= 0) return []
@@ -86,21 +85,24 @@ export class CloudFactor {
       return [{ factor: Math.min(Math.max(share, 0), 1), time }]
     })
 
-    this.#efficacy = window.times.map((time, index) => perezEfficacy({
-      altitude : sun.altitude(new Date(time)),
-      dewPoint : window.dewPoints[index] ?? NaN,
-      diffuse  : window.diffuses[index] ?? NaN,
-      direct   : window.directs[index] ?? NaN,
-      time
-    }))
-    this.#tuning   = tuning
-    this.#window   = window
+    this.#efficacy = window.times.map((time, index) =>
+      perezEfficacy({
+        altitude: sun.altitude(new Date(time)),
+        dewPoint: window.dewPoints[index] ?? NaN,
+        diffuse: window.diffuses[index] ?? NaN,
+        direct: window.directs[index] ?? NaN,
+        time
+      })
+    )
+    this.#tuning = tuning
+    this.#window = window
     this.#daylight = [
       ...carried.filter(({ time }) => time < first && time >= first - tuning.behind),
       ...daylight
     ]
-    this.steps = window.times.map((time) => daylight.find((step) => step.time === time)
-                                         ?? { factor: meanFactor(this.nearest(time)), time })
+    this.steps = window.times.map(
+      time => daylight.find(step => step.time === time) ?? { factor: meanFactor(this.nearest(time)), time }
+    )
   }
 
   /**
@@ -112,7 +114,7 @@ export class CloudFactor {
    *   `instant`.
    */
   at(instant: Date): Interpolation | undefined {
-    const [before, after] = this.#window.bracket(instant)?.map((index) => this.steps[index]) ?? []
+    const [before, after] = this.#window.bracket(instant)?.map(index => this.steps[index]) ?? []
 
     if (before === undefined || after === undefined) return undefined
 
@@ -135,10 +137,10 @@ export class CloudFactor {
 
     if (bracket === undefined) return undefined
 
-    const [before, after] = bracket.map((index) => ({
-      efficacy   : this.#efficacy[index],
-      irradiance : this.#window.irradiances[index] ?? 0,
-      time       : this.#window.times[index] ?? 0
+    const [before, after] = bracket.map(index => ({
+      efficacy: this.#efficacy[index],
+      irradiance: this.#window.irradiances[index] ?? 0,
+      time: this.#window.times[index] ?? 0
     })) as [PerezStep, PerezStep]
 
     if (before.efficacy === undefined || after.efficacy === undefined) return undefined
@@ -156,9 +158,10 @@ export class CloudFactor {
    */
   nearest(time: number): readonly StepFactor[] {
     const { ahead, behind, nearest } = this.#tuning
-    const offset                     = (step: StepFactor): number => step.time - time
+    const offset = (step: StepFactor): number => step.time - time
 
-    return this.#daylight.filter((step) => offset(step) >= -behind && offset(step) <= ahead)
+    return this.#daylight
+      .filter(step => offset(step) >= -behind && offset(step) <= ahead)
       .toSorted((one, other) => Math.abs(offset(one)) - Math.abs(offset(other)))
       .slice(0, nearest)
   }

@@ -1,20 +1,23 @@
 import { expect, it } from 'vitest'
 
-import * as format                      from '../../../../site/.vitepress/lib/daylight/format.ts'
+import * as format from '../../../../site/.vitepress/lib/daylight/format.ts'
 import { factsAt, positionOf, valueAt } from '../../../../site/.vitepress/lib/front/facts.ts'
-import type { FrontDay }                from '../../../../site/.vitepress/lib/front/front.ts'
+import type { FrontDay } from '../../../../site/.vitepress/lib/front/front.ts'
 
 const day: FrontDay = {
-  altitudes  : [-40, 10, 50],
-  clearSkies : [1e-6, 500, 2e5],
-  factors    : [null, 0.5, 1],
-  noon       : 2,
-  phases     : [{ from: 0, name: 'Night' }, { from: 1, name: 'Daylight' }],
-  range      : { max: 1e5, min: 1e-4 },
-  readings   : [1e-4, 250, 1e5],
-  rise       : 1,
-  set        : 2,
-  window     : [1, 2]
+  altitudes: [-40, 10, 50],
+  clearSkies: [1e-6, 500, 2e5],
+  factors: [null, 0.5, 1],
+  noon: 2,
+  phases: [
+    { from: 0, name: 'Night' },
+    { from: 1, name: 'Daylight' }
+  ],
+  range: { max: 1e5, min: 1e-4 },
+  readings: [1e-4, 250, 1e5],
+  rise: 1,
+  set: 2,
+  window: [1, 2]
 }
 
 it.each([

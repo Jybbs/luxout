@@ -3,21 +3,21 @@ import { join } from 'node:path'
 
 import { expect, it, vi } from 'vitest'
 
-import type { Block }                              from '../../../../.mise/vet/homebridge.ts'
+import type { Block } from '../../../../.mise/vet/homebridge.ts'
 import { Scenario, Shutdown, type Tuning, checks } from '../../../../.mise/vet/scenario.ts'
-import schema                                      from '../../../../config.schema.json' with { type: 'json' }
-import { type Acts, install, stage, test }         from '../../common/vet.js'
+import schema from '../../../../config.schema.json' with { type: 'json' }
+import { type Acts, install, stage, test } from '../../common/vet.js'
 
 const BLOCK = { platform: 'Luxout' }
 
 it('builds each run the checks start from the schema, running a repeated block once', () => {
   const block = {
-    latitude   : -90,
-    longitude  : -180,
-    name       : 'test-value',
-    place      : { country: 'test-value', name: 'test-value', region: 'test-value' },
-    platform   : 'Luxout',
-    thresholds : [{ name: 'test-value', offLux: 0.0001, onLux: 0.0001 }]
+    latitude: -90,
+    longitude: -180,
+    name: 'test-value',
+    place: { country: 'test-value', name: 'test-value', region: 'test-value' },
+    platform: 'Luxout',
+    thresholds: [{ name: 'test-value', offLux: 0.0001, onLux: 0.0001 }]
   }
 
   expect(checks(schema).map(({ block, name }) => ({ block, name }))).toEqual([
@@ -32,12 +32,14 @@ it('builds each run the checks start from the schema, running a repeated block o
 it('runs the minimal block where it differs from the platform alone', () => {
   const plugin = { pluginAlias: 'Luxout', schema: { ...schema.schema, required: ['latitude'] } }
 
-  expect(checks(plugin).find(({ name }) => name === 'minimal required')?.block)
-    .toEqual({ latitude: -90, platform: 'Luxout' })
+  expect(checks(plugin).find(({ name }) => name === 'minimal required')?.block).toEqual({
+    latitude: -90,
+    platform: 'Luxout'
+  })
 })
 
 it('fails every host name lookup in the network resilience run alone', () => {
-  const offline = checks(schema).filter((check) => check instanceof Scenario && check.offline)
+  const offline = checks(schema).filter(check => check instanceof Scenario && check.offline)
 
   expect(offline.map(({ name }) => name)).toEqual(['network resilience'])
 })
@@ -53,7 +55,7 @@ test.concurrent('passes no block while the platform never initializes', async ({
   expect((await verdict(new Scenario('Luxout', 'no config'))).failures).toEqual([])
 })
 
-test.concurrent.for<{ acts: Acts, block?: Block, failure: string, waits?: Partial<Tuning> }>([
+test.concurrent.for<{ acts: Acts; block?: Block; failure: string; waits?: Partial<Tuning> }>([
   { acts: { mute: true }, block: BLOCK, failure: 'never reports its bridge listening' },
   { acts: { exits: true }, block: BLOCK, failure: 'exits before it is stopped', waits: { observe: 4_000 } },
   { acts: { silent: true }, block: BLOCK, failure: 'never initializes the Luxout platform' },
@@ -68,8 +70,9 @@ test.concurrent.for<{ acts: Acts, block?: Block, failure: string, waits?: Partia
 test.concurrent('fails a run that writes outside its storage', async ({ expect, outside, verdict }) => {
   const file = join(outside, 'outside.json')
 
-  expect((await verdict(new Scenario('Luxout', 'run', BLOCK), { writes: file })).failures)
-    .toEqual([`writes ${file} outside the storage directory`])
+  expect((await verdict(new Scenario('Luxout', 'run', BLOCK), { writes: file })).failures).toEqual([
+    `writes ${file} outside the storage directory`
+  ])
 })
 
 test.concurrent('fails a run that outlasts the grace after SIGTERM', async ({ expect, verdict }) => {
@@ -80,7 +83,7 @@ test.concurrent('fails a run that outlasts the grace after SIGTERM', async ({ ex
 
 test.concurrent('keeps a run up whose requests all fail as ENOTFOUND', async ({ expect, verdict }) => {
   const scenario = new Scenario('Luxout', 'network resilience', BLOCK, true)
-  const run      = await verdict(scenario, { fetches: 'https://api.open-meteo.com/v1/forecast' })
+  const run = await verdict(scenario, { fetches: 'https://api.open-meteo.com/v1/forecast' })
 
   expect(run).toEqual({ failures: [], output: expect.stringContaining('Fetch failed: ENOTFOUND\n') })
 })
@@ -94,10 +97,11 @@ test.concurrent('passes a run that exits in time and starts again on its port', 
 
 test.concurrent('fails a second start that meets EADDRINUSE', async ({ expect, scratch, tuning }) => {
   const homebridge = await install(join(scratch, 'release'))
-  const launch     = await stage(scratch, { conflicts: true })
+  const launch = await stage(scratch, { conflicts: true })
 
-  expect((await new Shutdown(BLOCK).run(homebridge, launch, tuning)).failures)
-    .toEqual([`meets EADDRINUSE starting again on port ${launch.port}`])
+  expect((await new Shutdown(BLOCK).run(homebridge, launch, tuning)).failures).toEqual([
+    `meets EADDRINUSE starting again on port ${launch.port}`
+  ])
 })
 
 test.concurrent('fails a second start that meets EADDRINUSE once it listens', async ({
@@ -105,27 +109,27 @@ test.concurrent('fails a second start that meets EADDRINUSE once it listens', as
   scratch,
   tuning
 }) => {
-  const homebridge   = await install(join(scratch, 'release'))
-  const launch       = await stage(scratch, { conflictsLate: true })
-  const timeout      = vi.spyOn(AbortSignal, 'timeout')
+  const homebridge = await install(join(scratch, 'release'))
+  const launch = await stage(scratch, { conflictsLate: true })
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
   const { failures } = await new Shutdown(BLOCK).run(homebridge, launch, { ...tuning, settle: 300 })
 
   expect({ failures, settles: timeout.mock.calls.some(([delay]) => delay === 300) }).toEqual({
-    failures : [`meets EADDRINUSE starting again on port ${launch.port}`],
-    settles  : true
+    failures: [`meets EADDRINUSE starting again on port ${launch.port}`],
+    settles: true
   })
 })
 
 test('stops at a first start that never listens', async ({ scratch, tuned }) => {
-  const acts         = { mute: true }
-  const homebridge   = await install(join(scratch, 'release'))
-  const launch       = await stage(scratch, acts)
-  const start        = vi.spyOn(homebridge, 'start')
+  const acts = { mute: true }
+  const homebridge = await install(join(scratch, 'release'))
+  const launch = await stage(scratch, acts)
+  const start = vi.spyOn(homebridge, 'start')
   const { failures } = await new Shutdown(BLOCK).run(homebridge, launch, tuned(launch.storage, acts))
 
   expect({ failures, starts: start.mock.calls.length }).toEqual({
-    failures : ['never reports its bridge listening'],
-    starts   : 1
+    failures: ['never reports its bridge listening'],
+    starts: 1
   })
 })
 

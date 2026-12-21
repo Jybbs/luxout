@@ -1,24 +1,24 @@
-import { Place }            from '../../src/config/place.ts'
+import { Place } from '../../src/config/place.ts'
 import type { CloudFactor } from '../../src/daylight/cloud-factor.ts'
-import type { Estimator }   from '../../src/daylight/estimator.ts'
-import { REQUEST_TUNING }   from '../../src/weather/client.ts'
-import { ForecastWindow }   from '../../src/weather/window.ts'
-import type { Steps }       from './archive.ts'
+import type { Estimator } from '../../src/daylight/estimator.ts'
+import { REQUEST_TUNING } from '../../src/weather/client.ts'
+import { ForecastWindow } from '../../src/weather/window.ts'
+import type { Steps } from './archive.ts'
 import { MST, type Minute } from './station.ts'
 
 /**
  * One minute's reading beside the photometer's lux for it.
  */
 export interface Pair {
-  altitude  : number
-  clearSky  : number                // The clear-sky efficacy's reading, clamped
-  cloud     : number | undefined
-  curve     : number                // Clear-sky lux at this altitude, corrected from -6° to 5°
-  day       : string                // The station's day, as `YYYY-MM-DD`
-  estimate  : number
-  factor    : number                // The interpolated cloud factor, before its power
-  lux       : number
-  reading   : number                // The Perez efficacy's reading from 5° of sun, clamped
+  altitude: number
+  clearSky: number // The clear-sky efficacy's reading, clamped
+  cloud: number | undefined
+  curve: number // Clear-sky lux at this altitude, corrected from -6° to 5°
+  day: string // The station's day, as `YYYY-MM-DD`
+  estimate: number
+  factor: number // The interpolated cloud factor, before its power
+  lux: number
+  reading: number // The Perez efficacy's reading from 5° of sun, clamped
 }
 
 const HOUR = 3_600_000
@@ -44,26 +44,26 @@ export const clamp = (lux: number): number => Math.min(Math.max(lux, RANGE.min),
  * forecast's steps and deriving each hour's cloud factor from the one before.
  */
 export async function replay(
-  estimator : Estimator,
-  place     : Place,
-  steps     : Steps,
-  minutes   : readonly Minute[]
+  estimator: Estimator,
+  place: Place,
+  steps: Steps,
+  minutes: readonly Minute[]
 ): Promise<Pair[]> {
   const hours = Map.groupBy(minutes, ({ instant }) => Math.floor(instant.getTime() / HOUR) * HOUR)
   const first = Math.min(...hours.keys())
-  const last  = Math.max(...hours.keys())
-  const pairs : Pair[] = []
-  let factor  : CloudFactor | undefined
+  const last = Math.max(...hours.keys())
+  const pairs: Pair[] = []
+  let factor: CloudFactor | undefined
 
   for (let hour = first; hour <= last; hour += HOUR) {
     const current = Math.floor((hour - (steps.time[0] ?? 0) * 1000) / STEP)
-    const from    = Math.max(current - REACH.behind, 0)
-    const slice   = {
+    const from = Math.max(current - REACH.behind, 0)
+    const slice = {
       minutely_15: Object.fromEntries(
         Object.entries(steps).map(([field, values]) => [field, values.slice(from, current + REACH.ahead)])
       )
     }
-    const parsed  = ForecastWindow.parse(slice, place)
+    const parsed = ForecastWindow.parse(slice, place)
 
     if (!parsed.ok) {
       throw new Error(`The forecast at ${new Date(hour).toISOString()} fails validation: ${parsed.message}`)
@@ -75,15 +75,15 @@ export async function replay(
       const estimate = estimator.estimate(instant, factor)
 
       pairs.push({
-        altitude : estimate.altitude,
-        clearSky : clamp(estimate.lux),
+        altitude: estimate.altitude,
+        clearSky: clamp(estimate.lux),
         cloud,
-        curve    : estimate.clearSky,
-        day      : new Date(instant.getTime() - MST).toISOString().slice(0, 10),
-        estimate : estimate.reading,
-        factor   : estimate.factor,
+        curve: estimate.clearSky,
+        day: new Date(instant.getTime() - MST).toISOString().slice(0, 10),
+        estimate: estimate.reading,
+        factor: estimate.factor,
         lux,
-        reading  : clamp(estimate.reading)
+        reading: clamp(estimate.reading)
       })
     }
   }

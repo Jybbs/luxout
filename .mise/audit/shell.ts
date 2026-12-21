@@ -4,8 +4,8 @@ import { type SyntaxNode, forEachChild, parse } from 'unbash'
  * A simple command a script runs, its words after quote removal.
  */
 export interface Invocation {
-  line  : number
-  words : string[]
+  line: number
+  words: string[]
 }
 
 /**
@@ -13,8 +13,8 @@ export interface Invocation {
  * which commands can go unread.
  */
 export interface Scan {
-  errors      : { line: number, message: string }[]
-  invocations : Invocation[]
+  errors: { line: number; message: string }[]
+  invocations: Invocation[]
 }
 
 /**
@@ -27,7 +27,7 @@ export interface Scan {
  * scanned on its own from the line it opens on.
  */
 export function scan(script: string, line = 1): Scan {
-  const lineAt      = (pos: number): number => line + script.slice(0, pos).split('\n').length - 1
+  const lineAt = (pos: number): number => line + script.slice(0, pos).split('\n').length - 1
   const found: Scan = { errors: [], invocations: [] }
 
   const visit = (node: SyntaxNode): void => {
@@ -44,8 +44,8 @@ export function scan(script: string, line = 1): Scan {
     }
     if (node.type === 'Command' && node.name) {
       found.invocations.push({
-        line  : lineAt(node.pos),
-        words : [node.name, ...node.args].flatMap((item) => item.type === 'Word' ? [item.value] : [])
+        line: lineAt(node.pos),
+        words: [node.name, ...node.args].flatMap(item => (item.type === 'Word' ? [item.value] : []))
       })
     }
     forEachChild(node, visit)

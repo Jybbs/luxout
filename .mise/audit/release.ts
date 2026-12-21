@@ -1,11 +1,11 @@
-import type { Audit }           from './audit.ts'
+import type { Audit } from './audit.ts'
 import { type Entry, YamlFile } from './files.ts'
-import { Finding }              from './finding.ts'
-import type { LabelRegistry }   from './labels.ts'
+import { Finding } from './finding.ts'
+import type { LabelRegistry } from './labels.ts'
 
 const CATEGORIES = ['changelog', 'categories']
-const NOTES      = '.github/release.yml'
-const WILDCARD   = '*'
+const NOTES = '.github/release.yml'
+const WILDCARD = '*'
 
 export class ReleaseNotes {
   readonly #file: YamlFile
@@ -28,7 +28,7 @@ export class ReleaseNotes {
 
   findings(registry: LabelRegistry): Finding[] {
     const categorized = this.#categorized
-    const placed      = Map.groupBy(categorized, ({ value }) => String(value))
+    const placed = Map.groupBy(categorized, ({ value }) => String(value))
 
     return [
       ...this.#file.errors,
@@ -40,11 +40,10 @@ export class ReleaseNotes {
           return [new Finding(`\`${name}\` sits in no category of \`${NOTES}\``, spot, 'Release category')]
         }
 
-        return repeats.map((repeat) => new Finding(
-          `\`${name}\` already sits in a category above this line`,
-          repeat,
-          'Release category'
-        ))
+        return repeats.map(
+          repeat =>
+            new Finding(`\`${name}\` already sits in a category above this line`, repeat, 'Release category')
+        )
       })
     ]
   }

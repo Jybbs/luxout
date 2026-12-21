@@ -1,18 +1,18 @@
 import { writeFile } from 'node:fs/promises'
-import { join }      from 'node:path'
+import { join } from 'node:path'
 
 import { expect } from 'vitest'
 
 import { pageOpening, sectionPages } from '../../../../site/.vitepress/lib/config/pages.ts'
-import { plant, test as scratch }   from '../../common/scratch.ts'
+import { plant, test as scratch } from '../../common/scratch.ts'
 
 const PAGES = {
-  'alpha.md' : '# *Alpha* Page\n',
-  'index.md' : '# Guide\n\n- [Zeta](./zeta.md)\n- [Alpha](./alpha.md)\n',
-  'zeta.md'  : '# Zeta Page\n'
+  'alpha.md': '# *Alpha* Page\n',
+  'index.md': '# Guide\n\n- [Zeta](./zeta.md)\n- [Alpha](./alpha.md)\n',
+  'zeta.md': '# Zeta Page\n'
 }
 const SECTION = { asks: '', holds: '', label: 'Guide', slug: 'guide' }
-const test    = scratch.extend('root', async ({ scratch: root }) => {
+const test = scratch.extend('root', async ({ scratch: root }) => {
   await plant(join(root, 'guide'), PAGES)
 
   return root
@@ -44,22 +44,21 @@ test('fails on a page the overview leaves unlinked', async ({ root }) => {
   expect(() => sectionPages(root, SECTION)).toThrow('The guide overview links no page named stray')
 })
 
-test(
-  'reads the paragraph beneath a page’s first heading, with the name styling dropped',
-  async ({ root }) => {
-    const page = join(root, 'guide', 'alpha.md')
+test('reads the paragraph beneath a page’s first heading, with the name styling dropped', async ({
+  root
+}) => {
+  const page = join(root, 'guide', 'alpha.md')
 
-    await writeFile(page, '# Alpha\n\nAn *Alpha* line.\n\nMore.\n')
+  await writeFile(page, '# Alpha\n\nAn *Alpha* line.\n\nMore.\n')
 
-    expect(pageOpening(page)).toBe('An Alpha line.')
-  }
-)
+  expect(pageOpening(page)).toBe('An Alpha line.')
+})
 
 test.for([
-  { name: 'each link as its text',       opening: '[An](\\(a) [Alpha]((\\()) line.', read: 'An Alpha line.' },
-  { name: 'a link split at a backslash', opening: '[An](a\\\n) Alpha line.',         read: 'An Alpha line.' },
-  { name: 'three lines as one',          opening: 'An\nAlpha\nline.',                read: 'An Alpha line.' },
-  { name: 'no line past one of spaces',  opening: 'An Alpha line.\n  \nMore.',       read: 'An Alpha line.' }
+  { name: 'each link as its text', opening: '[An](\\(a) [Alpha]((\\()) line.', read: 'An Alpha line.' },
+  { name: 'a link split at a backslash', opening: '[An](a\\\n) Alpha line.', read: 'An Alpha line.' },
+  { name: 'three lines as one', opening: 'An\nAlpha\nline.', read: 'An Alpha line.' },
+  { name: 'no line past one of spaces', opening: 'An Alpha line.\n  \nMore.', read: 'An Alpha line.' }
 ])('reads $name from the paragraph beneath a page’s first heading', async ({ opening, read }, { root }) => {
   const page = join(root, 'guide', 'alpha.md')
 
@@ -69,6 +68,7 @@ test.for([
 })
 
 test('fails on a page with no paragraph beneath its first heading', ({ root }) => {
-  expect(() => pageOpening(join(root, 'guide', 'zeta.md')))
-    .toThrow('zeta.md opens on no paragraph beneath its first heading')
+  expect(() => pageOpening(join(root, 'guide', 'zeta.md'))).toThrow(
+    'zeta.md opens on no paragraph beneath its first heading'
+  )
 })

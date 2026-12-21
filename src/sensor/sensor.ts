@@ -5,8 +5,8 @@ import manifest from '../../package.json' with { type: 'json' }
 type Kind = keyof typeof KINDS
 
 const KINDS = {
-  light     : { characteristic: 'CurrentAmbientLightLevel', service: 'LightSensor' },
-  occupancy : { characteristic: 'OccupancyDetected',        service: 'OccupancySensor' }
+  light: { characteristic: 'CurrentAmbientLightLevel', service: 'LightSensor' },
+  occupancy: { characteristic: 'OccupancyDetected', service: 'OccupancySensor' }
 } as const
 
 /**
@@ -20,7 +20,7 @@ export class Sensor {
   constructor(accessory: PlatformAccessory, api: API, kind: Kind) {
     const { Characteristic, Service } = api.hap
     const { characteristic, service } = KINDS[kind]
-    const type                        = Service[service]
+    const type = Service[service]
     const found = accessory.getService(type) ?? accessory.addService(type, accessory.displayName)
 
     this.#characteristic = found.getCharacteristic(Characteristic[characteristic])
@@ -46,7 +46,8 @@ export class Sensor {
 export function inform(accessory: PlatformAccessory, api: API, serial: string): void {
   const { Characteristic, Service } = api.hap
 
-  accessory.getService(Service.AccessoryInformation)
+  accessory
+    .getService(Service.AccessoryInformation)
     ?.setCharacteristic(Characteristic.FirmwareRevision, manifest.version)
     .setCharacteristic(Characteristic.Manufacturer, manifest.displayName)
     .setCharacteristic(Characteristic.Model, manifest.displayName)

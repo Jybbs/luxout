@@ -1,22 +1,22 @@
-import { renderAsync }     from '@resvg/resvg-js'
-import { wcagContrast }    from 'culori'
+import { renderAsync } from '@resvg/resvg-js'
+import { wcagContrast } from 'culori'
 import { quantile, range } from 'd3-array'
-import { type VNode, h }   from 'vue'
-import { renderToString }  from 'vue/server-renderer'
+import { type VNode, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
-import manifest          from '../../../../package.json' with { type: 'json' }
+import manifest from '../../../../package.json' with { type: 'json' }
 import { SVG_NAMESPACE } from '../daylight/svg.ts'
-import { tenth }         from '../daylight/tenth.ts'
-import type * as faces   from './faces.ts'
+import { tenth } from '../daylight/tenth.ts'
+import type * as faces from './faces.ts'
 
 /**
  * A rectangle on a card, its corner at `x`, `y`.
  */
 export interface Box {
-  height : number
-  width  : number
-  x      : number
-  y      : number
+  height: number
+  width: number
+  x: number
+  y: number
 }
 
 export type Point = readonly [x: number, y: number]
@@ -30,18 +30,18 @@ type Stop = readonly [at: number, color: string, alpha?: number]
  * A word a card sets, and the layer that draws it.
  */
 interface Word {
-  fill : string
-  part : VNode
-  text : string
+  fill: string
+  part: VNode
+  text: string
 }
 
 /**
  * The site's address as a card prints it.
  */
 export const ADDRESS = new URL(manifest.homepage).host
-export const HEIGHT  = 630
-const OPAQUE         = 200  // The alpha from which a pixel of a word's outline counts as ink
-export const WIDTH   = 1200
+export const HEIGHT = 630
+const OPAQUE = 200 // The alpha from which a pixel of a word's outline counts as ink
+export const WIDTH = 1200
 
 /**
  * One link card under construction, its gradients, clips, and filters beside
@@ -49,14 +49,14 @@ export const WIDTH   = 1200
  * scheme's ground.
  */
 export class Card {
-  readonly #body   : VNode[] = []
-  readonly #defs   : VNode[] = []
-  readonly #faces  : faces.Faces
-  readonly #ground : string
-  readonly #words  : Word[] = []
+  readonly #body: VNode[] = []
+  readonly #defs: VNode[] = []
+  readonly #faces: faces.Faces
+  readonly #ground: string
+  readonly #words: Word[] = []
 
   constructor(fonts: faces.Faces, ground: string) {
-    this.#faces  = fonts
+    this.#faces = fonts
     this.#ground = ground
   }
 
@@ -75,9 +75,11 @@ export class Card {
    *   The reference a `fill` attribute takes.
    */
   across(steps: number, colorAt: (share: number) => string): string {
-    return this.linear([0, 0], [WIDTH, 0], range(steps + 1).map((step) =>
-      [step / steps, colorAt(step / steps)] as const
-    ))
+    return this.linear(
+      [0, 0],
+      [WIDTH, 0],
+      range(steps + 1).map(step => [step / steps, colorAt(step / steps)] as const)
+    )
   }
 
   add(...parts: VNode[]): void {
@@ -89,32 +91,38 @@ export class Card {
    * the second percentile, which leaves out the pixels a blurred edge passes
    * through.
    */
-  async audit(): Promise<{ contrast: number, text: string }[]> {
-    const words  = new Set(this.#words.map(({ part }) => part))
-    const behind = await this.#raster(this.#svg(this.#body.filter((part) => !words.has(part))))
-    const share  = (at: number) => behind[at]! / 255
+  async audit(): Promise<{ contrast: number; text: string }[]> {
+    const words = new Set(this.#words.map(({ part }) => part))
+    const behind = await this.#raster(this.#svg(this.#body.filter(part => !words.has(part))))
+    const share = (at: number) => behind[at]! / 255
 
-    return Promise.all(this.#words.map(async ({ fill, part, text }) => {
-      const ink  = await this.#raster(this.#svg([part], false))
-      const seen = range(0, ink.length, 4)
-        .filter((at) => ink[at + 3]! > OPAQUE)
-        .map((at) => wcagContrast(fill, { b: share(at + 2), g: share(at + 1), mode: 'rgb', r: share(at) }))
+    return Promise.all(
+      this.#words.map(async ({ fill, part, text }) => {
+        const ink = await this.#raster(this.#svg([part], false))
+        const seen = range(0, ink.length, 4)
+          .filter(at => ink[at + 3]! > OPAQUE)
+          .map(at => wcagContrast(fill, { b: share(at + 2), g: share(at + 1), mode: 'rgb', r: share(at) }))
 
-      return { contrast: quantile(seen, 0.02)!, text }
-    }))
+        return { contrast: quantile(seen, 0.02)!, text }
+      })
+    )
   }
 
   /**
    * Groups `parts` under a Gaussian blur declared across the whole card.
    */
   blurred(deviation: number, opacity: number, parts: VNode[]): VNode {
-    const filter = this.#define('filter', {
-      filterUnits : 'userSpaceOnUse',
-      height      : HEIGHT + 400,
-      width       : WIDTH + 400,
-      x           : -200,
-      y           : -200
-    }, [h('feGaussianBlur', { stdDeviation: deviation })])
+    const filter = this.#define(
+      'filter',
+      {
+        filterUnits: 'userSpaceOnUse',
+        height: HEIGHT + 400,
+        width: WIDTH + 400,
+        x: -200,
+        y: -200
+      },
+      [h('feGaussianBlur', { stdDeviation: deviation })]
+    )
 
     return h('g', { filter, opacity }, parts)
   }
@@ -136,15 +144,19 @@ export class Card {
    *   The reference a `fill` attribute takes.
    */
   linear(from: Point, to: Point, stops: readonly Stop[]): string {
-    return this.#define('linearGradient', {
-      gradientUnits : 'userSpaceOnUse',
-      x1            : tenth(from[0]),
-      x2            : tenth(to[0]),
-      y1            : tenth(from[1]),
-      y2            : tenth(to[1])
-    }, stops.map(([offset, color, alpha = 1]) =>
-      h('stop', { offset, 'stop-color': color, 'stop-opacity': alpha })
-    ))
+    return this.#define(
+      'linearGradient',
+      {
+        gradientUnits: 'userSpaceOnUse',
+        x1: tenth(from[0]),
+        x2: tenth(to[0]),
+        y1: tenth(from[1]),
+        y2: tenth(to[1])
+      },
+      stops.map(([offset, color, alpha = 1]) =>
+        h('stop', { offset, 'stop-color': color, 'stop-opacity': alpha })
+      )
+    )
   }
 
   async png(): Promise<Uint8Array> {
@@ -175,8 +187,8 @@ export class Card {
 
   async #render(drawing: VNode) {
     return renderAsync(await renderToString(drawing), {
-      fitTo : { mode: 'width', value: WIDTH },
-      font  : { loadSystemFonts: false }
+      fitTo: { mode: 'width', value: WIDTH },
+      font: { loadSystemFonts: false }
     })
   }
 
@@ -185,7 +197,7 @@ export class Card {
 
     return h('svg', { ...size, viewBox: `0 0 ${WIDTH} ${HEIGHT}`, xmlns: SVG_NAMESPACE }, [
       h('defs', this.#defs),
-      ...grounded ? [h('rect', { ...size, fill: this.#ground })] : [],
+      ...(grounded ? [h('rect', { ...size, fill: this.#ground })] : []),
       ...parts
     ])
   }

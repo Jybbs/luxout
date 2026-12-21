@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest'
 
-import { STEP_MINUTES }            from '../../../../site/.vitepress/lib/daylight/clock.ts'
-import { heldWord }                from '../../../../site/.vitepress/lib/daylight/factor-day.ts'
+import { STEP_MINUTES } from '../../../../site/.vitepress/lib/daylight/clock.ts'
+import { heldWord } from '../../../../site/.vitepress/lib/daylight/factor-day.ts'
 import { formatFactor, formatLux } from '../../../../site/.vitepress/lib/daylight/format.ts'
-import { luxRange }                from '../../../../site/.vitepress/lib/daylight/homekit.ts'
-import { SampleDay }               from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { data }                    from '../../common/data/factor-day.ts'
+import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { data } from '../../common/data/factor-day.ts'
 
 const { curve, factor, minutes, outside, range, rest, terms, track, width } = data
-const day                     = SampleDay.record()
+const day = SampleDay.record()
 const [clear, cloud, reading] = terms
 
 it('writes the three terms in the order the line sets them, the clear sky first', () => {
@@ -64,12 +64,12 @@ it('places the sun off the curve where it sits below the altitudes drawn', () =>
   expect(curve.x[SampleDay.NOON]).toBeGreaterThan(0)
 })
 
-it.each([-3, 2.5])('draws the curve’s edge through the corrected clear sky at %s°', (altitude) => {
-  const across    = (altitude + 20) / 85 * width
-  const axis      = 90
-  const top       = 6
-  const level     = Math.log(day.sky.corrected(altitude) / luxRange.min) / Math.log(2e5 / luxRange.min)
-  const points    = [...curve.edge.matchAll(/([\d.-]+),([\d.-]+)/g)].map(([, px, py]) => [+px!, +py!])
+it.each([-3, 2.5])('draws the curve’s edge through the corrected clear sky at %s°', altitude => {
+  const across = ((altitude + 20) / 85) * width
+  const axis = 90
+  const top = 6
+  const level = Math.log(day.sky.corrected(altitude) / luxRange.min) / Math.log(2e5 / luxRange.min)
+  const points = [...curve.edge.matchAll(/([\d.-]+),([\d.-]+)/g)].map(([, px, py]) => [+px!, +py!])
   const [, drawn] = points.find(([px]) => Math.abs(px! - across) < 0.06)!
 
   expect(drawn).toBeCloseTo(axis + (top - axis) * level, 1)
@@ -81,7 +81,7 @@ it('places the clear sky’s dot off the range where it sits under HomeKit’s f
 })
 
 it('marks the steps whose sun stands below the plugin’s floor', () => {
-  const low = factor.steps.filter((step) => step.low)
+  const low = factor.steps.filter(step => step.low)
 
   expect(low.length).toBeGreaterThan(0)
   expect(low.length).toBeLessThan(factor.steps.length)
@@ -90,17 +90,17 @@ it('marks the steps whose sun stands below the plugin’s floor', () => {
 })
 
 it('labels the window’s two ends with their clock times', () => {
-  expect(factor.window.map(({ word }) => word)).toEqual(day.span.map((minute) => day.clock(minute)))
+  expect(factor.window.map(({ word }) => word)).toEqual(day.span.map(minute => day.clock(minute)))
 })
 
 it('sets the window on the time track as a share of the day', () => {
-  expect([track.from, track.to]).toStrictEqual(day.span.map((minute) =>
-    expect.closeTo(minute / SampleDay.MINUTES * 100, 1)
-  ))
+  expect([track.from, track.to]).toStrictEqual(
+    day.span.map(minute => expect.closeTo((minute / SampleDay.MINUTES) * 100, 1))
+  )
 })
 
 it('draws HomeKit’s range across the plot’s whole width', () => {
-  expect(range.reading.filter((x) => x < 0 || x > width)).toStrictEqual([])
+  expect(range.reading.filter(x => x < 0 || x > width)).toStrictEqual([])
   expect(range.ends).toEqual([formatLux(luxRange.min), formatLux(luxRange.max)])
 })
 

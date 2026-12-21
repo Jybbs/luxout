@@ -1,28 +1,33 @@
 import type { HeadConfig } from 'vitepress'
-import { expect, it }       from 'vitest'
+import { expect, it } from 'vitest'
 
 import { transformHead } from '../../../../site/.vitepress/lib/config/head.ts'
 
 const ABOUT = 'What the plugin reads and how it turns that into lux.'
-const ALT   = {
-  estimate : 'The title Estimate beside a six-pane window with one pane lit at an hour of the day, '
-           + 'with that hour’s time, sun angle, and reading in lux.',
-  site     : 'The Luxout logo and tagline over a hillside town at dusk, '
-           + 'with the address luxout.fyi on a glowing yellow chip.'
+const ALT = {
+  estimate:
+    'The title Estimate beside a six-pane window with one pane lit at an hour of the day, ' +
+    'with that hour’s time, sun angle, and reading in lux.',
+  site:
+    'The Luxout logo and tagline over a hillside town at dusk, ' +
+    'with the address luxout.fyi on a glowing yellow chip.'
 }
 const ASSETS = [
-  '/assets/bodoni-moda-latin-opsz-normal.B1x9.woff2', '/assets/jetbrains-mono-latin-wght-normal.C2y8.woff2',
-  '/assets/source-serif-4-latin-opsz-italic.D3z7.woff2', '/assets/source-serif-4-latin-opsz-normal.E4w6.woff2'
+  '/assets/bodoni-moda-latin-opsz-normal.B1x9.woff2',
+  '/assets/jetbrains-mono-latin-wght-normal.C2y8.woff2',
+  '/assets/source-serif-4-latin-opsz-italic.D3z7.woff2',
+  '/assets/source-serif-4-latin-opsz-normal.E4w6.woff2'
 ]
 const SITE = 'An outdoor light sensor for Apple Home.'
 const head = transformHead('https://luxout.fyi')
 
-const page = (relativePath: string, title: string, description = ABOUT) => head({
-  assets      : ASSETS,
-  description : description,
-  pageData    : { relativePath, title },
-  siteData    : { description: SITE, lang: 'en-US', title: 'Luxout' }
-})
+const page = (relativePath: string, title: string, description = ABOUT) =>
+  head({
+    assets: ASSETS,
+    description: description,
+    pageData: { relativePath, title },
+    siteData: { description: SITE, lang: 'en-US', title: 'Luxout' }
+  })
 
 /**
  * Reads the tags other than the preloads as one record, keyed by what each tag
@@ -30,12 +35,18 @@ const page = (relativePath: string, title: string, description = ABOUT) => head(
  * Graph and X image descriptions apart from the rest.
  */
 const preview = (tags: HeadConfig[]) => {
-  const { 'og:image:alt': og, 'twitter:image:alt': twitter, ...rest } = Object.fromEntries(tags
-    .filter(([, { rel }]) => rel !== 'preload')
-    .map(([, { content, href, name, property, rel, type }, inner = '{}']) => [
-      property ?? name ?? rel ?? type,
-      content ?? href ?? JSON.parse(inner)
-    ]))
+  const {
+    'og:image:alt': og,
+    'twitter:image:alt': twitter,
+    ...rest
+  } = Object.fromEntries(
+    tags
+      .filter(([, { rel }]) => rel !== 'preload')
+      .map(([, { content, href, name, property, rel, type }, inner = '{}']) => [
+        property ?? name ?? rel ?? type,
+        content ?? href ?? JSON.parse(inner)
+      ])
+  )
 
   return { alt: [og, twitter], tags: rest }
 }
@@ -142,15 +153,17 @@ it('describes the identity page as the site, with the site card', () => {
 
   expect(alt).toEqual([ALT.site, ALT.site])
   expect(tags).toMatchObject({
-    'og:image' : 'https://luxout.fyi/cards/index.png',
-    'og:type'  : 'website',
-    'og:url'   : 'https://luxout.fyi/identity'
+    'og:image': 'https://luxout.fyi/cards/index.png',
+    'og:type': 'website',
+    'og:url': 'https://luxout.fyi/identity'
   })
 })
 
 it('addresses a page outside a section index by its path with no extension', () => {
-  expect(page('estimate/clouds.md', 'Clouds'))
-    .toContainEqual(['link', { href: 'https://luxout.fyi/estimate/clouds', rel: 'canonical' }])
+  expect(page('estimate/clouds.md', 'Clouds')).toContainEqual([
+    'link',
+    { href: 'https://luxout.fyi/estimate/clouds', rel: 'canonical' }
+  ])
 })
 
 it('preloads the Latin file of the display and body faces alone', () => {
@@ -159,6 +172,7 @@ it('preloads the Latin file of the display and body faces alone', () => {
     .map(([, { href }]) => href)
 
   expect(preloads).toEqual([
-    '/assets/bodoni-moda-latin-opsz-normal.B1x9.woff2', '/assets/source-serif-4-latin-opsz-normal.E4w6.woff2'
+    '/assets/bodoni-moda-latin-opsz-normal.B1x9.woff2',
+    '/assets/source-serif-4-latin-opsz-normal.E4w6.woff2'
   ])
 })

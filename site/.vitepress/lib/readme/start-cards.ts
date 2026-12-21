@@ -1,17 +1,17 @@
 import { fileURLToPath } from 'node:url'
 
-import { scaleLinear }   from 'd3-scale'
+import { scaleLinear } from 'd3-scale'
 import { type VNode, h } from 'vue'
 
-import manifest                 from '../../../../package.json' with { type: 'json' }
-import { TWILIGHT }             from '../../../../src/daylight/clear-sky.ts'
-import * as faces               from '../cards/faces.ts'
-import { pageTitle }            from '../config/pages.ts'
+import manifest from '../../../../package.json' with { type: 'json' }
+import { TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
+import * as faces from '../cards/faces.ts'
+import { pageTitle } from '../config/pages.ts'
 import { SampleDay, crossings } from '../daylight/sample-day.ts'
-import { SVG_NAMESPACE }        from '../daylight/svg.ts'
-import { tenth }                from '../daylight/tenth.ts'
-import { CONSTRUCTION }         from '../logo/construction.ts'
-import { type Scheme, Tokens }  from '../theme/tokens.ts'
+import { SVG_NAMESPACE } from '../daylight/svg.ts'
+import { tenth } from '../daylight/tenth.ts'
+import { CONSTRUCTION } from '../logo/construction.ts'
+import { type Scheme, Tokens } from '../theme/tokens.ts'
 
 /**
  * One card of the README's Where to Start row, the page it opens beneath the
@@ -19,9 +19,9 @@ import { type Scheme, Tokens }  from '../theme/tokens.ts'
  * it shows.
  */
 interface StartCard {
-  minute : (day: SampleDay) => number
-  page   : string
-  word   : string
+  minute: (day: SampleDay) => number
+  page: string
+  word: string
 }
 
 /**
@@ -29,25 +29,25 @@ interface StartCard {
  * word and the page's name set from `inset` and the sun standing at `sun.x`.
  */
 const LAYOUT = {
-  height  : 232,
-  horizon : { stroke: 2, y: 150 },
-  inset   : 40,
-  name    : { size: 22, y: 190 },
-  rx      : 20,
-  sun     : { r: 22, x: 432 },
-  width   : 520,
-  word    : { size: 60, y: 110 }
+  height: 232,
+  horizon: { stroke: 2, y: 150 },
+  inset: 40,
+  name: { size: 22, y: 190 },
+  rx: 20,
+  sun: { r: 22, x: 432 },
+  width: 520,
+  word: { size: 60, y: 110 }
 }
 export const START_CARDS: readonly StartCard[] = [
   {
-    minute : ({ altitudes }) => crossings(altitudes, TWILIGHT.civil)[0],
-    page   : 'estimate/index.md',
-    word   : 'Understand'
+    minute: ({ altitudes }) => crossings(altitudes, TWILIGHT.civil)[0],
+    page: 'estimate/index.md',
+    word: 'Understand'
   },
   {
-    minute : ({ altitudes }) => crossings(altitudes, TWILIGHT.sunset)[0],
-    page   : 'troubleshooting/index.md',
-    word   : 'Check'
+    minute: ({ altitudes }) => crossings(altitudes, TWILIGHT.sunset)[0],
+    page: 'troubleshooting/index.md',
+    word: 'Check'
   },
   { minute: () => SampleDay.NOON, page: 'install/installing.md', word: 'Run' }
 ]
@@ -68,10 +68,10 @@ const sunY = scaleLinear(
  * above its page's name on the raised ground.
  */
 export class StartCards {
-  readonly #day    : SampleDay
-  readonly #faces  : faces.Faces
-  readonly #root   : URL
-  readonly #tokens : Tokens
+  readonly #day: SampleDay
+  readonly #faces: faces.Faces
+  readonly #root: URL
+  readonly #tokens: Tokens
 
   /**
    * Reads the faces and the theme's tokens from beneath `root`, the site's
@@ -84,9 +84,9 @@ export class StartCards {
   }
 
   constructor(fonts: faces.Faces, root: URL, tokens: Tokens) {
-    this.#day    = SampleDay.record()
-    this.#faces  = fonts
-    this.#root   = root
+    this.#day = SampleDay.record()
+    this.#faces = fonts
+    this.#root = root
     this.#tokens = tokens
   }
 
@@ -98,31 +98,35 @@ export class StartCards {
 
     const color = (property: string) => this.#tokens.resolve(property, scheme)
     const title = this.title(card)
-    const say   = (text: string, voice: faces.Voice, fill: string, at: Pick<faces.Saying, 'size' | 'y'>) =>
+    const say = (text: string, voice: faces.Voice, fill: string, at: Pick<faces.Saying, 'size' | 'y'>) =>
       this.#faces.say(text, voice, { ...at, fill, x: inset })
 
-    return h('svg', {
-      'aria-label' : `${card.word}: ${title}`,
-      height       : height / 2,
-      role         : 'img',
-      viewBox      : `0 0 ${width} ${height}`,
-      width        : width / 2,
-      xmlns        : SVG_NAMESPACE
-    }, [
-      h('rect', {
-        fill           : color('--vp-c-bg-soft'),
-        height         : height - 2,
-        rx             : rx,
-        stroke         : color('--vp-c-divider'),
-        'stroke-width' : 2,
-        width          : width - 2,
-        x              : 1,
-        y              : 1
-      }),
-      ...this.#sun(card, scheme),
-      say(card.word, faces.DISPLAY, color('--vp-c-text-1'), word),
-      say(title, faces.MONO, color('--vp-c-text-2'), name)
-    ])
+    return h(
+      'svg',
+      {
+        'aria-label': `${card.word}: ${title}`,
+        height: height / 2,
+        role: 'img',
+        viewBox: `0 0 ${width} ${height}`,
+        width: width / 2,
+        xmlns: SVG_NAMESPACE
+      },
+      [
+        h('rect', {
+          fill: color('--vp-c-bg-soft'),
+          height: height - 2,
+          rx: rx,
+          stroke: color('--vp-c-divider'),
+          'stroke-width': 2,
+          width: width - 2,
+          x: 1,
+          y: 1
+        }),
+        ...this.#sun(card, scheme),
+        say(card.word, faces.DISPLAY, color('--vp-c-text-1'), word),
+        say(title, faces.MONO, color('--vp-c-text-2'), name)
+      ]
+    )
   }
 
   /**
@@ -138,35 +142,35 @@ export class StartCards {
    */
   #sun(card: StartCard, scheme: Scheme): VNode[] {
     const { below, horizon: line, ink, mark, sun: gold } = CONSTRUCTION
-    const { height, horizon, sun, width }               = LAYOUT
+    const { height, horizon, sun, width } = LAYOUT
 
-    const cy    = tenth(sunY(this.#day.altitudes[card.minute(this.#day)]!))
-    const half  = sun.r * mark / 2
+    const cy = tenth(sunY(this.#day.altitudes[card.minute(this.#day)]!))
+    const half = (sun.r * mark) / 2
     const inked = this.#tokens.resolve(ink[scheme], scheme)
 
     return [
       h('clipPath', { id: 'sky' }, [h('rect', { height: horizon.y, width })]),
       h('clipPath', { id: 'land' }, [h('rect', { height: height - horizon.y, width, y: horizon.y })]),
       h('circle', {
-        'clip-path' : 'url(#sky)',
-        cx          : sun.x,
-        cy          : cy,
-        fill        : this.#tokens.resolve(gold, scheme),
-        r           : sun.r
+        'clip-path': 'url(#sky)',
+        cx: sun.x,
+        cy: cy,
+        fill: this.#tokens.resolve(gold, scheme),
+        r: sun.r
       }),
       h('circle', {
-        'clip-path'    : 'url(#land)',
-        cx             : sun.x,
-        cy             : cy,
-        fill           : inked,
-        'fill-opacity' : below[scheme],
-        r              : sun.r
+        'clip-path': 'url(#land)',
+        cx: sun.x,
+        cy: cy,
+        fill: inked,
+        'fill-opacity': below[scheme],
+        r: sun.r
       }),
       h('path', {
-        d                : `M${sun.x - half} ${horizon.y}H${sun.x + half}`,
-        stroke           : inked,
-        'stroke-opacity' : line.opacity,
-        'stroke-width'   : horizon.stroke
+        d: `M${sun.x - half} ${horizon.y}H${sun.x + half}`,
+        stroke: inked,
+        'stroke-opacity': line.opacity,
+        'stroke-width': horizon.stroke
       })
     ]
   }

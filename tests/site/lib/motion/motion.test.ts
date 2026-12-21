@@ -1,9 +1,9 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, expect, it } from 'vitest'
-import { nextTick }               from 'vue'
+import { nextTick } from 'vue'
 
 import { useMotion, writePaused } from '../../../../site/.vitepress/lib/motion/motion.ts'
-import { stubMedia }              from '../../common/media.ts'
+import { stubMedia } from '../../common/media.ts'
 
 beforeEach(() => {
   localStorage.clear()
@@ -15,12 +15,12 @@ it('runs the drawings for a reader who has neither chosen nor asked for reduced 
 })
 
 it('pauses the drawings by default for a reader who prefers reduced motion', () => {
-  stubMedia((query) => query.includes('reduce'))
+  stubMedia(query => query.includes('reduce'))
 
   expect(useMotion().paused.value).toBe(true)
 })
 
-it.each([true, false])('keeps a reader’s choice of %s across pages and visits', async (paused) => {
+it.each([true, false])('keeps a reader’s choice of %s across pages and visits', async paused => {
   useMotion().set(paused)
   await nextTick()
 

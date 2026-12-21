@@ -1,5 +1,5 @@
 import { Characteristic } from '@homebridge/hap-nodejs'
-import { expect, it }     from 'vitest'
+import { expect, it } from 'vitest'
 
 import { Chunk } from '../../../../site/.vitepress/lib/bundle/chunk.ts'
 

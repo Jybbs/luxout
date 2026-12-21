@@ -1,15 +1,24 @@
 /** @module-tag spawns */
 import { describe } from 'vitest'
 
-import { start }       from '../../../../common/repository.js'
+import { start } from '../../../../common/repository.js'
 import { plant, test } from '../../../../common/scratch.js'
-import { sync }        from '../../../../common/sync.js'
+import { sync } from '../../../../common/sync.js'
 
-const FILES  = ['.mise/config.toml', 'extra settings.toml'] as const
-const CHECK  = ['taplo', 'check', ...FILES]
+const FILES = ['.mise/config.toml', 'extra settings.toml'] as const
+const CHECK = ['taplo', 'check', ...FILES]
 const FORMAT = [
-  'taplo', 'fmt', '--check', '--diff', '-o', 'align_entries=true',
-  '-o', 'array_trailing_comma=false', '-o', 'column_width=88', ...FILES
+  'taplo',
+  'fmt',
+  '--check',
+  '--diff',
+  '-o',
+  'align_entries=true',
+  '-o',
+  'array_trailing_comma=false',
+  '-o',
+  'column_width=88',
+  ...FILES
 ]
 
 describe.concurrent('repo:lint:toml', () => {
@@ -23,9 +32,9 @@ describe.concurrent('repo:lint:toml', () => {
     await plant(scratch, { 'untracked.toml': '' })
 
     const { commands, status } = await sync(scratch, 'repo:lint:toml', {
-      canned : {
-        [CHECK.join(' ')]  : { status: check },
-        [FORMAT.join(' ')] : { status: format }
+      canned: {
+        [CHECK.join(' ')]: { status: check },
+        [FORMAT.join(' ')]: { status: format }
       }
     })
 

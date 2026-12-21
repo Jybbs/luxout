@@ -1,13 +1,11 @@
 /** @vitest-environment happy-dom */
-import { fireEvent, getAllByRole }           from '@testing-library/dom'
+import { fireEvent, getAllByRole } from '@testing-library/dom'
 import { type Mock, beforeEach, expect, vi } from 'vitest'
-import { nextTick }                          from 'vue'
+import { nextTick } from 'vue'
 
-import {
-  SettingsReference
-} from '../../../../../site/.vitepress/theme/components/settings/settings-reference.tsx'
-import { data as rows }      from '../../../common/data/settings.ts'
-import { test }              from '../../../common/mount.ts'
+import { SettingsReference } from '../../../../../site/.vitepress/theme/components/settings/settings-reference.tsx'
+import { data as rows } from '../../../common/data/settings.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/settings/settings.data.ts',
@@ -48,25 +46,26 @@ function laidOut(heading: number, body: number): void {
   })
 }
 
-function observed(): { disconnect: Mock<() => void>, report: (width: number) => void } {
-  const disconnect                          = vi.fn<() => void>()
+function observed(): { disconnect: Mock<() => void>; report: (width: number) => void } {
+  const disconnect = vi.fn<() => void>()
   const callbacks: ResizeObserverCallback[] = []
 
-  vi.stubGlobal('ResizeObserver', class {
-    disconnect = disconnect
-    observe    = vi.fn<() => void>()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      disconnect = disconnect
+      observe = vi.fn<() => void>()
 
-    constructor(callback: ResizeObserverCallback) {
-      callbacks.push(callback)
+      constructor(callback: ResizeObserverCallback) {
+        callbacks.push(callback)
+      }
     }
-  })
+  )
 
   return {
-    disconnect : disconnect,
-    report     : (width) => callbacks.at(-1)!(
-      [{ contentBoxSize: [{ blockSize: 0, inlineSize: width }] }] as never,
-      {} as never
-    )
+    disconnect: disconnect,
+    report: width =>
+      callbacks.at(-1)!([{ contentBoxSize: [{ blockSize: 0, inlineSize: width }] }] as never, {} as never)
   }
 }
 
@@ -81,8 +80,9 @@ beforeEach(() => {
 test('lists one line per key with its title, type, and default', ({ mount }) => {
   const lines = heads(mount(SettingsReference))
 
-  expect(lines.map((line) => line.querySelector('.settings-reference-key')!.textContent))
-    .toEqual(rows.map(({ key }) => key))
+  expect(lines.map(line => line.querySelector('.settings-reference-key')!.textContent)).toEqual(
+    rows.map(({ key }) => key)
+  )
   expect(lines[0]!.textContent).toContain(rows[0]!.title)
   expect(lines[0]!.textContent).toContain(rows[0]!.type)
   expect(lines[0]!.textContent).toContain(rows[0]!.fallback)
@@ -105,8 +105,9 @@ test('moves the open card to the row a reader chooses', async ({ mount }) => {
   await choose(host, 2)
 
   expect(openKey(host)).toBe(rows[2]!.key)
-  expect(heads(host).map((head) => head.getAttribute('aria-expanded')))
-    .toEqual(rows.map((_, index) => String(index === 2)))
+  expect(heads(host).map(head => head.getAttribute('aria-expanded'))).toEqual(
+    rows.map((_, index) => String(index === 2))
+  )
 })
 
 test('keeps the open row open on a click of its own button', async ({ mount }) => {
@@ -118,22 +119,25 @@ test('keeps the open row open on a click of its own button', async ({ mount }) =
 })
 
 test('says on the card what the key does, what happens without it, and its line', ({ mount }) => {
-  const card = mount(SettingsReference)
-    .querySelector('.settings-reference-item[data-state=open] [role=region]')!
+  const card = mount(SettingsReference).querySelector(
+    '.settings-reference-item[data-state=open] [role=region]'
+  )!
   const line = card.querySelector('.settings-reference-line')!
 
   expect(card.textContent).toContain(rows[0]!.does)
   expect(card.textContent).toContain(`Without it, ${rows[0]!.without}.`)
   expect(line.textContent).toBe(rows[0]!.line.map(({ text }) => text).join(''))
-  expect([...line.children].map(({ classList }) => classList[0]))
-    .toEqual(rows[0]!.line.map(({ kind }) => `settings-reference-${kind}`))
-  expect(card.querySelector('.settings-reference-narrow')!.textContent)
-    .toBe(`${rows[0]!.title} · default ${rows[0]!.fallback}`)
+  expect([...line.children].map(({ classList }) => classList[0])).toEqual(
+    rows[0]!.line.map(({ kind }) => `settings-reference-${kind}`)
+  )
+  expect(card.querySelector('.settings-reference-narrow')!.textContent).toBe(
+    `${rows[0]!.title} · default ${rows[0]!.fallback}`
+  )
 })
 
 test('ties each row’s button to its card, and the card back to the button', ({ mount }) => {
   const [head] = heads(mount(SettingsReference))
-  const card   = document.getElementById(head!.getAttribute('aria-controls')!)!
+  const card = document.getElementById(head!.getAttribute('aria-controls')!)!
 
   expect(card.getAttribute('aria-labelledby')).toBe(head!.id)
 })
@@ -153,18 +157,20 @@ test('labels the needed rows on their cards', ({ mount }) => {
   const host = mount(SettingsReference)
 
   expect(rows[0]!.needed).toBe(true)
-  expect(host.querySelector('.settings-reference-item[data-state=open] .widget-note')!.textContent)
-    .toContain('Needed')
+  expect(host.querySelector('.settings-reference-item[data-state=open] .widget-note')!.textContent).toContain(
+    'Needed'
+  )
 })
 
 test('labels the optional rows on their cards', async ({ mount }) => {
-  const host  = mount(SettingsReference)
+  const host = mount(SettingsReference)
   const place = rows.findIndex(({ needed }) => !needed)
 
   await choose(host, place)
 
-  expect(host.querySelector('.settings-reference-item[data-state=open] .widget-note')!.textContent)
-    .toContain('Optional')
+  expect(host.querySelector('.settings-reference-item[data-state=open] .widget-note')!.textContent).toContain(
+    'Optional'
+  )
 })
 
 test.for([
@@ -182,8 +188,8 @@ test.for([
 
 test('holds the list at the height of its tallest row, measured again at a new width', async ({ mount }) => {
   const { report } = observed()
-  const host       = mount(SettingsReference)
-  const list       = host.querySelector<HTMLElement>('.settings-reference-list')!
+  const host = mount(SettingsReference)
+  const list = host.querySelector<HTMLElement>('.settings-reference-list')!
 
   laidOut(30, 100)
   await nextTick()
@@ -218,7 +224,7 @@ test('ignores the fonts loading once unmounted', async ({ mount, unmount }) => {
 })
 
 test('measures the list again at the same width once the fonts load', async ({ mount }) => {
-  const fonts      = Promise.withResolvers<void>()
+  const fonts = Promise.withResolvers<void>()
   const { report } = observed()
 
   Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: fonts.promise } })

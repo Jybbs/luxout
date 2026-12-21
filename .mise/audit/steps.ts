@@ -1,13 +1,13 @@
 import type { Entry, Key, YamlFile } from './files.ts'
-import { Finding, type Spot }        from './finding.ts'
+import { Finding, type Spot } from './finding.ts'
 
-const PIN     = /^(?<action>[^/@]+\/[^/@]+)[^@]*@(?<ref>.+)$/
+const PIN = /^(?<action>[^/@]+\/[^/@]+)[^@]*@(?<ref>.+)$/
 const VERSION = /^\s*v\d+\.\d+\.\d+$/
 const SUMMARY = 'GITHUB_STEP_SUMMARY'
 
 export class Step {
-  readonly #file : YamlFile
-  readonly #path : Key[]
+  readonly #file: YamlFile
+  readonly #path: Key[]
 
   static list(file: YamlFile, ...path: Key[]): Step[] {
     return file.items(...path).map((_, index) => new Step(file, [...path, index]))
@@ -21,11 +21,15 @@ export class Step {
   get findings(): Finding[] {
     const run = this.#file.at(...this.#path, 'run')
 
-    return run && String(run.value).includes(SUMMARY) ? [new Finding(
-      'The step writes the step summary, which only a workflow’s gate writes',
-      run,
-      'Step summary'
-    )] : []
+    return run && String(run.value).includes(SUMMARY)
+      ? [
+          new Finding(
+            'The step writes the step summary, which only a workflow’s gate writes',
+            run,
+            'Step summary'
+          )
+        ]
+      : []
   }
 
   get condition(): Entry | undefined {
@@ -43,7 +47,7 @@ export class Step {
   }
 
   get label(): string {
-    const name  = this.#file.at(...this.#path, 'name')?.value
+    const name = this.#file.at(...this.#path, 'name')?.value
     const label = [name, this.run, this.uses?.value].find(
       (value): value is string => typeof value === 'string' && value !== ''
     )
@@ -72,28 +76,38 @@ export class Step {
  * trails no `# vX.Y.Z` comment, the one pinact reads.
  */
 export function pinned(uses: Entry[]): Finding[] {
-  const pins = uses.flatMap((entry) => {
+  const pins = uses.flatMap(entry => {
     const { action, ref } = PIN.exec(String(entry.value))?.groups ?? {}
 
     return action && ref ? [{ ...entry, action, ref }] : []
   })
 
-  const drifts = Map.groupBy(pins, (pin) => pin.action)
+  const drifts = Map.groupBy(pins, pin => pin.action)
     .values()
-    .flatMap(([first, ...rest]) => rest.filter((pin) => pin.ref !== first?.ref).map((pin) => new Finding(
-      `\`${pin.action}\` pins ${pin.ref}, whereas ${first?.file}:${first?.line} pins ${first?.ref}`,
-      pin,
-      'Action pin'
-    )))
+    .flatMap(([first, ...rest]) =>
+      rest
+        .filter(pin => pin.ref !== first?.ref)
+        .map(
+          pin =>
+            new Finding(
+              `\`${pin.action}\` pins ${pin.ref}, whereas ${first?.file}:${first?.line} pins ${first?.ref}`,
+              pin,
+              'Action pin'
+            )
+        )
+    )
 
   return [
     ...pins
-      .filter((pin) => !VERSION.test(pin.comment ?? ''))
-      .map((pin) => new Finding(
-        `\`${String(pin.value)}\` is not followed by a \`# vX.Y.Z\` comment naming its release`,
-        pin,
-        'Action pin'
-      )),
+      .filter(pin => !VERSION.test(pin.comment ?? ''))
+      .map(
+        pin =>
+          new Finding(
+            `\`${String(pin.value)}\` is not followed by a \`# vX.Y.Z\` comment naming its release`,
+            pin,
+            'Action pin'
+          )
+      ),
     ...drifts
   ]
 }

@@ -1,6 +1,6 @@
 import { defineLoader } from 'vitepress'
 
-import { SampleDay }                       from '../daylight/sample-day.ts'
+import { SampleDay } from '../daylight/sample-day.ts'
 import { type RequestClock, requestClock } from './request-clock.ts'
 import { type RoundedPlace, roundedPlace } from './rounded-place.ts'
 
@@ -8,8 +8,8 @@ import { type RoundedPlace, roundedPlace } from './rounded-place.ts'
  * The hour of requests and the rounded place the Privacy section draws.
  */
 export interface Privacy {
-  readonly clock : RequestClock
-  readonly place : RoundedPlace
+  readonly clock: RequestClock
+  readonly place: RoundedPlace
 }
 
 declare const data: Privacy

@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 
-import type { Place }           from '../../src/config/place.ts'
-import { FORECAST_FIELDS }      from '../../src/weather/window.ts'
-import { cached }     from './cache.ts'
+import type { Place } from '../../src/config/place.ts'
+import { FORECAST_FIELDS } from '../../src/weather/window.ts'
+import { cached } from './cache.ts'
 
 /**
  * The 15-minute steps of a past forecast in Unix seconds, beside the irradiance
@@ -18,9 +18,9 @@ export type Fetch = (url: string) => Promise<Response>
  * Historical Forecast API archives as HRRR over the contiguous United States.
  */
 export const MODEL = {
-  api  : 'https://historical-forecast-api.open-meteo.com/v1/forecast',
-  id   : 'ncep_hrrr_conus',
-  name : 'NOAA HRRR'
+  api: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
+  id: 'ncep_hrrr_conus',
+  name: 'NOAA HRRR'
 } as const
 
 const DAY = 86_400_000
@@ -30,29 +30,29 @@ const DAY = 86_400_000
  * Open-Meteo's Historical Forecast API.
  */
 export async function archived(
-  place   : Pick<Place, 'latitude' | 'longitude'>,
-  from    : string,
-  to      : string,
-  cache   : string,
-  fetcher : Fetch = fetch
+  place: Pick<Place, 'latitude' | 'longitude'>,
+  from: string,
+  to: string,
+  cache: string,
+  fetcher: Fetch = fetch
 ): Promise<Steps> {
   const start = new Date(Date.parse(from) - DAY).toISOString().slice(0, 10)
-  const end   = new Date(Date.parse(to) + 2 * DAY).toISOString().slice(0, 10)
-  const file  = join(cache, `${MODEL.id}-${place.latitude}-${place.longitude}-${start}-${end}-perez.json`)
+  const end = new Date(Date.parse(to) + 2 * DAY).toISOString().slice(0, 10)
+  const file = join(cache, `${MODEL.id}-${place.latitude}-${place.longitude}-${start}-${end}-perez.json`)
   return cached(file, async () => {
-    const query    = new URLSearchParams({
-      end_date    : end,
-      latitude    : String(place.latitude),
-      longitude   : String(place.longitude),
-      minutely_15 : FORECAST_FIELDS.join(','),
-      models      : MODEL.id,
-      start_date  : start,
-      timeformat  : 'unixtime'
+    const query = new URLSearchParams({
+      end_date: end,
+      latitude: String(place.latitude),
+      longitude: String(place.longitude),
+      minutely_15: FORECAST_FIELDS.join(','),
+      models: MODEL.id,
+      start_date: start,
+      timeformat: 'unixtime'
     })
     const response = await fetcher(`${MODEL.api}?${query.toString()}`)
 
     if (!response.ok) throw new Error(`Open-Meteo answered ${response.status}: ${await response.text()}`)
 
-    return (await response.json() as { minutely_15: Steps }).minutely_15
+    return ((await response.json()) as { minutely_15: Steps }).minutely_15
   })
 }

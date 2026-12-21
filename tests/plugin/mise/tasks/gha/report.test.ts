@@ -1,21 +1,20 @@
 /** @module-tag spawns */
 import { readFile } from 'node:fs/promises'
-import { join }     from 'node:path'
+import { join } from 'node:path'
 
 import { describe } from 'vitest'
 
 import { plant, test } from '../../../common/scratch.js'
-import { sync }        from '../../../common/sync.js'
+import { sync } from '../../../common/sync.js'
 
 interface Task {
-  exit_code : number | null
-  name      : string
-  status    : string
+  exit_code: number | null
+  name: string
+  status: string
 }
 
 const report = (...tasks: Task[]) => JSON.stringify({ status: 'failed', tasks, version: 1 })
-const task   = (name: string, status: string, exit_code: number | null = null) =>
-  ({ exit_code, name, status })
+const task = (name: string, status: string, exit_code: number | null = null) => ({ exit_code, name, status })
 
 async function reported(scratch: string, reports: Record<string, string>) {
   await plant(scratch, reports)
@@ -37,23 +36,23 @@ describe.concurrent('gha:report', () => {
     const run = report(task('plugin:bake', 'failed', 1), task('plugin:build', 'not_run'))
 
     expect(await reported(scratch, { 'report-run.json': run })).toEqual({
-      failed : { row: '🗜️ Build', tasks: [{ exit: 1, name: 'plugin:bake' }] },
-      status : 0,
-      stdout : '::error title=Failed task::🗜️ Build failed at `plugin:bake` with exit code 1\n'
+      failed: { row: '🗜️ Build', tasks: [{ exit: 1, name: 'plugin:bake' }] },
+      status: 0,
+      stdout: '::error title=Failed task::🗜️ Build failed at `plugin:bake` with exit code 1\n'
     })
   })
 
   test('reads each report of a row, naming the failed task of each', async ({ expect, scratch }) => {
     const reports = {
-      'report-inspect.json'   : report(task('site:inspect', 'passed', 0)),
-      'report-linkcheck.json' : report(task('site:linkcheck', 'failed', 2)),
-      'report-press.json'     : report(task('site:press', 'passed', 0))
+      'report-inspect.json': report(task('site:inspect', 'passed', 0)),
+      'report-linkcheck.json': report(task('site:linkcheck', 'failed', 2)),
+      'report-press.json': report(task('site:press', 'passed', 0))
     }
 
     expect(await reported(scratch, reports)).toEqual({
-      failed : { row: '🗜️ Build', tasks: [{ exit: 2, name: 'site:linkcheck' }] },
-      status : 0,
-      stdout : '::error title=Failed task::🗜️ Build failed at `site:linkcheck` with exit code 2\n'
+      failed: { row: '🗜️ Build', tasks: [{ exit: 2, name: 'site:linkcheck' }] },
+      status: 0,
+      stdout: '::error title=Failed task::🗜️ Build failed at `site:linkcheck` with exit code 2\n'
     })
   })
 
@@ -67,9 +66,9 @@ describe.concurrent('gha:report', () => {
     const run = report(task('plugin:lint', 'passed', 0))
 
     expect(await reported(scratch, { 'report-run.json': run })).toEqual({
-      failed : undefined,
-      status : 0,
-      stdout : ''
+      failed: undefined,
+      status: 0,
+      stdout: ''
     })
   })
 

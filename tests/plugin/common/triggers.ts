@@ -1,23 +1,23 @@
-import { execFileSync }                                                 from 'node:child_process'
-import { existsSync, globSync, readFileSync, realpathSync, statSync }   from 'node:fs'
-import { createRequire, findPackageJSON }                               from 'node:module'
+import { execFileSync } from 'node:child_process'
+import { existsSync, globSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { createRequire, findPackageJSON } from 'node:module'
 import { basename, dirname, join, matchesGlob, relative, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL }                                 from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import type * as Experimental from 'rolldown/experimental'
-import type * as Utils        from 'rolldown/utils'
-import stripJsonComments      from 'strip-json-comments'
-import { defaultExclude }     from 'vitest/config'
-import type { Vitest }        from 'vitest/node'
+import type * as Utils from 'rolldown/utils'
+import stripJsonComments from 'strip-json-comments'
+import { defaultExclude } from 'vitest/config'
+import type { Vitest } from 'vitest/node'
 
 /**
  * A node naming a member or key, beside whether the name is computed or, for
  * a shorthand property, also the value it reads.
  */
 interface Keyed {
-  computed   : boolean
-  key        : Utils.ESTree.Span
-  shorthand? : boolean
+  computed: boolean
+  key: Utils.ESTree.Span
+  shorthand?: boolean
 }
 
 /**
@@ -29,12 +29,12 @@ interface Keyed {
  * `resolves` whether it imports `resolveConfig` from `vitepress`.
  */
 interface Scan {
-  imports   : Map<string, Set<string>>
-  lists     : Set<string>
-  own       : boolean
-  resolves  : boolean
-  spellings : string[]
-  site?     : string
+  imports: Map<string, Set<string>>
+  lists: Set<string>
+  own: boolean
+  resolves: boolean
+  spellings: string[]
+  site?: string
 }
 
 /**
@@ -42,8 +42,8 @@ interface Scan {
  * theme import, per `site`.
  */
 export interface Site {
-  pages     : Map<string, string[]>
-  publicDir : string
+  pages: Map<string, string[]>
+  publicDir: string
 }
 
 /**
@@ -51,12 +51,12 @@ export interface Site {
  * its public directory, and the options its Markdown renders under.
  */
 interface SiteConfig {
-  markdown   : unknown
-  pages      : string[]
-  publicDir  : string
-  site       : { base: string }
-  srcDir     : string
-  userConfig : { srcExclude?: string[] }
+  markdown: unknown
+  pages: string[]
+  publicDir: string
+  site: { base: string }
+  srcDir: string
+  userConfig: { srcExclude?: string[] }
 }
 
 /**
@@ -65,9 +65,9 @@ interface SiteConfig {
  * expression.
  */
 interface Spelling {
-  start : number
-  text  : string
-  whole : boolean
+  start: number
+  text: string
+  whole: boolean
 }
 
 /**
@@ -75,9 +75,9 @@ interface Spelling {
  * token holding the tokens of its text as `children`.
  */
 interface Token {
-  attrGet  : (name: string) => string | null
-  children : Token[] | null
-  type     : string
+  attrGet: (name: string) => string | null
+  children: Token[] | null
+  type: string
 }
 
 /**
@@ -85,16 +85,16 @@ interface Token {
  * them, per `traced`.
  */
 interface Traced {
-  modules : string[]
-  reads   : string[]
+  modules: string[]
+  reads: string[]
 }
 
 /**
  * The fields of a tsconfig that name other tsconfig files.
  */
 interface Tsconfig {
-  extends?    : string | string[]
-  references? : { path: string }[]
+  extends?: string | string[]
+  references?: { path: string }[]
 }
 
 /**
@@ -102,40 +102,40 @@ interface Tsconfig {
  * create the Markdown renderer its pages build through.
  */
 interface VitePress {
-  createMarkdownRenderer : (
-    srcDir    : string,
-    options   : unknown,
-    base      : string,
-    logger    : undefined,
-    publicDir : string
+  createMarkdownRenderer: (
+    srcDir: string,
+    options: unknown,
+    base: string,
+    logger: undefined,
+    publicDir: string
   ) => Promise<{ parse: (text: string, env: object) => Token[] }>
-  resolveConfig          : (root: string, command: 'build') => Promise<SiteConfig>
+  resolveConfig: (root: string, command: 'build') => Promise<SiteConfig>
 }
 
-const ALL       = '*'
-const BREAKS    = /[\s"'`=;|&<>(){}]+/
-const FS        = new Set(['fs', 'fs/promises', 'node:fs', 'node:fs/promises'])
-const GLOB      = /[*?[{]/
-const IGNORED   = ['**/dist/**', '**/node_modules/**']
-const LISTS     = new Set(['glob', 'globSync', 'opendir', 'opendirSync', 'readdir', 'readdirSync'])
-const MARKDOWN  = /(?:^|\*)\.md$/
-const MODULES   = `${sep}node_modules${sep}`
-const PAGES     = '**/*.md'
+const ALL = '*'
+const BREAKS = /[\s"'`=;|&<>(){}]+/
+const FS = new Set(['fs', 'fs/promises', 'node:fs', 'node:fs/promises'])
+const GLOB = /[*?[{]/
+const IGNORED = ['**/dist/**', '**/node_modules/**']
+const LISTS = new Set(['glob', 'globSync', 'opendir', 'opendirSync', 'readdir', 'readdirSync'])
+const MARKDOWN = /(?:^|\*)\.md$/
+const MODULES = `${sep}node_modules${sep}`
+const PAGES = '**/*.md'
 const RESOLVING = {
-  conditionNames : ['node', 'import'],
-  extensionAlias : { '.js': ['.ts', '.js'] },
-  symlinks       : false
+  conditionNames: ['node', 'import'],
+  extensionAlias: { '.js': ['.ts', '.js'] },
+  symlinks: false
 }
-const SCRIPT    = /\.[cm]?[jt]sx?$/
-const SITE      = `${sep}.vitepress${sep}`
+const SCRIPT = /\.[cm]?[jt]sx?$/
+const SITE = `${sep}.vitepress${sep}`
 const SPECIFIER = /^(?:'[^'\\]*'|"[^"\\]*"|`(?:[^`\\$]|\$(?!\{))*`)$/
-const TASK      = /^[\w-]+(?::[\w-]+)+$/
+const TASK = /^[\w-]+(?::[\w-]+)+$/
 
 /**
  * Names the binding an import or a re-export takes, `default` for a default
  * import and `ALL` for a namespace import or an `export *`.
  */
-function bound({ kind, name }: { kind: string, name: string | null }): string {
+function bound({ kind, name }: { kind: string; name: string | null }): string {
   return name ?? (kind === 'Default' ? 'default' : ALL)
 }
 
@@ -152,11 +152,11 @@ function chain(file: string, extender: Experimental.ResolverFactory): string[] {
     return [lock]
   }
 
-  const dir   = dirname(file)
-  const paths = [parsed(file).extends ?? []].flat().map((base) => extended(base, dir, extender))
-  const real  = realpathSync(file)
+  const dir = dirname(file)
+  const paths = [parsed(file).extends ?? []].flat().map(base => extended(base, dir, extender))
+  const real = realpathSync(file)
 
-  return [file, lockfile(real) ?? real, ...paths.flatMap((path) => chain(path, extender))]
+  return [file, lockfile(real) ?? real, ...paths.flatMap(path => chain(path, extender))]
 }
 
 /**
@@ -164,12 +164,13 @@ function chain(file: string, extender: Experimental.ResolverFactory): string[] {
  * of a module, exported or not.
  */
 function declared(statement: Utils.ESTree.Program['body'][number]): [string, Utils.ESTree.Span][] {
-  const node = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration'
-             ? statement.declaration
-             : statement
+  const node =
+    statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration'
+      ? statement.declaration
+      : statement
 
   if (node?.type === 'VariableDeclaration') {
-    return node.declarations.flatMap((declarator) =>
+    return node.declarations.flatMap(declarator =>
       declarator.id.type === 'Identifier' ? [[declarator.id.name, declarator]] : []
     )
   }
@@ -204,10 +205,10 @@ function git(cwd: string, ...args: string[]): string {
  * `resolver` from the directory of `file`, to the bindings it takes from it.
  */
 function imports(
-  file     : string,
-  module   : Utils.ParseResult['module'],
-  resolver : Experimental.ResolverFactory,
-  text     : string
+  file: string,
+  module: Utils.ParseResult['module'],
+  resolver: Experimental.ResolverFactory,
+  text: string
 ): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>()
 
@@ -231,24 +232,26 @@ function imports(
  * directory.
  */
 function listings(
-  module  : Utils.ParseResult['module'],
-  program : Utils.ESTree.Program,
-  texts   : Spelling[],
-  Visitor : typeof Utils.Visitor
+  module: Utils.ParseResult['module'],
+  program: Utils.ESTree.Program,
+  texts: Spelling[],
+  Visitor: typeof Utils.Visitor
 ): Pick<Scan, 'lists' | 'own'> {
-  const listers = new Set(module.staticImports
-    .filter(({ moduleRequest }) => FS.has(moduleRequest.value))
-    .flatMap(({ entries }) => entries.filter(({ importName }) => LISTS.has(importName.name ?? '')))
-    .map(({ localName }) => localName.value))
+  const listers = new Set(
+    module.staticImports
+      .filter(({ moduleRequest }) => FS.has(moduleRequest.value))
+      .flatMap(({ entries }) => entries.filter(({ importName }) => LISTS.has(importName.name ?? '')))
+      .map(({ localName }) => localName.value)
+  )
 
   if (!listers.size) {
     return { lists: new Set(), own: false }
   }
 
-  const calls: number[]          = []
-  const keys                     = new Set<number>()
-  const marks                    = texts.filter(({ text }) => MARKDOWN.test(text)).map(({ start }) => start)
-  const spans                    = new Map(program.body.flatMap(declared))
+  const calls: number[] = []
+  const keys = new Set<number>()
+  const marks = texts.filter(({ text }) => MARKDOWN.test(text)).map(({ start }) => start)
+  const spans = new Map(program.body.flatMap(declared))
   const uses: [string, number][] = []
 
   const keyed = ({ computed, key, shorthand }: Keyed): void => {
@@ -274,10 +277,10 @@ function listings(
       keyed({ computed: computed, key: property })
     },
 
-    MethodDefinition    : keyed,
-    Property            : keyed,
-    PropertyDefinition  : keyed,
-    TSPropertySignature : keyed
+    MethodDefinition: keyed,
+    Property: keyed,
+    PropertyDefinition: keyed,
+    TSPropertySignature: keyed
   }).visit(program)
 
   const reaches = (span: Utils.ESTree.Span): boolean => {
@@ -299,12 +302,16 @@ function listings(
   }
 
   return {
-    own   : program.body.some(reaches),
-    lists : new Set(module.staticExports.flatMap((statement) => statement.entries.flatMap((entry) =>
-        !entry.moduleRequest && reaches(spans.get(entry.localName.name ?? '') ?? statement)
-      ? [bound(entry.exportName)]
-      : []
-    )))
+    own: program.body.some(reaches),
+    lists: new Set(
+      module.staticExports.flatMap(statement =>
+        statement.entries.flatMap(entry =>
+          !entry.moduleRequest && reaches(spans.get(entry.localName.name ?? '') ?? statement)
+            ? [bound(entry.exportName)]
+            : []
+        )
+      )
+    )
   }
 }
 
@@ -375,17 +382,15 @@ function parsed(file: string): Tsconfig {
  * `tsconfig.json` itself, and stops at the first config in `applied`.
  */
 function tested(applied: string[], dir: string, extender: Experimental.ResolverFactory): string[] {
-  const path    = join(dir, 'tsconfig.json')
+  const path = join(dir, 'tsconfig.json')
   const configs = statSync(path, { throwIfNoEntry: false })?.isFile()
-    ? [...(parsed(path).references ?? []).map((reference) => named(resolve(dir, reference.path))), path]
+    ? [...(parsed(path).references ?? []).map(reference => named(resolve(dir, reference.path))), path]
     : []
-  const claimed = configs.findIndex((config) => applied.includes(config))
-  const tests   = claimed >= 0 ? configs.slice(0, claimed + 1) : configs
-  const reads   = [path, ...tests.flatMap((config) => chain(config, extender))]
+  const claimed = configs.findIndex(config => applied.includes(config))
+  const tests = claimed >= 0 ? configs.slice(0, claimed + 1) : configs
+  const reads = [path, ...tests.flatMap(config => chain(config, extender))]
 
-  return claimed >= 0 || dir === dirname(dir)
-    ? reads
-    : [...reads, ...tested(applied, dirname(dir), extender)]
+  return claimed >= 0 || dir === dirname(dir) ? reads : [...reads, ...tested(applied, dirname(dir), extender)]
 }
 
 /**
@@ -414,17 +419,17 @@ function names(file: string, spelling: string): boolean {
  * so a page the branch deletes counts too.
  */
 async function pageChanged(
-  changed  : string[],
-  resolver : Experimental.ResolverFactory,
-  site     : string
+  changed: string[],
+  resolver: Experimental.ResolverFactory,
+  site: string
 ): Promise<boolean> {
   const { srcDir, userConfig } = (await resolved(resolver, site)).config
-  const excluded               = [...IGNORED, ...userConfig.srcExclude ?? []]
+  const excluded = [...IGNORED, ...(userConfig.srcExclude ?? [])]
 
-  return changed.some((file) => {
+  return changed.some(file => {
     const page = relative(srcDir, file)
 
-    return matchesGlob(page, PAGES) && !excluded.some((glob) => matchesGlob(page, glob))
+    return matchesGlob(page, PAGES) && !excluded.some(glob => matchesGlob(page, glob))
   })
 }
 
@@ -436,19 +441,23 @@ async function pageChanged(
 function programs(top: string): Map<string, string[]> {
   const files = git(top, 'ls-files', '--stage', '-z')
     .split('\0')
-    .flatMap((entry) => {
+    .flatMap(entry => {
       const [stage = '', file = ''] = entry.split('\t')
 
       return stage.startsWith('100755') || file.endsWith('.sh') ? [join(top, file)] : []
     })
 
-  return new Map(files.filter((file) => existsSync(file)).map((file) => [
-    file,
-    readFileSync(file, 'utf8')
-      .split(BREAKS)
-      .flatMap(spelled)
-      .filter((spelling) => !GLOB.test(spelling))
-  ]))
+  return new Map(
+    files
+      .filter(file => existsSync(file))
+      .map(file => [
+        file,
+        readFileSync(file, 'utf8')
+          .split(BREAKS)
+          .flatMap(spelled)
+          .filter(spelling => !GLOB.test(spelling))
+      ])
+  )
 }
 
 /**
@@ -473,19 +482,19 @@ function programs(top: string): Map<string, string[]> {
 async function readers(changed: string[], include: string[], root: string, top: string): Promise<string[]> {
   const require = vite(root)
 
-  const { ResolverFactory }    = require('rolldown/experimental') as typeof Experimental
+  const { ResolverFactory } = require('rolldown/experimental') as typeof Experimental
   const { Visitor, parseSync } = require('rolldown/utils') as typeof Utils
 
-  const home     = existsSync(join(root, '.vitepress')) ? root : undefined
-  const sites    = new Map<string, Promise<boolean>>()
+  const home = existsSync(join(root, '.vitepress')) ? root : undefined
+  const sites = new Map<string, Promise<boolean>>()
   const resolver = new ResolverFactory(RESOLVING)
-  const scans    = new Map<string, Scan>()
-  const targets  = new Set(changed)
-  const tokens   = programs(top)
+  const scans = new Map<string, Scan>()
+  const targets = new Set(changed)
+  const tokens = programs(top)
 
   for (const target of targets) {
     tokens.forEach((spellings, program) => {
-      if (spellings.some((spelling) => names(target, spelling))) {
+      if (spellings.some(spelling => names(target, spelling))) {
         targets.add(program)
       }
     })
@@ -498,21 +507,22 @@ async function readers(changed: string[], include: string[], root: string, top: 
       return cached
     }
 
-    const text                = readFileSync(file, 'utf8')
+    const text = readFileSync(file, 'utf8')
     const { module, program } = parseSync(file, text)
-    const texts               = strings(program, Visitor)
-    const at                  = file.lastIndexOf(SITE)
-    const paths               = imports(file, module, resolver, text)
-    const resolves            = module.staticImports.some(({ entries, moduleRequest }) =>
-      moduleRequest.value === 'vitepress'
-      && entries.some(({ importName }) => importName.name === 'resolveConfig')
+    const texts = strings(program, Visitor)
+    const at = file.lastIndexOf(SITE)
+    const paths = imports(file, module, resolver, text)
+    const resolves = module.staticImports.some(
+      ({ entries, moduleRequest }) =>
+        moduleRequest.value === 'vitepress' &&
+        entries.some(({ importName }) => importName.name === 'resolveConfig')
     )
-    const found               = {
+    const found = {
       ...listings(module, program, texts, Visitor),
-      imports   : new Map(paths.entries().filter(([path]) => !lockfile(path) && SCRIPT.test(path))),
-      resolves  : resolves,
-      site      : at >= 0 ? file.slice(0, at) : home,
-      spellings : rooted(texts)
+      imports: new Map(paths.entries().filter(([path]) => !lockfile(path) && SCRIPT.test(path))),
+      resolves: resolves,
+      site: at >= 0 ? file.slice(0, at) : home,
+      spellings: rooted(texts)
     }
 
     scans.set(file, found)
@@ -520,8 +530,8 @@ async function readers(changed: string[], include: string[], root: string, top: 
     return found
   }
 
-  const markdown = changed.some((file) => file.endsWith('.md'))
-  const changes  = (dir: string): Promise<boolean> => {
+  const markdown = changed.some(file => file.endsWith('.md'))
+  const changes = (dir: string): Promise<boolean> => {
     const found = sites.get(dir) ?? pageChanged(changed, resolver, dir)
 
     sites.set(dir, found)
@@ -532,7 +542,7 @@ async function readers(changed: string[], include: string[], root: string, top: 
   const listed = (path: string, names: Set<string>): string | undefined => {
     const { lists, site } = scan(path)
 
-    return names.values().some((name) => name === ALL ? lists.size > 0 : lists.has(name)) ? site : undefined
+    return names.values().some(name => (name === ALL ? lists.size > 0 : lists.has(name))) ? site : undefined
   }
 
   const reads = async (test: string): Promise<boolean> => {
@@ -541,7 +551,7 @@ async function readers(changed: string[], include: string[], root: string, top: 
     for (const module of modules) {
       const { imports, own, resolves, site, spellings } = scan(module)
 
-      if (spellings.some((spelling) => targets.values().some((target) => names(target, spelling)))) {
+      if (spellings.some(spelling => targets.values().some(target => names(target, spelling)))) {
         return true
       }
 
@@ -549,19 +559,19 @@ async function readers(changed: string[], include: string[], root: string, top: 
       const sources = markdown ? [resolves || (own && module === test) ? site : undefined, ...listing] : []
 
       for (const source of sources) {
-        if (source && await changes(source)) {
+        if (source && (await changes(source))) {
           return true
         }
       }
 
-      imports.keys().forEach((path) => modules.add(path))
+      imports.keys().forEach(path => modules.add(path))
     }
 
     return false
   }
 
   const tests = testFiles(include, root)
-  const kept  = await Promise.all(tests.map(reads))
+  const kept = await Promise.all(tests.map(reads))
 
   return tests.filter((_, index) => kept[index])
 }
@@ -571,10 +581,10 @@ async function readers(changed: string[], include: string[], root: string, top: 
  * resolves the config of the site through it.
  */
 async function resolved(
-  resolver : Experimental.ResolverFactory,
-  site     : string
-): Promise<{ config: SiteConfig, vitepress: VitePress }> {
-  const vitepress = await import(pathToFileURL(located(site, 'vitepress', resolver)).href) as VitePress
+  resolver: Experimental.ResolverFactory,
+  site: string
+): Promise<{ config: SiteConfig; vitepress: VitePress }> {
+  const vitepress = (await import(pathToFileURL(located(site, 'vitepress', resolver)).href)) as VitePress
 
   return { config: await vitepress.resolveConfig(site, 'build'), vitepress: vitepress }
 }
@@ -587,17 +597,26 @@ async function resolved(
  * is no `cwd` on its own.
  */
 function rooted(texts: Spelling[]): string[] {
-  const spellings = texts.flatMap(({ text }) => spelled(text)).filter((spelling) => !/\s/.test(spelling))
-  const dirs      = texts
+  const spellings = texts.flatMap(({ text }) => spelled(text)).filter(spelling => !/\s/.test(spelling))
+  const dirs = texts
     .filter(({ text, whole }) => whole && !GLOB.test(text) && !/[\s$]/.test(text))
     .map(({ text }) => text)
-    .map((text) => text.split('/').filter((part) => !/^\.{0,2}$/.test(part)).join('/'))
+    .map(text =>
+      text
+        .split('/')
+        .filter(part => !/^\.{0,2}$/.test(part))
+        .join('/')
+    )
     .filter(Boolean)
 
-  return spellings.flatMap((spelling) =>
-    !GLOB.test(spelling) || spelling.split('/').slice(0, -1).some((part) => !GLOB.test(part))
+  return spellings.flatMap(spelling =>
+    !GLOB.test(spelling) ||
+    spelling
+      .split('/')
+      .slice(0, -1)
+      .some(part => !GLOB.test(part))
       ? [spelling]
-      : dirs.map((dir) => `${dir}/${spelling}`)
+      : dirs.map(dir => `${dir}/${spelling}`)
   )
 }
 
@@ -612,12 +631,12 @@ function rooted(texts: Spelling[]): string[] {
  *   character, so `src` and `.mise` spell nothing
  */
 function spelled(text: string): string[] {
-  const parts    = TASK.test(text) ? ['.mise', 'tasks', ...text.split(':')] : text.split('/')
-  const start    = parts.findIndex((part) => !/^\.{0,2}$|\$/.test(part))
+  const parts = TASK.test(text) ? ['.mise', 'tasks', ...text.split(':')] : text.split('/')
+  const start = parts.findIndex(part => !/^\.{0,2}$|\$/.test(part))
   const segments = start < 0 ? [] : parts.slice(start).filter(Boolean)
-  const [first]  = segments
+  const [first] = segments
 
-  if (!first || segments.some((part) => part.includes('$'))) {
+  if (!first || segments.some(part => part.includes('$'))) {
     return []
   }
 
@@ -638,25 +657,25 @@ function spelled(text: string): string[] {
  */
 function strings(program: Utils.ESTree.Program, Visitor: typeof Utils.Visitor): Spelling[] {
   const found: Spelling[] = []
-  const sources           = new Set<number>()
-  const source            = ({ source }: { source: Utils.ESTree.Expression | null }): void => {
+  const sources = new Set<number>()
+  const source = ({ source }: { source: Utils.ESTree.Expression | null }): void => {
     if (source) {
       sources.add(source.start)
     }
   }
 
   new Visitor({
-    ExportAllDeclaration   : source,
-    ExportNamedDeclaration : source,
-    ImportDeclaration      : source,
-    ImportExpression       : source,
+    ExportAllDeclaration: source,
+    ExportNamedDeclaration: source,
+    ImportDeclaration: source,
+    ImportExpression: source,
 
     CallExpression: ({ arguments: args, callee, start }) => {
-      const name   = callee.type === 'MemberExpression' && !callee.computed ? callee.property : callee
-      const values = args.map((arg) =>
+      const name = callee.type === 'MemberExpression' && !callee.computed ? callee.property : callee
+      const values = args.map(arg =>
         arg.type === 'Literal' && typeof arg.value === 'string' ? arg.value : undefined
       )
-      const parts  = values.slice(values.lastIndexOf(undefined) + 1)
+      const parts = values.slice(values.lastIndexOf(undefined) + 1)
 
       if (name.type === 'Identifier' && ['join', 'resolve'].includes(name.name) && parts.length) {
         found.push({ start: start, text: parts.join('/'), whole: true })
@@ -670,14 +689,17 @@ function strings(program: Utils.ESTree.Program, Visitor: typeof Utils.Visitor): 
     },
 
     TemplateLiteral: ({ expressions, quasis, start }) => {
-      const glob  = quasis.map(({ value: { cooked } }) => cooked ?? '').join('*')
-      const named = glob.split('/').some((part) => /[^*.]/.test(part.replace(/\.[^*.]*$/, '')))
+      const glob = quasis.map(({ value: { cooked } }) => cooked ?? '').join('*')
+      const named = glob.split('/').some(part => /[^*.]/.test(part.replace(/\.[^*.]*$/, '')))
 
       if (expressions.length && glob.includes('/') && named) {
         found.push({ start: start, text: glob, whole: true })
       }
 
-      for (const { start, value: { cooked } } of quasis) {
+      for (const {
+        start,
+        value: { cooked }
+      } of quasis) {
         if (cooked) {
           found.push({ start: start, text: cooked, whole: !expressions.length })
         }
@@ -693,7 +715,7 @@ function strings(program: Utils.ESTree.Program, Visitor: typeof Utils.Visitor): 
  * less Vitest's `defaultExclude`.
  */
 function testFiles(include: string[], root: string): string[] {
-  return globSync(include, { cwd: root, exclude: defaultExclude }).map((file) => join(root, file))
+  return globSync(include, { cwd: root, exclude: defaultExclude }).map(file => join(root, file))
 }
 
 /**
@@ -705,20 +727,19 @@ function testFiles(include: string[], root: string): string[] {
 export function changedFiles(include: string[]): Vitest['vcs'] {
   return {
     findChangedFiles: async ({ changedSince, root }) => {
-      const top   = resolve(root, git(root, 'rev-parse', '--show-cdup').trim())
-      const since = typeof changedSince === 'string'
-                  ? [['diff', '--name-only', `${changedSince}...HEAD`]]
-                  : []
+      const top = resolve(root, git(root, 'rev-parse', '--show-cdup').trim())
+      const since =
+        typeof changedSince === 'string' ? [['diff', '--name-only', `${changedSince}...HEAD`]] : []
       const changed = [
         ...since,
         ['diff', '--cached', '--name-only'],
         ['ls-files', '--other', '--modified', '--exclude-standard']
       ]
-        .flatMap((args) => git(top, ...args).split('\n'))
+        .flatMap(args => git(top, ...args).split('\n'))
         .filter(Boolean)
-        .map((file) => join(top, file))
+        .map(file => join(top, file))
 
-      return [...changed, ...await readers(changed, include, root, top)]
+      return [...changed, ...(await readers(changed, include, root, top))]
     }
   }
 }
@@ -729,9 +750,12 @@ export function changedFiles(include: string[]): Vitest['vcs'] {
  */
 export function lockfiles(root: string): string[] {
   return execFileSync('bash', ['-c', 'source .mise/lib/lock.sh && bun_packages'], {
-    cwd      : root,
-    encoding : 'utf8'
-  }).split('\n').slice(0, -1).map((dir) => join(dir, 'bun.lock'))
+    cwd: root,
+    encoding: 'utf8'
+  })
+    .split('\n')
+    .slice(0, -1)
+    .map(dir => join(dir, 'bun.lock'))
 }
 
 /**
@@ -750,19 +774,23 @@ export function lockfiles(root: string): string[] {
 export function mentions(files: string[], modules: string[], root: string): Map<string, string[]> {
   const { Visitor, parseSync } = vite(root)('rolldown/utils') as typeof Utils
 
-  return new Map(modules.filter((module) => SCRIPT.test(module)).flatMap((module) => {
-    const { program } = parseSync(module, readFileSync(module, 'utf8'))
-    const texts       = strings(program, Visitor)
-    const beside      = new Set(
-      texts.filter(({ text }) => /^\.\.?\//.test(text)).map(({ text }) => resolve(dirname(module), text))
-    )
-    const spellings   = rooted(texts).filter((spelling) => spelling.includes('/'))
-    const found       = files.filter((file) =>
-      beside.has(file) || spellings.some((spelling) => names(file, spelling))
-    )
+  return new Map(
+    modules
+      .filter(module => SCRIPT.test(module))
+      .flatMap(module => {
+        const { program } = parseSync(module, readFileSync(module, 'utf8'))
+        const texts = strings(program, Visitor)
+        const beside = new Set(
+          texts.filter(({ text }) => /^\.\.?\//.test(text)).map(({ text }) => resolve(dirname(module), text))
+        )
+        const spellings = rooted(texts).filter(spelling => spelling.includes('/'))
+        const found = files.filter(
+          file => beside.has(file) || spellings.some(spelling => names(file, spelling))
+        )
 
-    return found.length ? [[module, found]] : []
-  }))
+        return found.length ? [[module, found]] : []
+      })
+  )
 }
 
 /**
@@ -779,13 +807,14 @@ export function requests(module: Utils.ParseResult['module'], text: string): [st
         moduleRequest.value,
         entries.filter(({ isType }) => !isType).map(({ importName }) => bound(importName))
       ]),
-    ...module.staticExports.flatMap(({ entries }) => entries.flatMap(
-      ({ importName, isType, moduleRequest }): [string, string[]][] =>
+    ...module.staticExports.flatMap(({ entries }) =>
+      entries.flatMap(({ importName, isType, moduleRequest }): [string, string[]][] =>
         moduleRequest && !isType ? [[moduleRequest.value, [bound(importName)]]] : []
-    )),
+      )
+    ),
     ...module.dynamicImports
       .map(({ moduleRequest: { end, start } }) => text.slice(start, end))
-      .filter((specifier) => SPECIFIER.test(specifier))
+      .filter(specifier => SPECIFIER.test(specifier))
       .map((specifier): [string, string[]] => [specifier.slice(1, -1), [ALL]])
   ]
 }
@@ -800,10 +829,10 @@ export function requests(module: Utils.ParseResult['module'], text: string): [st
  *   directory the config names, empty where the config turns it off.
  */
 export async function site(dir: string): Promise<Site> {
-  const { ResolverFactory }   = vite(dir)('rolldown/experimental') as typeof Experimental
+  const { ResolverFactory } = vite(dir)('rolldown/experimental') as typeof Experimental
   const { config, vitepress } = await resolved(new ResolverFactory(RESOLVING), dir)
   const { publicDir, srcDir } = config
-  const renderer              = await vitepress.createMarkdownRenderer(
+  const renderer = await vitepress.createMarkdownRenderer(
     srcDir,
     config.markdown,
     config.site.base,
@@ -811,19 +840,20 @@ export async function site(dir: string): Promise<Site> {
     publicDir
   )
 
-  const embeds = (path: string, page: string): string[] => renderer
-    .parse(readFileSync(path, 'utf8'), { path: path, relativePath: page })
-    .flatMap(({ children }) => children ?? [])
-    .filter(({ type }) => type === 'image')
-    .flatMap((token) => token.attrGet('src') ?? [])
-    .filter((source) => !source.startsWith('/'))
-    .map((source) => new URL(source, pathToFileURL(path)))
-    .filter(({ protocol }) => protocol === 'file:')
-    .map((url) => fileURLToPath(url))
+  const embeds = (path: string, page: string): string[] =>
+    renderer
+      .parse(readFileSync(path, 'utf8'), { path: path, relativePath: page })
+      .flatMap(({ children }) => children ?? [])
+      .filter(({ type }) => type === 'image')
+      .flatMap(token => token.attrGet('src') ?? [])
+      .filter(source => !source.startsWith('/'))
+      .map(source => new URL(source, pathToFileURL(path)))
+      .filter(({ protocol }) => protocol === 'file:')
+      .map(url => fileURLToPath(url))
 
   return {
-    pages     : new Map(config.pages.map((page) => [join(srcDir, page), embeds(join(srcDir, page), page)])),
-    publicDir : publicDir
+    pages: new Map(config.pages.map(page => [join(srcDir, page), embeds(join(srcDir, page), page)])),
+    publicDir: publicDir
   }
 }
 
@@ -849,31 +879,31 @@ export function traced(root: string, include: string[]): Traced {
   const require = vite(root)
 
   const { ResolverFactory, resolveTsconfig } = require('rolldown/experimental') as typeof Experimental
-  const { TsconfigCache, parseSync }         = require('rolldown/utils') as typeof Utils
+  const { TsconfigCache, parseSync } = require('rolldown/utils') as typeof Utils
 
-  const cache    = new TsconfigCache()
-  const data     = new Set<string>()
-  const modules  = new Set(testFiles(include, root))
-  const reads    = new Set<string>()
+  const cache = new TsconfigCache()
+  const data = new Set<string>()
+  const modules = new Set(testFiles(include, root))
+  const reads = new Set<string>()
   const resolver = new ResolverFactory(RESOLVING)
   const extender = resolver.cloneWithOptions({
-    conditionNames : ['node', 'import'],
-    extensions     : ['.json'],
-    mainFiles      : ['tsconfig'],
-    symlinks       : false
+    conditionNames: ['node', 'import'],
+    extensions: ['.json'],
+    mainFiles: ['tsconfig'],
+    symlinks: false
   })
 
   for (const file of modules) {
-    const text       = readFileSync(file, 'utf8')
+    const text = readFileSync(file, 'utf8')
     const { module } = parseSync(file, text)
-    const tsconfigs  = resolveTsconfig(file, cache)?.tsconfigFilePaths ?? []
-    const paths      = imports(file, module, resolver, text).keys()
-    const settings   = [
+    const tsconfigs = resolveTsconfig(file, cache)?.tsconfigFilePaths ?? []
+    const paths = imports(file, module, resolver, text).keys()
+    const settings = [
       ...tested(tsconfigs, dirname(file), extender),
       ...lookups(dirname(file), findPackageJSON(pathToFileURL(file)))
     ]
 
-    settings.forEach((path) => reads.add(path))
+    settings.forEach(path => reads.add(path))
 
     for (const path of paths) {
       const lock = lockfile(path)

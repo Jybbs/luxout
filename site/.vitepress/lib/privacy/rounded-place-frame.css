@@ -1,57 +1,73 @@
-.rounded-place-drawing { background: var(--color-ground); }
+.rounded-place-drawing {
+  background: var(--color-ground);
+}
 
 .rounded-place-cell {
-  fill         : var(--color-place-cell);
-  stroke       : var(--color-forecast);
-  stroke-width : 1.5;
+  fill: var(--color-place-cell);
+  stroke: var(--color-forecast);
+  stroke-width: 1.5;
 }
 
 .rounded-place-tile {
-  fill         : none;
-  stroke       : var(--color-forecast);
-  stroke-width : 1;
+  fill: none;
+  stroke: var(--color-forecast);
+  stroke-width: 1;
 }
 
 .rounded-place-area {
-  fill         : var(--color-place-area);
-  stroke       : var(--color-ink);
-  stroke-width : 1.2;
+  fill: var(--color-place-area);
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
 }
 
 .rounded-place-ring {
-  fill         : none;
-  stroke       : var(--color-ink);
-  stroke-width : 1.5;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
 }
 
-.rounded-place-dot { fill: var(--color-ink); }
+.rounded-place-dot {
+  fill: var(--color-ink);
+}
 
 .rounded-place-dim {
-  fill         : none;
-  stroke       : var(--color-muted);
-  stroke-width : 1;
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1;
 }
 
 .rounded-place-word {
-  fill      : var(--color-muted);
-  font-size : 11px;
+  fill: var(--color-muted);
+  font-size: 11px;
 }
 
 @media (prefers-color-scheme: dark) {
-  .rounded-place-drawing { background: var(--color-ground); }
-
-  .rounded-place-cell { fill: var(--color-place-cell); }
-
-  .rounded-place-area {
-    fill   : var(--color-area);
-    stroke : var(--color-ground);
+  .rounded-place-drawing {
+    background: var(--color-ground);
   }
 
-  .rounded-place-ring { stroke: var(--color-ground); }
+  .rounded-place-cell {
+    fill: var(--color-place-cell);
+  }
 
-  .rounded-place-dot { fill: var(--color-ground); }
+  .rounded-place-area {
+    fill: var(--color-area);
+    stroke: var(--color-ground);
+  }
 
-  .rounded-place-dim { stroke: var(--color-muted); }
+  .rounded-place-ring {
+    stroke: var(--color-ground);
+  }
 
-  .rounded-place-word { fill: var(--color-muted); }
+  .rounded-place-dot {
+    fill: var(--color-ground);
+  }
+
+  .rounded-place-dim {
+    stroke: var(--color-muted);
+  }
+
+  .rounded-place-word {
+    fill: var(--color-muted);
+  }
 }

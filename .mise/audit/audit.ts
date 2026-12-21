@@ -1,33 +1,33 @@
-import { type SpawnSyncReturns, spawnSync }   from 'node:child_process'
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync } from 'node:fs'
-import { join, relative, resolve }            from 'node:path'
+import { join, relative, resolve } from 'node:path'
 
 import { mentions, site, type Site, traced } from '../../tests/plugin/common/triggers.ts'
-import { Actions }                           from './actions.ts'
-import { DeployPaths }                       from './deploy.ts'
-import type { Finding }                      from './finding.ts'
-import { LabelRegistry }                     from './labels.ts'
-import { LineBudget }                        from './lines.ts'
-import { MiseConfig }                        from './mise.ts'
-import { PackageManifest }                   from './package.ts'
-import { ReleaseNotes }                      from './release.ts'
-import { Rulesets }                          from './rulesets.ts'
-import { TaskList }                          from './tasks.ts'
-import { IssueTemplates }                    from './templates.ts'
-import { VetManifests }                      from './vet.ts'
-import { Workflows }                         from './workflows.ts'
+import { Actions } from './actions.ts'
+import { DeployPaths } from './deploy.ts'
+import type { Finding } from './finding.ts'
+import { LabelRegistry } from './labels.ts'
+import { LineBudget } from './lines.ts'
+import { MiseConfig } from './mise.ts'
+import { PackageManifest } from './package.ts'
+import { ReleaseNotes } from './release.ts'
+import { Rulesets } from './rulesets.ts'
+import { TaskList } from './tasks.ts'
+import { IssueTemplates } from './templates.ts'
+import { VetManifests } from './vet.ts'
+import { Workflows } from './workflows.ts'
 
-type Output     = Pick<SpawnSyncReturns<string>, 'error' | 'stderr' | 'stdout'>
-export type Run = (command: string, args: string[], options: { cwd: string, encoding: 'utf8' }) => Output
+type Output = Pick<SpawnSyncReturns<string>, 'error' | 'stderr' | 'stdout'>
+export type Run = (command: string, args: string[], options: { cwd: string; encoding: 'utf8' }) => Output
 
 export class Audit {
-  readonly #root  : string
-  readonly #run   : Run
-  readonly #write : (line: string) => void
+  readonly #root: string
+  readonly #run: Run
+  readonly #write: (line: string) => void
 
   constructor(root: string, run: Run = spawnSync, write: (line: string) => void = console.log) {
-    this.#root  = root
-    this.#run   = run
+    this.#root = root
+    this.#run = run
     this.#write = write
   }
 
@@ -44,7 +44,7 @@ export class Audit {
 
     if (stderr !== '') throw new Error(stderr.trim())
 
-    return stdout.split('\0').filter((file) => file !== '' && this.exists(file))
+    return stdout.split('\0').filter(file => file !== '' && this.exists(file))
   }
 
   /**
@@ -56,7 +56,7 @@ export class Audit {
   imports(dir: string, file: string): string[] {
     const { modules, reads } = traced(join(this.#root, dir), [file])
 
-    return this.#relative([...modules, ...reads]).filter((path) => !path.startsWith('..'))
+    return this.#relative([...modules, ...reads]).filter(path => !path.startsWith('..'))
   }
 
   /**
@@ -65,13 +65,14 @@ export class Audit {
    * installs, every path relative to the checkout.
    */
   mentions(dir: string, modules: string[], files: string[]): Map<string, string[]> {
-    const absolute = (paths: string[]): string[] => paths.map((path) => join(this.#root, path))
-    const found    = mentions(absolute(files), absolute(modules), join(this.#root, dir))
+    const absolute = (paths: string[]): string[] => paths.map(path => join(this.#root, path))
+    const found = mentions(absolute(files), absolute(modules), join(this.#root, dir))
 
-    return new Map(found.entries().map(([module, named]): [string, string[]] => [
-      this.relative(module),
-      this.#relative(named)
-    ]))
+    return new Map(
+      found
+        .entries()
+        .map(([module, named]): [string, string[]] => [this.relative(module), this.#relative(named)])
+    )
   }
 
   /**
@@ -95,7 +96,7 @@ export class Audit {
 
     if (stderr !== '') throw new Error(stderr.trim())
 
-    return stdout.split('\n').filter((dir) => dir !== '')
+    return stdout.split('\n').filter(dir => dir !== '')
   }
 
   read(file: string): string {
@@ -105,7 +106,7 @@ export class Audit {
   readAll(...patterns: string[]): Record<string, string> {
     const files = globSync(patterns, { cwd: this.#root }).toSorted()
 
-    return Object.fromEntries(files.map((file) => [file, this.read(file)]))
+    return Object.fromEntries(files.map(file => [file, this.read(file)]))
   }
 
   relative(path: string): string {
@@ -118,10 +119,9 @@ export class Audit {
    */
   async site(dir: string): Promise<Site> {
     const { pages, publicDir } = await site(join(this.#root, dir))
-    const embedded             = pages.entries().map(([page, embeds]): [string, string[]] => [
-      this.relative(page),
-      this.#relative(embeds)
-    ])
+    const embedded = pages
+      .entries()
+      .map(([page, embeds]): [string, string[]] => [this.relative(page), this.#relative(embeds)])
 
     return { pages: new Map(embedded), publicDir: publicDir && this.relative(publicDir) }
   }
@@ -131,7 +131,7 @@ export class Audit {
    * by its path, per `files`.
    */
   tracked(...patterns: string[]): Record<string, string> {
-    return Object.fromEntries(this.files(...patterns).map((file) => [file, this.read(file)]))
+    return Object.fromEntries(this.files(...patterns).map(file => [file, this.read(file)]))
   }
 
   async report(): Promise<number> {
@@ -143,10 +143,10 @@ export class Audit {
   }
 
   async #findings(): Promise<Finding[]> {
-    const actions   = Actions.read(this)
-    const labels    = LabelRegistry.read(this)
-    const manifest  = PackageManifest.read(this)
-    const tasks     = TaskList.read(this)
+    const actions = Actions.read(this)
+    const labels = LabelRegistry.read(this)
+    const manifest = PackageManifest.read(this)
+    const tasks = TaskList.read(this)
     const workflows = Workflows.read(this)
 
     return [
@@ -166,7 +166,7 @@ export class Audit {
   }
 
   #relative(paths: string[]): string[] {
-    return paths.map((path) => this.relative(path))
+    return paths.map(path => this.relative(path))
   }
 
   #spawn(command: string, args: string[]): Output {

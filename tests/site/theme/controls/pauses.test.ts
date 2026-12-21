@@ -2,10 +2,10 @@ import { expect, vi } from 'vitest'
 
 import { PAUSES } from '../../../../site/.vitepress/lib/motion/timing.ts'
 import { Pauses } from '../../../../site/.vitepress/theme/controls/pauses.ts'
-import { test }   from '../../common/clock.ts'
+import { test } from '../../common/clock.ts'
 
 test('runs the dwell callback with its arguments once the dwell pause passes', () => {
-  const dwell  = vi.fn<(index: number, side: string) => void>()
+  const dwell = vi.fn<(index: number, side: string) => void>()
   const pauses = new Pauses(dwell)
 
   pauses.dwell.start(2, 'east')
@@ -19,7 +19,7 @@ test('runs the dwell callback with its arguments once the dwell pause passes', (
 })
 
 test('runs the leave callback once the leave pause passes', () => {
-  const leave  = vi.fn<() => void>()
+  const leave = vi.fn<() => void>()
   const pauses = new Pauses(vi.fn<() => void>(), leave)
 
   pauses.leave.start()
@@ -33,7 +33,7 @@ test('runs the leave callback once the leave pause passes', () => {
 })
 
 test('begins the dwell pause again on each start', () => {
-  const dwell  = vi.fn<(index: number) => void>()
+  const dwell = vi.fn<(index: number) => void>()
   const pauses = new Pauses(dwell)
 
   pauses.dwell.start(0)
@@ -49,8 +49,8 @@ test('begins the dwell pause again on each start', () => {
 })
 
 test('keeps both callbacks from running once stopped', () => {
-  const dwell  = vi.fn<() => void>()
-  const leave  = vi.fn<() => void>()
+  const dwell = vi.fn<() => void>()
+  const leave = vi.fn<() => void>()
   const pauses = new Pauses(dwell, leave)
 
   pauses.dwell.start()

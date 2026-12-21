@@ -6,11 +6,11 @@ import type { Facts } from './facts.ts'
  * step covers the minute, so a readout shows the clear sky in its place.
  */
 export class Readout {
-  readonly #fields : readonly HTMLElement[]
-  readonly #root   : HTMLElement
+  readonly #fields: readonly HTMLElement[]
+  readonly #root: HTMLElement
 
   constructor(root: HTMLElement) {
-    this.#root   = root
+    this.#root = root
     this.#fields = [...root.querySelectorAll<HTMLElement>('[data-fact]')]
   }
 

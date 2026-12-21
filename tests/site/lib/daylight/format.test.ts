@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import * as format  from '../../../../site/.vitepress/lib/daylight/format.ts'
+import * as format from '../../../../site/.vitepress/lib/daylight/format.ts'
 import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
 
 it.each([

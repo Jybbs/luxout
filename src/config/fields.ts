@@ -5,8 +5,8 @@ const conjunction = new Intl.ListFormat('en', { type: 'conjunction' })
 /**
  * Accepts a number inside the bounds a field of `config.schema.json` declares.
  */
-export function bounded({ maximum, minimum }: { maximum: number, minimum: number }): v.Type<number> {
-  return v.number().assert((value) => minimum <= value && value <= maximum)
+export function bounded({ maximum, minimum }: { maximum: number; minimum: number }): v.Type<number> {
+  return v.number().assert(value => minimum <= value && value <= maximum)
 }
 
 /**

@@ -1,19 +1,19 @@
 import type { IHomebridgePluginUi, PluginConfig } from '@homebridge/plugin-ui-utils/ui.interface'
 import { type Api, type ListCollection, collection, connect, machine } from '@zag-js/listbox'
-import { VanillaMachine, normalizeProps, spreadProps }                 from '@zag-js/vanilla'
+import { VanillaMachine, normalizeProps, spreadProps } from '@zag-js/vanilla'
 
-import { PluginBlock }             from './block.js'
+import { PluginBlock } from './block.js'
 import { type Coordinates, Match } from './match.js'
 
 type Answer = Omit<Match, 'label'>
 
 interface Option {
-  element : HTMLLIElement
-  match   : Match
-  value   : string
+  element: HTMLLIElement
+  match: Match
+  value: string
 }
 
-const MINUS = '−'  // The minus sign the page writes a negative degree with
+const MINUS = '−' // The minus sign the page writes a negative degree with
 /**
  * Matches typed coordinates, a latitude and a longitude apart by a comma, white
  * space, or both, each a signed decimal number in degrees.
@@ -28,26 +28,26 @@ const TYPED = /^([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)$/u
  * region, and country, and the modal's Save writes that block to `config.json`.
  */
 export class LocationPage {
-  #block               : PluginBlock
-  readonly #empty      : HTMLElement
-  readonly #fail       : (error: unknown) => void
-  readonly #homebridge : IHomebridgePluginUi
-  readonly #language   : string
-  readonly #latitude   : HTMLOutputElement
-  readonly #listbox    : HTMLUListElement
-  readonly #longitude  : HTMLOutputElement
-  #options             : ListCollection<Option>
-  readonly #place      : HTMLOutputElement
-  readonly #query      : HTMLInputElement
-  readonly #template   : HTMLLIElement
-  readonly #unkept     : HTMLElement
+  #block: PluginBlock
+  readonly #empty: HTMLElement
+  readonly #fail: (error: unknown) => void
+  readonly #homebridge: IHomebridgePluginUi
+  readonly #language: string
+  readonly #latitude: HTMLOutputElement
+  readonly #listbox: HTMLUListElement
+  readonly #longitude: HTMLOutputElement
+  #options: ListCollection<Option>
+  readonly #place: HTMLOutputElement
+  readonly #query: HTMLInputElement
+  readonly #template: HTMLLIElement
+  readonly #unkept: HTMLElement
 
   readonly #machine = new VanillaMachine(machine, {
-    collection        : collection.empty(),
-    id                : 'matches',
-    ids               : { content: 'matches', label: 'matches-label' },
-    onSelect          : ({ value }) => this.#choose(value),
-    selectOnHighlight : true
+    collection: collection.empty(),
+    id: 'matches',
+    ids: { content: 'matches', label: 'matches-label' },
+    onSelect: ({ value }) => this.#choose(value),
+    selectOnHighlight: true
   })
 
   /**
@@ -67,31 +67,31 @@ export class LocationPage {
   }
 
   private constructor(
-    alias      : string,
-    blocks     : PluginConfig[],
-    document   : Document,
-    homebridge : IHomebridgePluginUi,
-    language   : string
+    alias: string,
+    blocks: PluginConfig[],
+    document: Document,
+    homebridge: IHomebridgePluginUi,
+    language: string
   ) {
-    this.#block      = PluginBlock.from(alias, blocks)
-    this.#empty      = find(document, '#empty', HTMLElement)
-    this.#fail       = (error) => homebridge.toast.error(message(error))
+    this.#block = PluginBlock.from(alias, blocks)
+    this.#empty = find(document, '#empty', HTMLElement)
+    this.#fail = error => homebridge.toast.error(message(error))
     this.#homebridge = homebridge
-    this.#language   = language
-    this.#latitude   = find(document, '#latitude', HTMLOutputElement)
-    this.#listbox    = find(document, '#matches', HTMLUListElement)
-    this.#longitude  = find(document, '#longitude', HTMLOutputElement)
-    this.#options    = collection<Option>({ items: [] })
-    this.#place      = find(document, '#place', HTMLOutputElement)
-    this.#query      = find(document, '#query', HTMLInputElement)
-    this.#template   = find(find(document, '#option', HTMLTemplateElement).content, 'li', HTMLLIElement)
-    this.#unkept     = find(document, '#unkept', HTMLElement)
+    this.#language = language
+    this.#latitude = find(document, '#latitude', HTMLOutputElement)
+    this.#listbox = find(document, '#matches', HTMLUListElement)
+    this.#longitude = find(document, '#longitude', HTMLOutputElement)
+    this.#options = collection<Option>({ items: [] })
+    this.#place = find(document, '#place', HTMLOutputElement)
+    this.#query = find(document, '#query', HTMLInputElement)
+    this.#template = find(find(document, '#option', HTMLTemplateElement).content, 'li', HTMLLIElement)
+    this.#unkept = find(document, '#unkept', HTMLElement)
 
-    find(document, '#search', HTMLFormElement).addEventListener('submit', (event) => {
+    find(document, '#search', HTMLFormElement).addEventListener('submit', event => {
       event.preventDefault()
       this.#submit().catch(this.#fail)
     })
-    homebridge.addEventListener('configChanged', (event) => {
+    homebridge.addEventListener('configChanged', event => {
       if (event instanceof MessageEvent) this.#block = PluginBlock.from(alias, event.data)
     })
 
@@ -143,7 +143,7 @@ export class LocationPage {
     this.#options = collection({ itemToString: ({ match }) => match.label, items })
 
     this.#listbox.replaceChildren(...items.map(({ element }) => element))
-    this.#empty.hidden   = matches.length > 0
+    this.#empty.hidden = matches.length > 0
     this.#listbox.hidden = matches.length === 0
 
     this.#api.clearValue()
@@ -181,9 +181,9 @@ export class LocationPage {
   #show(): void {
     const { coordinates, match } = this.#block
 
-    this.#latitude.value  = coordinates ? figure(coordinates.latitude) : ''
+    this.#latitude.value = coordinates ? figure(coordinates.latitude) : ''
     this.#longitude.value = coordinates ? figure(coordinates.longitude) : ''
-    this.#unkept.hidden   = coordinates !== undefined
+    this.#unkept.hidden = coordinates !== undefined
 
     name(this.#place, match)
   }
@@ -228,7 +228,7 @@ function name(node: Element, match?: Match): void {
 
   const strong = node.ownerDocument.createElement('strong')
 
-  strong.className   = 'fw-semibold'
+  strong.className = 'fw-semibold'
   strong.textContent = match.name
   node.replaceChildren(strong, match.label.slice(match.name.length))
 }

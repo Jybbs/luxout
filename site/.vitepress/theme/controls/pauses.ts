@@ -8,8 +8,8 @@ import { PAUSES } from '../../lib/motion/timing.ts'
  * first, and beginning a pause again on each start.
  */
 export class Pauses<Args extends unknown[]> {
-  readonly dwell : UseTimeoutFnReturn<(...args: Args) => void>
-  readonly leave : UseTimeoutFnReturn<() => void>
+  readonly dwell: UseTimeoutFnReturn<(...args: Args) => void>
+  readonly leave: UseTimeoutFnReturn<() => void>
 
   constructor(dwell: (...args: Args) => void, leave = noop) {
     this.dwell = useTimeoutFn(dwell, PAUSES.dwell, { immediate: false })

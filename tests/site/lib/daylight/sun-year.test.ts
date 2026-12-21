@@ -1,11 +1,11 @@
-import { max, sort }  from 'd3-array'
+import { max, sort } from 'd3-array'
 import { expect, it } from 'vitest'
 
-import { DAY }        from '../../../../site/.vitepress/lib/daylight/clock.ts'
-import { SampleDay }  from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { SUN_GRID }   from '../../../../site/.vitepress/lib/daylight/sun-curve.ts'
+import { DAY } from '../../../../site/.vitepress/lib/daylight/clock.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { SUN_GRID } from '../../../../site/.vitepress/lib/daylight/sun-curve.ts'
 import { shareWords } from '../../../../site/.vitepress/lib/daylight/sun-year.ts'
-import { data }       from '../../common/data/sun-year.ts'
+import { data } from '../../common/data/sun-year.ts'
 
 const { days, lede, marks, minutes, months, rest, sample, year } = data
 
@@ -31,17 +31,19 @@ it('rests at 10:00 on a minute the sample day reaches', () => {
 })
 
 it('names the equinoxes, the solstices, and the sample day', () => {
-  expect(marks.filter((mark) => mark.named).map((mark) => mark.day))
-    .toEqual(sort([dayOf(2, 20), dayOf(5, 21), dayOf(8, 22), sample, dayOf(11, 21)]))
+  expect(marks.filter(mark => mark.named).map(mark => mark.day)).toEqual(
+    sort([dayOf(2, 20), dayOf(5, 21), dayOf(8, 22), sample, dayOf(11, 21)])
+  )
 })
 
 it('keeps the 21st of each other month as an unnamed curve', () => {
-  expect(marks.filter((mark) => !mark.named).map((mark) => mark.day))
-    .toEqual([0, 1, 3, 4, 6, 7, 9, 10].map((month) => dayOf(month, 21)))
+  expect(marks.filter(mark => !mark.named).map(mark => mark.day)).toEqual(
+    [0, 1, 3, 4, 6, 7, 9, 10].map(month => dayOf(month, 21))
+  )
 })
 
 it('keeps the marks in the order of the year', () => {
-  const order = marks.map((mark) => mark.day)
+  const order = marks.map(mark => mark.day)
 
   expect(order).toEqual(sort(order))
 })
@@ -93,7 +95,18 @@ it.each([
 
 it('writes each month once, in order, with its word inside the track', () => {
   expect(months.map(({ word }) => word)).toEqual([
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec'
   ])
   expect(months.filter(({ left }) => left <= 0 || left >= 100)).toStrictEqual([])
 })

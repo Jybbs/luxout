@@ -1,12 +1,12 @@
 /** @module-tag draws */
 import { readdir, readFile } from 'node:fs/promises'
-import { join }              from 'node:path'
+import { join } from 'node:path'
 
 import { expect } from 'vitest'
 
-import { renderCards }     from '../../../../site/.vitepress/lib/cards/render.ts'
-import { SECTIONS }        from '../../../../site/.vitepress/lib/config/sections.ts'
-import { test }            from '../../common/scratch.ts'
+import { renderCards } from '../../../../site/.vitepress/lib/cards/render.ts'
+import { SECTIONS } from '../../../../site/.vitepress/lib/config/sections.ts'
+import { test } from '../../common/scratch.ts'
 import { site, vitepress } from '../../common/paths.ts'
 
 const render = (pages: string[], outDir: string) =>

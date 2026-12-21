@@ -1,19 +1,20 @@
 import { expect, it, vi } from 'vitest'
 
-import { Place }                          from '../../../src/config/place.js'
+import { Place } from '../../../src/config/place.js'
 import { ForecastClient, REQUEST_TUNING } from '../../../src/weather/client.js'
-import { answering }                      from '../common/fetch.js'
-import { parsed }                         from '../common/window.js'
-import forecast                           from './fixtures/forecast.json' with { type: 'json' }
+import { answering } from '../common/fetch.js'
+import { parsed } from '../common/window.js'
+import forecast from './fixtures/forecast.json' with { type: 'json' }
 
-const ADDRESS = 'https://api.open-meteo.com/v1/forecast'
-              + '?forecast_minutely_15=24&latitude=42.36&longitude=-71.06'
-              + '&minutely_15=dew_point_2m%2Cdiffuse_radiation_instant%2Cdirect_normal_irradiance_instant'
-              + '%2Cshortwave_radiation_instant&models=ncep_rrfs_conus_15min&past_minutely_15=4'
-              + '&timeformat=unixtime'
+const ADDRESS =
+  'https://api.open-meteo.com/v1/forecast' +
+  '?forecast_minutely_15=24&latitude=42.36&longitude=-71.06' +
+  '&minutely_15=dew_point_2m%2Cdiffuse_radiation_instant%2Cdirect_normal_irradiance_instant' +
+  '%2Cshortwave_radiation_instant&models=ncep_rrfs_conus_15min&past_minutely_15=4' +
+  '&timeformat=unixtime'
 const REFUSAL = {
-  error  : true,
-  reason : 'Cannot initialize WeatherVariable from invalid String value tempeture_2m for key hourly'
+  error: true,
+  reason: 'Cannot initialize WeatherVariable from invalid String value tempeture_2m for key hourly'
 }
 const place = new Place(42.35843, -71.05977)
 
@@ -26,9 +27,9 @@ it('requests each 15-minute step from an hour back to six hours ahead from RRFS,
 })
 
 it(
-  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later fetch',
+  'asks for Best Match once Open-Meteo refuses RRFS for a place, and for that alone on each later' + 'fetch',
   async () => {
-    const sent   = refusedOnce()
+    const sent = refusedOnce()
     const client = new ForecastClient(sent)
 
     expect(await client.fetch(place)).toEqual(parsed(forecast, place))
@@ -40,7 +41,7 @@ it(
 )
 
 it('asks for RRFS on each fetch of a place it answered for', async () => {
-  const sent   = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(forecast)))
+  const sent = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(forecast)))
   const client = new ForecastClient(sent)
 
   await client.fetch(place)
@@ -50,7 +51,7 @@ it('asks for RRFS on each fetch of a place it answered for', async () => {
 })
 
 it('asks for RRFS at a place other than the one it holds off the grid', async () => {
-  const sent   = refusedOnce()
+  const sent = refusedOnce()
   const client = new ForecastClient(sent)
 
   await client.fetch(place)
@@ -60,12 +61,13 @@ it('asks for RRFS at a place other than the one it holds off the grid', async ()
 })
 
 it('returns the failure of the Best Match request where it fails too, after one retry alone', async () => {
-  const sent = vi.fn<typeof fetch>()
+  const sent = vi
+    .fn<typeof fetch>()
     .mockImplementationOnce(() => Promise.resolve(offGrid()))
     .mockImplementation(() => Promise.resolve(new Response('<html>Bad Gateway</html>', { status: 502 })))
 
   expect(await new ForecastClient(sent).fetch(place)).toMatchObject({
-    line : 'Open-Meteo answered with an error (status 502)'
+    line: 'Open-Meteo answered with an error (status 502)'
   })
   expect(models(sent.mock.calls)).toEqual(['ncep_rrfs_conus_15min', null])
 })
@@ -101,7 +103,7 @@ it('times each request out after the default tuning’s limit', async () => {
 })
 
 it('reads the steps and the timeout from the tuning record it receives', async () => {
-  const fetch   = answering(Response.json(forecast))
+  const fetch = answering(Response.json(forecast))
   const timeout = vi.spyOn(AbortSignal, 'timeout')
 
   await new ForecastClient(fetch, { forecast: 8, past: 2, timeout: 5000 }).fetch(place)
@@ -124,8 +126,8 @@ it('reports a request that times out as a timeout', async () => {
   const failure = await new ForecastClient(hanging()).fetch(place)
 
   expect(failure).toMatchObject({
-    kind : 'timeout',
-    line : 'Open-Meteo sent no answer before the request timed out'
+    kind: 'timeout',
+    line: 'Open-Meteo sent no answer before the request timed out'
   })
 })
 
@@ -134,7 +136,7 @@ it.each([
   { fetch: answering(Response.json(forecast)), name: 'a forecast that has already arrived' }
 ])('returns nothing once the caller aborts $name', async ({ fetch }) => {
   const controller = new AbortController()
-  const pending    = new ForecastClient(fetch).fetch(place, controller.signal)
+  const pending = new ForecastClient(fetch).fetch(place, controller.signal)
 
   controller.abort()
 
@@ -143,31 +145,33 @@ it.each([
 
 it.each([
   {
-    fetch : vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed', { cause: unreachable() })),
-    line  : 'Open-Meteo could not be reached (ENOTFOUND)',
-    name  : 'a host that does not resolve'
+    fetch: vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed', { cause: unreachable() })),
+    line: 'Open-Meteo could not be reached (ENOTFOUND)',
+    name: 'a host that does not resolve'
   },
   {
-    fetch : answering(Response.json(REFUSAL, { status: 400 })),
-    line  : 'Open-Meteo answered with an error (status 400, Cannot initialize WeatherVariable '
-          + 'from invalid String value tempeture_2m for key hourly)',
-    name  : 'a status Open-Meteo gives a reason for'
+    fetch: answering(Response.json(REFUSAL, { status: 400 })),
+    line:
+      'Open-Meteo answered with an error (status 400, Cannot initialize WeatherVariable ' +
+      'from invalid String value tempeture_2m for key hourly)',
+    name: 'a status Open-Meteo gives a reason for'
   },
   {
-    fetch : answering(new Response('<html>Bad Gateway</html>', { status: 502 })),
-    line  : 'Open-Meteo answered with an error (status 502)',
-    name  : 'a status that comes with no reason'
+    fetch: answering(new Response('<html>Bad Gateway</html>', { status: 502 })),
+    line: 'Open-Meteo answered with an error (status 502)',
+    name: 'a status that comes with no reason'
   },
   {
-    fetch : answering(new Response('<html>OK</html>')),
-    line  : 'Open-Meteo sent an answer that fails validation (the body is not JSON)',
-    name  : 'a body that is not JSON'
+    fetch: answering(new Response('<html>OK</html>')),
+    line: 'Open-Meteo sent an answer that fails validation (the body is not JSON)',
+    name: 'a body that is not JSON'
   },
   {
-    fetch : answering(Response.json({ minutely_15: { ...forecast.minutely_15, time: [] } })),
-    line  : 'Open-Meteo sent an answer that fails validation '
-          + '(custom_error at .minutely_15 (the step times and the forecast fields differ in length))',
-    name  : 'a body that fails validation'
+    fetch: answering(Response.json({ minutely_15: { ...forecast.minutely_15, time: [] } })),
+    line:
+      'Open-Meteo sent an answer that fails validation ' +
+      '(custom_error at .minutely_15 (the step times and the forecast fields differ in length))',
+    name: 'a body that fails validation'
   }
 ])('reports $name in one line naming neither the address nor the coordinates', async ({ fetch, line }) => {
   const failure = await new ForecastClient(fetch).fetch(place)
@@ -177,10 +181,13 @@ it.each([
 })
 
 function hanging() {
-  return vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
-    init?.signal?.throwIfAborted()
-    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
-  }))
+  return vi.fn<typeof fetch>(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.throwIfAborted()
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })
+  )
 }
 
 function models(calls: readonly (readonly unknown[])[]): (string | null)[] {
@@ -192,7 +199,8 @@ function offGrid(): Response {
 }
 
 function refusedOnce() {
-  return vi.fn<typeof fetch>()
+  return vi
+    .fn<typeof fetch>()
     .mockImplementationOnce(() => Promise.resolve(offGrid()))
     .mockImplementation(() => Promise.resolve(Response.json(forecast)))
 }

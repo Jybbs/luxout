@@ -1,9 +1,9 @@
 /** @vitest-environment happy-dom */
-import { fireEvent, getByRole }      from '@testing-library/dom'
-import { type Mock, expect, vi }     from 'vitest'
+import { fireEvent, getByRole } from '@testing-library/dom'
+import { type Mock, expect, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 
-import { PAUSES }                                      from '../../../../site/.vitepress/lib/motion/timing.ts'
+import { PAUSES } from '../../../../site/.vitepress/lib/motion/timing.ts'
 import { OVERLAY, PlotSlider, plotSpans } from '../../../../site/.vitepress/theme/controls/plot-slider.tsx'
 import { type Mount, keyOn, pointed, pressable, test } from '../../common/mount.ts'
 
@@ -12,35 +12,37 @@ import { type Mount, keyOn, pointed, pressable, test } from '../../common/mount.
  * instance a case holds.
  */
 interface Harness {
-  readonly instance : PlotSlider
-  readonly rest     : Mock<() => void>
-  readonly set      : Mock<(value: number, eased: boolean) => void>
-  readonly slider   : HTMLElement
+  readonly instance: PlotSlider
+  readonly rest: Mock<() => void>
+  readonly set: Mock<(value: number, eased: boolean) => void>
+  readonly slider: HTMLElement
 }
 
 function harness(mount: Mount, resting = true, at?: string): Harness {
   const rest = vi.fn<() => void>()
-  const set  = vi.fn<(value: number, eased: boolean) => void>((value) => {
+  const set = vi.fn<(value: number, eased: boolean) => void>(value => {
     shown = value
   })
   let instance: PlotSlider | undefined
   let shown = 5
 
-  const host = mount(defineComponent({
-    setup() {
-      instance = new PlotSlider({
-        count : 10,
-        label : 'Some value',
-        page  : 3,
-        rest  : resting ? rest : undefined,
-        set   : set,
-        text  : (value) => `at ${value}`,
-        value : () => shown
-      })
+  const host = mount(
+    defineComponent({
+      setup() {
+        instance = new PlotSlider({
+          count: 10,
+          label: 'Some value',
+          page: 3,
+          rest: resting ? rest : undefined,
+          set: set,
+          text: value => `at ${value}`,
+          value: () => shown
+        })
 
-      return () => instance!.render(at ? { ...OVERLAY, at } : OVERLAY)
-    }
-  }))
+        return () => instance!.render(at ? { ...OVERLAY, at } : OVERLAY)
+      }
+    })
+  )
   const slider = getByRole(host, 'slider')
 
   pressable(slider, { left: 0, width: 90 })
@@ -111,22 +113,24 @@ test('takes up the value the widget shows as the thumb takes the focus', async (
   expect(set).not.toHaveBeenCalled()
 })
 
-test(
-  'sets the value where a press lands, with no easing, and follows the drag until it lifts',
-  async ({ mount }) => {
-    const { set, slider } = harness(mount)
+test('sets the value where a press lands, with no easing, and follows the drag until it lifts', async ({
+  mount
+}) => {
+  const { set, slider } = harness(mount)
 
-    fireEvent.pointerDown(slider.parentElement!, { button: 0, clientX: 40, pointerId: 1 })
-    await pointed()
-    fireEvent.pointerMove(document, { clientX: 80, pointerId: 1 })
-    await pointed()
-    fireEvent.pointerUp(document, { pointerId: 1 })
-    fireEvent.pointerMove(document, { clientX: 10, pointerId: 1 })
-    await pointed()
+  fireEvent.pointerDown(slider.parentElement!, { button: 0, clientX: 40, pointerId: 1 })
+  await pointed()
+  fireEvent.pointerMove(document, { clientX: 80, pointerId: 1 })
+  await pointed()
+  fireEvent.pointerUp(document, { pointerId: 1 })
+  fireEvent.pointerMove(document, { clientX: 10, pointerId: 1 })
+  await pointed()
 
-    expect(set.mock.calls).toEqual([[4, false], [8, false]])
-  }
-)
+  expect(set.mock.calls).toEqual([
+    [4, false],
+    [8, false]
+  ])
+})
 
 test('ignores a press of any other button', async ({ mount }) => {
   const { set, slider } = harness(mount)
@@ -149,7 +153,10 @@ test('sets the value once a mouse has rested for the dwell pause, then follows i
   fireEvent.pointerMove(slider.parentElement!, { clientX: 70, pointerType: 'mouse' })
   await nextTick()
 
-  expect(set.mock.calls).toEqual([[2, false], [7, false]])
+  expect(set.mock.calls).toEqual([
+    [2, false],
+    [7, false]
+  ])
 })
 
 test('drops a resting mouse’s pending value once a press takes over', async ({ mount }) => {
@@ -284,10 +291,15 @@ test('starts a thumb on a track where its look places it, through the `--at` pro
 })
 
 test('writes where each layout’s plot starts and ends as a share of its drawing', () => {
-  expect(plotSpans([{ left: 50, right: 450, width: 500 }, { left: 0, right: 300, width: 400 }])).toEqual({
-    '--plot-left-0'  : '0.1',
-    '--plot-left-1'  : '0',
-    '--plot-right-0' : '0.9',
-    '--plot-right-1' : '0.75'
+  expect(
+    plotSpans([
+      { left: 50, right: 450, width: 500 },
+      { left: 0, right: 300, width: 400 }
+    ])
+  ).toEqual({
+    '--plot-left-0': '0.1',
+    '--plot-left-1': '0',
+    '--plot-right-0': '0.9',
+    '--plot-right-1': '0.75'
   })
 })

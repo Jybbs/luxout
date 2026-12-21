@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import { type PluginSchema, blocks }                     from './blocks.ts'
+import { type PluginSchema, blocks } from './blocks.ts'
 import type { Block, Deadline, Homebridge, Launch, Run } from './homebridge.ts'
 
 /**
@@ -9,8 +9,8 @@ import type { Block, Deadline, Homebridge, Launch, Run } from './homebridge.ts'
  * for the block.
  */
 export interface Check {
-  block : Block | undefined
-  name  : string
+  block: Block | undefined
+  name: string
 
   run(homebridge: Homebridge, stage: Stage, tuning: Tuning): Promise<Verdict>
 }
@@ -30,10 +30,10 @@ export type Stage = Omit<Launch, 'block' | 'insecure' | 'offline'>
  *   wait once it aborts
  */
 export interface Tuning {
-  grace   : number
-  observe : number
-  settle  : number
-  start   : Deadline
+  grace: number
+  observe: number
+  settle: number
+  start: Deadline
 }
 
 /**
@@ -41,8 +41,8 @@ export interface Tuning {
  * run it started.
  */
 export interface Verdict {
-  failures : string[]
-  output   : string
+  failures: string[]
+  output: string
 }
 
 const NEVER = 'never reports its bridge listening'
@@ -55,30 +55,30 @@ const NEVER = 'never reports its bridge listening'
  * outlasts the grace after `SIGTERM`.
  */
 export class Scenario implements Check {
-  readonly block   : Block | undefined
-  readonly name    : string
-  readonly offline : boolean
-  readonly #alias  : string
+  readonly block: Block | undefined
+  readonly name: string
+  readonly offline: boolean
+  readonly #alias: string
 
   constructor(alias: string, name: string, block?: Block, offline = false) {
-    this.block   = block
-    this.name    = name
+    this.block = block
+    this.name = name
     this.offline = offline
-    this.#alias  = alias
+    this.#alias = alias
   }
 
   async run(homebridge: Homebridge, stage: Stage, { grace, observe, start }: Tuning): Promise<Verdict> {
-    const run     = await homebridge.start({ ...stage, block: this.block, offline: this.offline })
+    const run = await homebridge.start({ ...stage, block: this.block, offline: this.offline })
     const started = await run.listens(start, observe)
-    const lasted  = !run.exited
+    const lasted = !run.exited
 
     await run.stop(grace)
 
     return {
-      output   : run.output,
-      failures : [
-        ...started ? [] : [NEVER],
-        ...lasted ? [] : ['exits before it is stopped'],
+      output: run.output,
+      failures: [
+        ...(started ? [] : [NEVER]),
+        ...(lasted ? [] : ['exits before it is stopped']),
         ...this.#initialization(run),
         ...run.faults
       ]
@@ -86,7 +86,7 @@ export class Scenario implements Check {
   }
 
   #initialization(run: Run): string[] {
-    const loaded   = run.initialized(this.#alias)
+    const loaded = run.initialized(this.#alias)
     const platform = `the ${this.#alias} platform`
 
     if (loaded === (this.block !== undefined)) return []
@@ -101,16 +101,16 @@ export class Scenario implements Check {
  * outlasts the grace after `SIGTERM` or the second meets `EADDRINUSE`.
  */
 export class Shutdown implements Check {
-  readonly block : Block
-  readonly name  : string
+  readonly block: Block
+  readonly name: string
 
   constructor(block: Block) {
     this.block = block
-    this.name  = 'shutdown and restart'
+    this.name = 'shutdown and restart'
   }
 
   async run(homebridge: Homebridge, stage: Stage, { grace, settle, start }: Tuning): Promise<Verdict> {
-    const first   = await homebridge.start({ ...stage, block: this.block })
+    const first = await homebridge.start({ ...stage, block: this.block })
     const started = await first.started(start)
 
     await first.stop(grace)
@@ -124,10 +124,10 @@ export class Shutdown implements Check {
     await second.stop(grace)
 
     return {
-      output   : first.output + second.output,
-      failures : [
+      output: first.output + second.output,
+      failures: [
         ...first.faults,
-        ...second.conflicted ? [`meets EADDRINUSE starting again on port ${stage.port}`] : [],
+        ...(second.conflicted ? [`meets EADDRINUSE starting again on port ${stage.port}`] : []),
         ...second.faults
       ]
     }
@@ -146,15 +146,15 @@ export class Shutdown implements Check {
  */
 export function checks(plugin: PluginSchema): Check[] {
   const { full, minimal } = blocks(plugin)
-  const { pluginAlias }   = plugin
-  const runs              = [
+  const { pluginAlias } = plugin
+  const runs = [
     { block: { platform: pluginAlias }, name: 'platform only' },
     { block: minimal, name: 'minimal required' },
     { block: full, name: 'full config' }
   ]
 
   const first = (block: Block, index: number): boolean =>
-    index === runs.findIndex((other) => isDeepStrictEqual(other.block, block))
+    index === runs.findIndex(other => isDeepStrictEqual(other.block, block))
 
   return [
     new Scenario(pluginAlias, 'no config'),

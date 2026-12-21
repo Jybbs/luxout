@@ -1,14 +1,14 @@
-import { pairs }      from 'd3-array'
+import { pairs } from 'd3-array'
 import { expect, it } from 'vitest'
 
-import { CLOUD_TUNING }               from '../../../../src/daylight/cloud-factor.ts'
+import { CLOUD_TUNING } from '../../../../src/daylight/cloud-factor.ts'
 import { HOUR_MINUTES, STEP_MINUTES } from '../../../../site/.vitepress/lib/daylight/clock.ts'
-import { SampleDay }                  from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { data }                       from '../../common/data/cloud-steps.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { data } from '../../common/data/cloud-steps.ts'
 
 const { floor, hours, opens, steps, strip } = data
-const borrowed                              = steps.filter(({ borrowed }) => borrowed)
-const lit                                   = steps.filter(({ borrowed }) => !borrowed)
+const borrowed = steps.filter(({ borrowed }) => borrowed)
+const lit = steps.filter(({ borrowed }) => !borrowed)
 
 it('writes one step per value of the stored window', () => {
   expect(steps).toHaveLength(SampleDay.record().window.times.length)
@@ -55,7 +55,7 @@ it('draws no bars for a step with no sunlight on either side', () => {
 })
 
 it('places a share of 1 at the top of the strip and a lower share under it', () => {
-  const held  = steps.find(({ share }) => share === '100%')!
+  const held = steps.find(({ share }) => share === '100%')!
   const under = lit.find(({ share }) => share !== '100%')!
 
   expect(held.top).toBe(strip.full)
@@ -69,12 +69,15 @@ it('fits one step’s width across the strip per step', () => {
 })
 
 it('places each hour’s word on the center of its step', () => {
-  expect(hours.map(({ x }) => x)).toEqual(hours.map(({ word }) =>
-    expect.closeTo(strip.pitch * (steps.findIndex(({ clock }) => clock === word) + 0.5), 0)
-  ))
+  expect(hours.map(({ x }) => x)).toEqual(
+    hours.map(({ word }) =>
+      expect.closeTo(strip.pitch * (steps.findIndex(({ clock }) => clock === word) + 0.5), 0)
+    )
+  )
 })
 
 it('spaces the hour words one hour of steps apart across the strip', () => {
-  expect(pairs(hours, (left, right) => right.x - left.x))
-    .toEqual(hours.slice(1).map(() => expect.closeTo(strip.pitch * HOUR_MINUTES / STEP_MINUTES, 0)))
+  expect(pairs(hours, (left, right) => right.x - left.x)).toEqual(
+    hours.slice(1).map(() => expect.closeTo((strip.pitch * HOUR_MINUTES) / STEP_MINUTES, 0))
+  )
 })

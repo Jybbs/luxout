@@ -1,4 +1,4 @@
-import { SampleDay }    from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 import { requestClock } from '../../../../site/.vitepress/lib/privacy/request-clock.ts'
 import { roundedPlace } from '../../../../site/.vitepress/lib/privacy/rounded-place.ts'
 

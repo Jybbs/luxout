@@ -1,9 +1,9 @@
 /** @module-tag spawns */
 import { readFile, writeFile } from 'node:fs/promises'
-import { join }                from 'node:path'
+import { join } from 'node:path'
 
-import type { Block, Launch, Run }         from '../../../../.mise/vet/homebridge.ts'
-import type { Tuning }                     from '../../../../.mise/vet/scenario.ts'
+import type { Block, Launch, Run } from '../../../../.mise/vet/homebridge.ts'
+import type { Tuning } from '../../../../.mise/vet/scenario.ts'
 import { type Acts, install, stage, test } from '../../common/vet.js'
 
 type Flags = Pick<Launch, 'insecure' | 'offline'>
@@ -16,7 +16,7 @@ const BLOCK = { name: 'Outside', platform: 'Luxout' }
  */
 async function start(scratch: string, acts?: Acts, block?: Block, flags: Flags = {}) {
   const homebridge = await install(join(scratch, 'release'), '2.4.0')
-  const launch     = await stage(scratch, acts)
+  const launch = await stage(scratch, acts)
 
   return { launch, run: await homebridge.start({ ...launch, ...flags, block }) }
 }
@@ -38,8 +38,8 @@ test.concurrent('reads the release from the package under its directory', async 
   const homebridge = await install(join(scratch, 'release'), '1.8.5')
 
   expect({ dir: homebridge.dir, version: homebridge.version }).toEqual({
-    dir     : join(scratch, 'release'),
-    version : '1.8.5'
+    dir: join(scratch, 'release'),
+    version: '1.8.5'
   })
 })
 
@@ -49,16 +49,16 @@ test.concurrent('writes a config holding the bridge and the block before it star
   tuning
 }) => {
   const { launch, run } = await start(scratch, {}, BLOCK)
-  const config          = JSON.parse(await readFile(join(launch.storage, 'config.json'), 'utf8'))
-  const bytes           = launch.port.toString(16).toUpperCase().padStart(4, '0')
-  const username        = `CC:22:3D:E3:${bytes.slice(0, 2)}:${bytes.slice(2)}`
+  const config = JSON.parse(await readFile(join(launch.storage, 'config.json'), 'utf8'))
+  const bytes = launch.port.toString(16).toUpperCase().padStart(4, '0')
+  const username = `CC:22:3D:E3:${bytes.slice(0, 2)}:${bytes.slice(2)}`
 
   await run.stop(tuning.grace)
 
   expect(config).toEqual({
-    accessories : [],
-    bridge      : { name: 'Test Bridge', pin: '031-45-154', port: launch.port, username },
-    platforms   : [BLOCK]
+    accessories: [],
+    bridge: { name: 'Test Bridge', pin: '031-45-154', port: launch.port, username },
+    platforms: [BLOCK]
   })
 })
 
@@ -76,16 +76,16 @@ test.concurrent('starts on the storage, loading only the plugins installed besid
   tuning
 }) => {
   const { launch, run } = await start(scratch, {}, BLOCK)
-  const started         = await run.started(tuning.start)
-  const plugins         = join(scratch, 'release', 'node_modules')
+  const started = await run.started(tuning.start)
+  const plugins = join(scratch, 'release', 'node_modules')
 
   await run.stop(tuning.grace)
 
   expect({ output: run.output, started }).toEqual({
-    output  : expect.stringContaining(
+    output: expect.stringContaining(
       `Started with -P ${plugins} -Q -U ${launch.storage} --strict-plugin-resolution\n`
     ),
-    started : true
+    started: true
   })
 })
 
@@ -160,16 +160,16 @@ test.concurrent('kills a run that outlasts the grace after SIGTERM', async ({ ex
   await run.stop(200)
 
   expect({ exited: run.exited, faults: run.faults }).toEqual({
-    exited : true,
-    faults : ['takes longer than 0.2 seconds to exit after SIGTERM']
+    exited: true,
+    faults: ['takes longer than 0.2 seconds to exit after SIGTERM']
   })
 })
 
 test.concurrent('kills the run once its signal aborts', async ({ expect, scratch, tuning }) => {
   const controller = new AbortController()
   const homebridge = await install(join(scratch, 'release'))
-  const launch     = await stage(scratch, { lingers: true }, controller.signal)
-  const run        = await homebridge.start({ ...launch, block: BLOCK })
+  const launch = await stage(scratch, { lingers: true }, controller.signal)
+  const run = await homebridge.start({ ...launch, block: BLOCK })
 
   await run.started(tuning.start)
   controller.abort()
@@ -196,8 +196,8 @@ test.concurrent('reads the platform as initialized where the output says so', as
   const run = await stopped(scratch, tuning)
 
   expect({ luxout: run.initialized('Luxout'), other: run.initialized('Other') }).toEqual({
-    luxout : true,
-    other  : false
+    luxout: true,
+    other: false
   })
 })
 
@@ -215,16 +215,15 @@ test.concurrent('names a path written outside the storage, and none written insi
 test.concurrent.for([
   { offline: false, preloads: ['writes.ts'] },
   { offline: true, preloads: ['writes.ts', 'offline.ts'] }
-])('loads the preloads $preloads where offline is $offline', async ({ offline, preloads }, {
-  expect,
-  scratch,
-  tuning
-}) => {
-  const run  = await stopped(scratch, tuning, {}, { offline })
-  const line = run.output.split('\n').find((line) => line.startsWith('Preloaded with')) ?? ''
+])(
+  'loads the preloads $preloads where offline is $offline',
+  async ({ offline, preloads }, { expect, scratch, tuning }) => {
+    const run = await stopped(scratch, tuning, {}, { offline })
+    const line = run.output.split('\n').find(line => line.startsWith('Preloaded with')) ?? ''
 
-  expect(line.match(/\w+\.ts/g)).toEqual(preloads)
-})
+    expect(line.match(/\w+\.ts/g)).toEqual(preloads)
+  }
+)
 
 test.concurrent('fails a request as ENOTFOUND where the run starts offline', async ({
   expect,
@@ -232,7 +231,7 @@ test.concurrent('fails a request as ENOTFOUND where the run starts offline', asy
   tuning
 }) => {
   const acts = { fetches: 'https://api.open-meteo.com/v1/forecast' }
-  const run  = await stopped(scratch, tuning, acts, { offline: true })
+  const run = await stopped(scratch, tuning, acts, { offline: true })
 
   expect(run.output).toEqual(expect.stringContaining('Fetch failed: ENOTFOUND\n'))
 })

@@ -1,22 +1,22 @@
 import { Body, Equator, Horizon, Observer } from 'astronomy-engine'
-import { range }                            from 'd3-array'
+import { range } from 'd3-array'
 
-import { Place }          from '../../../../src/config/place.ts'
-import { ClearSky }       from '../../../../src/daylight/clear-sky.ts'
+import { Place } from '../../../../src/config/place.ts'
+import { ClearSky } from '../../../../src/daylight/clear-sky.ts'
 import { CLOUD_TUNING, type CloudFactor, type Interpolation } from '../../../../src/daylight/cloud-factor.ts'
-import { Estimator }      from '../../../../src/daylight/estimator.ts'
-import { Sun }            from '../../../../src/daylight/sun.ts'
+import { Estimator } from '../../../../src/daylight/estimator.ts'
+import { Sun } from '../../../../src/daylight/sun.ts'
 import { ForecastWindow } from '../../../../src/weather/window.ts'
-import recording          from '../search/recording.json' with { type: 'json' }
-import * as clock         from './clock.ts'
-import forecast           from './forecast.json' with { type: 'json' }
-import { clampLux }       from './homekit.ts'
+import recording from '../search/recording.json' with { type: 'json' }
+import * as clock from './clock.ts'
+import forecast from './forecast.json' with { type: 'json' }
+import { clampLux } from './homekit.ts'
 
-const MIDNIGHT                          = Date.UTC(2026, 9, 4, 4)  // October 4, 2026, in `timezone`
+const MIDNIGHT = Date.UTC(2026, 9, 4, 4) // October 4, 2026, in `timezone`
 const { latitude, longitude, timezone } = recording.results[0]!
-const clockFormat                       = clock.clockFormatIn(timezone)
-const dateFormat                        = clock.dateFormatIn(timezone)
-const observer                          = new Observer(latitude, longitude, 0)
+const clockFormat = clock.clockFormatIn(timezone)
+const dateFormat = clock.dateFormatIn(timezone)
+const observer = new Observer(latitude, longitude, 0)
 /**
  * The place the sample day and the Location Search both use, holding the
  * coordinates of the recorded result as the plugin stores them.
@@ -30,19 +30,19 @@ const place = new Place(latitude, longitude)
  */
 export class SampleDay {
   static readonly MINUTES = clock.DAY_MINUTES
-  static readonly NOON    = 720
-  static readonly REST    = 600  // 10:00, in minutes from midnight
-  readonly altitudes  : readonly number[]  // The sun's altitude in degrees at each minute from midnight
-  readonly clearSkies : readonly number[]  // The unclamped clear-sky lux at each minute from midnight
-  readonly cloud      : CloudFactor
-  readonly date       : string
-  readonly factors    : readonly number[]  // The cloud factor at each minute from midnight
-  readonly raw        : readonly number[]  // The lux before the clamp at each minute from midnight
-  readonly readings   : readonly number[]  // The clamped lux at each minute from midnight
-  readonly sky        : ClearSky
-  readonly steps      : readonly (Interpolation['steps'] | undefined)[]  // The steps around each minute
-  readonly sun        : Sun
-  readonly window     : ForecastWindow
+  static readonly NOON = 720
+  static readonly REST = 600 // 10:00, in minutes from midnight
+  readonly altitudes: readonly number[] // The sun's altitude in degrees at each minute from midnight
+  readonly clearSkies: readonly number[] // The unclamped clear-sky lux at each minute from midnight
+  readonly cloud: CloudFactor
+  readonly date: string
+  readonly factors: readonly number[] // The cloud factor at each minute from midnight
+  readonly raw: readonly number[] // The lux before the clamp at each minute from midnight
+  readonly readings: readonly number[] // The clamped lux at each minute from midnight
+  readonly sky: ClearSky
+  readonly steps: readonly (Interpolation['steps'] | undefined)[] // The steps around each minute
+  readonly sun: Sun
+  readonly window: ForecastWindow
 
   /**
    * Builds the day from the recorded forecast, failing where it no longer
@@ -57,25 +57,23 @@ export class SampleDay {
   }
 
   private constructor(window: ForecastWindow) {
-    const sky       = new ClearSky()
-    const sun       = new Sun(place)
+    const sky = new ClearSky()
+    const sun = new Sun(place)
     const estimator = new Estimator(sky, sun)
-    const factor    = estimator.derive(window)
-    const estimates = range(SampleDay.MINUTES + 1).map((minute) =>
-      estimator.estimate(instant(minute), factor)
-    )
+    const factor = estimator.derive(window)
+    const estimates = range(SampleDay.MINUTES + 1).map(minute => estimator.estimate(instant(minute), factor))
 
-    this.altitudes  = estimates.map(({ altitude }) => altitude)
+    this.altitudes = estimates.map(({ altitude }) => altitude)
     this.clearSkies = estimates.map(({ clearSky }) => clearSky)
-    this.cloud      = factor
-    this.date       = dateFormat.format(instant(0))
-    this.factors    = estimates.map(({ factor }) => factor)
-    this.raw        = estimates.map(({ reading }) => reading)
-    this.readings   = this.raw.map(clampLux)
-    this.sky        = sky
-    this.steps      = estimates.map(({ steps }) => steps)
-    this.sun        = sun
-    this.window     = window
+    this.cloud = factor
+    this.date = dateFormat.format(instant(0))
+    this.factors = estimates.map(({ factor }) => factor)
+    this.raw = estimates.map(({ reading }) => reading)
+    this.readings = this.raw.map(clampLux)
+    this.sky = sky
+    this.steps = estimates.map(({ steps }) => steps)
+    this.sun = sun
+    this.window = window
   }
 
   /**
@@ -92,7 +90,7 @@ export class SampleDay {
    * midnight, before any refraction.
    */
   azimuth(minute: number): number {
-    const time        = instant(minute)
+    const time = instant(minute)
     const { dec, ra } = Equator(Body.Sun, time, observer, true, true)
 
     return Horizon(time, observer, ra, dec).azimuth
@@ -143,7 +141,7 @@ export class SampleDay {
  * after it back below `level`.
  */
 export function crossings(altitudes: readonly number[], level: number): readonly [number, number] {
-  return runsOf(altitudes.map((altitude) => altitude >= level))[0]!
+  return runsOf(altitudes.map(altitude => altitude >= level))[0]!
 }
 
 /**
@@ -158,9 +156,10 @@ export function instant(minute: number): Date {
  * flag.
  */
 export function runsOf(flags: readonly boolean[]): (readonly [start: number, end: number])[] {
-  const edges = flags.keys()
-    .filter((index) => flags[index] !== (flags[index - 1] ?? false))
+  const edges = flags
+    .keys()
+    .filter(index => flags[index] !== (flags[index - 1] ?? false))
     .toArray()
 
-  return range(0, edges.length, 2).map((index) => [edges[index]!, edges[index + 1] ?? flags.length] as const)
+  return range(0, edges.length, 2).map(index => [edges[index]!, edges[index + 1] ?? flags.length] as const)
 }

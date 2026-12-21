@@ -42,11 +42,11 @@ export class PluginBlock {
    */
   get match(): Match | undefined {
     const { coordinates } = this
-    const { place }       = this.#block
+    const { place } = this.#block
 
     return coordinates && typeof place?.name === 'string'
-         ? new Match(place.name, coordinates, place.country, place.region)
-         : undefined
+      ? new Match(place.name, coordinates, place.country, place.region)
+      : undefined
   }
 
   /**

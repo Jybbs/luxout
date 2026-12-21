@@ -5,8 +5,8 @@ import { type ArrowFunctionExpression, Visitor, parseSync } from 'oxc-parser'
  * Holds one script the built site sends the browser.
  */
 export class Chunk {
-  readonly #code : string
-  readonly #file : string
+  readonly #code: string
+  readonly #file: string
 
   constructor(code: string, file: string) {
     this.#code = code
@@ -22,9 +22,9 @@ export class Chunk {
    */
   get defects(): string[] {
     return [
-      ...this.#code.includes(uuid.BASE_UUID) ? ['carries HAP-NodeJS code'] : [],
-      ...this.#stubbed ? ['carries the empty module Vite builds in place of a Node built-in'] : []
-    ].map((defect) => `${this.#file}: ${defect}`)
+      ...(this.#code.includes(uuid.BASE_UUID) ? ['carries HAP-NodeJS code'] : []),
+      ...(this.#stubbed ? ['carries the empty module Vite builds in place of a Node built-in'] : [])
+    ].map(defect => `${this.#file}: ${defect}`)
   }
 
   /**
@@ -34,8 +34,11 @@ export class Chunk {
   get #stubbed(): boolean {
     let found = false
 
-    new Visitor({ ArrowFunctionExpression: (node) => { found ||= stub(node) } })
-      .visit(parseSync(this.#file, this.#code).program)
+    new Visitor({
+      ArrowFunctionExpression: node => {
+        found ||= stub(node)
+      }
+    }).visit(parseSync(this.#file, this.#code).program)
 
     return found
   }
@@ -43,15 +46,17 @@ export class Chunk {
 
 function stub({ body, params: [, module] }: ArrowFunctionExpression): boolean {
   const statement = body.type === 'BlockStatement' && body.body.length === 1 ? body.body[0] : undefined
-  const assigned  = statement?.type === 'ExpressionStatement' ? statement.expression : undefined
+  const assigned = statement?.type === 'ExpressionStatement' ? statement.expression : undefined
 
-  return module?.type                     === 'Identifier'
-      && assigned?.type                   === 'AssignmentExpression'
-      && assigned.left.type               === 'MemberExpression'
-      && assigned.left.object.type        === 'Identifier'
-      && assigned.left.object.name        === module.name
-      && assigned.left.property.type      === 'Identifier'
-      && assigned.left.property.name      === 'exports'
-      && assigned.right.type              === 'ObjectExpression'
-      && assigned.right.properties.length === 0
+  return (
+    module?.type === 'Identifier' &&
+    assigned?.type === 'AssignmentExpression' &&
+    assigned.left.type === 'MemberExpression' &&
+    assigned.left.object.type === 'Identifier' &&
+    assigned.left.object.name === module.name &&
+    assigned.left.property.type === 'Identifier' &&
+    assigned.left.property.name === 'exports' &&
+    assigned.right.type === 'ObjectExpression' &&
+    assigned.right.properties.length === 0
+  )
 }

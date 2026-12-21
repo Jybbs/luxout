@@ -21,16 +21,18 @@ function colors(gif: Uint8Array): number[][] {
  */
 function delays(gif: Uint8Array): number[] {
   return [...gif.keys()]
-    .filter((at) => gif[at] === 0x21 && gif[at + 1] === 0xf9 && gif[at + 2] === 4)
-    .map((at) => gif[at + 4]! | gif[at + 5]! << 8)
+    .filter(at => gif[at] === 0x21 && gif[at + 1] === 0xf9 && gif[at + 2] === 4)
+    .map(at => gif[at + 4]! | (gif[at + 5]! << 8))
 }
 
 /**
  * Draws a square four pixels on a side filled with `fill`.
  */
 function square(fill: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">`
-    + `<rect width="4" height="4" fill="${fill}"/></svg>`
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">` +
+    `<rect width="4" height="4" fill="${fill}"/></svg>`
+  )
 }
 
 /**

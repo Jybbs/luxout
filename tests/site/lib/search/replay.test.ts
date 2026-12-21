@@ -1,19 +1,19 @@
-import { readFile }       from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 import { expect, it, vi } from 'vitest'
 
-import { Place }        from '../../../../src/config/place.ts'
-import { Geocoder }     from '../../../../src/ui/geocoder.ts'
+import { Place } from '../../../../src/config/place.ts'
+import { Geocoder } from '../../../../src/ui/geocoder.ts'
 import { FetchFailure } from '../../../../src/weather/failure.ts'
-import recording        from '../../../../site/.vitepress/lib/search/recording.json' with { type: 'json' }
-import * as replay      from '../../../../site/.vitepress/lib/search/replay.ts'
+import recording from '../../../../site/.vitepress/lib/search/recording.json' with { type: 'json' }
+import * as replay from '../../../../site/.vitepress/lib/search/replay.ts'
 
 const markup = await readFile(join(import.meta.dirname, '../../../../src/ui/public/index.html'), 'utf8')
 const { match, url } = await replay.recordSearch()
-const shown          = await replay.replaySearch()
-const stored         = new Place(recording.results[0]!.latitude, recording.results[0]!.longitude)
-const kept           = JSON.parse(shown.stages[3]!.code.join('\n')) as Record<string, unknown>
+const shown = await replay.replaySearch()
+const stored = new Place(recording.results[0]!.latitude, recording.results[0]!.longitude)
+const kept = JSON.parse(shown.stages[3]!.code.join('\n')) as Record<string, unknown>
 
 async function matches(result: object): Promise<unknown> {
   const geocoder = new Geocoder(async () => Response.json({ results: [result] }))
@@ -32,8 +32,11 @@ it.each(Object.entries(shown.labels))('repeats the settings page’s %s wording'
 })
 
 it('requests the query the replay types from the geocoding API', () => {
-  expect([url.host, url.pathname, url.searchParams.get('name')])
-    .toEqual(['geocoding-api.open-meteo.com', '/v1/search', shown.query])
+  expect([url.host, url.pathname, url.searchParams.get('name')]).toEqual([
+    'geocoding-api.open-meteo.com',
+    '/v1/search',
+    shown.query
+  ])
 })
 
 it('stores the coordinates of the recorded result as the plugin rounds them', () => {
@@ -68,10 +71,10 @@ it('writes the block the settings page writes for the match', () => {
   const block = JSON.parse(shown.stages.at(-1)!.code.join('\n'))
 
   expect(block).toEqual({
-    latitude  : stored.latitude,
-    longitude : stored.longitude,
-    place     : { country: 'United States', name: 'Boston', region: 'Massachusetts' },
-    platform  : 'Luxout'
+    latitude: stored.latitude,
+    longitude: stored.longitude,
+    place: { country: 'United States', name: 'Boston', region: 'Massachusetts' },
+    platform: 'Luxout'
   })
 })
 
@@ -79,7 +82,7 @@ it('matches the same place from the fields the note says the server script reads
   await expect(matches(kept)).resolves.toEqual([match])
 })
 
-it.each(Object.keys(kept))('reads %s from the result', async (key) => {
+it.each(Object.keys(kept))('reads %s from the result', async key => {
   const without = Object.fromEntries(Object.entries(kept).filter(([name]) => name !== key))
 
   await expect(matches(without)).resolves.not.toEqual([match])
@@ -94,6 +97,8 @@ it('says how many of the recorded fields the server script reads', () => {
 })
 
 it('lists the schema and the recording as the files the loaders watch', () => {
-  expect(replay.replaySources.map((file) => relative(join(import.meta.dirname, '../../../..'), file)))
-    .toEqual(['config.schema.json', 'site/.vitepress/lib/search/recording.json'])
+  expect(replay.replaySources.map(file => relative(join(import.meta.dirname, '../../../..'), file))).toEqual([
+    'config.schema.json',
+    'site/.vitepress/lib/search/recording.json'
+  ])
 })

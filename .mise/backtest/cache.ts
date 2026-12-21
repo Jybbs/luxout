@@ -1,14 +1,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname }                    from 'node:path'
+import { dirname } from 'node:path'
 
 /**
  * Reads the JSON `file` keeps, passing each value through `reviver`, or else
  * writes what `produce` returns to it and returns that.
  */
 export async function cached<T>(
-  file     : string,
-  produce  : () => Promise<T>,
-  reviver? : (key: string, value: unknown) => unknown
+  file: string,
+  produce: () => Promise<T>,
+  reviver?: (key: string, value: unknown) => unknown
 ): Promise<T> {
   const kept = await readFile(file, 'utf8').catch(() => undefined)
 

@@ -9,16 +9,18 @@ import type { Section } from './sections.ts'
  * identity page, which no section holds.
  */
 export function buildNavigation(
-  root     : string,
-  sections : readonly Section[]
+  root: string,
+  sections: readonly Section[]
 ): Pick<DefaultTheme.Config, 'footer' | 'nav' | 'sidebar'> {
   return {
     footer: { message: '<a href="/identity">Identity</a>' },
     nav: sections.map(({ label, slug }) => ({ activeMatch: `^/${slug}/`, link: `/${slug}/`, text: label })),
-    sidebar: Object.fromEntries(sections.map((section) => {
-      const link = `/${section.slug}/`
+    sidebar: Object.fromEntries(
+      sections.map(section => {
+        const link = `/${section.slug}/`
 
-      return [link, [{ link, text: section.label }, ...sectionPages(root, section)]]
-    }))
+        return [link, [{ link, text: section.label }, ...sectionPages(root, section)]]
+      })
+    )
   }
 }

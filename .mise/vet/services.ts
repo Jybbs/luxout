@@ -1,26 +1,26 @@
-import { readFile }      from 'node:fs/promises'
-import { join }          from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { HapClient } from '@homebridge/hap-client'
 import type { AccessoryInformationProperties, CharacteristicType, ServiceType } from '@homebridge/hap-client'
 
-import type { Settings }                    from '../../src/config/settings.ts'
-import type { OUTSIDE }                     from '../../src/sensor/outside.ts'
+import type { Settings } from '../../src/config/settings.ts'
+import type { OUTSIDE } from '../../src/sensor/outside.ts'
 import { type Block, type Homebridge, PIN } from './homebridge.ts'
-import type * as scenario                   from './scenario.ts'
+import type * as scenario from './scenario.ts'
 
 /**
  * One accessory the platform registers, the name and serial number it gives it
  * beside the type of the one service it adds.
  */
 interface Registered {
-  name    : string
-  serial  : string
-  service : string
+  name: string
+  serial: string
+  service: string
 }
 
-const BRIDGE = 1  // The accessory ID HAP gives the bridge itself
+const BRIDGE = 1 // The accessory ID HAP gives the bridge itself
 
 /**
  * Holds one accessory a bridge exposes, as the services
@@ -28,19 +28,20 @@ const BRIDGE = 1  // The accessory ID HAP gives the bridge itself
  * Accessory Information.
  */
 class Accessory {
-  readonly information : Record<string, unknown>
-  readonly name        : string
-  readonly services    : ServiceType[]
+  readonly information: Record<string, unknown>
+  readonly name: string
+  readonly services: ServiceType[]
 
   constructor(services: ServiceType[]) {
     this.information = services[0]?.accessoryInformation
-    this.name        = String(this.information.Name)
-    this.services    = services
+    this.name = String(this.information.Name)
+    this.services = services
   }
 
   characteristic(type: string): CharacteristicType | undefined {
-    return this.services.flatMap(({ serviceCharacteristics }) => serviceCharacteristics)
-      .find((characteristic) => characteristic.type === type)
+    return this.services
+      .flatMap(({ serviceCharacteristics }) => serviceCharacteristics)
+      .find(characteristic => characteristic.type === type)
   }
 
   /**
@@ -50,20 +51,21 @@ class Accessory {
    */
   mismatches({ name, serial, service }: Registered, manifest: Plugin['manifest']): string[] {
     const exposed = this.services.map(({ type }) => type).join(' and ')
-    const set     = {
-      'Firmware Revision' : manifest.version,
-      'Manufacturer'      : manifest.displayName,
-      'Model'             : manifest.displayName,
-      'Serial Number'     : serial
+    const set = {
+      'Firmware Revision': manifest.version,
+      Manufacturer: manifest.displayName,
+      Model: manifest.displayName,
+      'Serial Number': serial
     } satisfies Partial<AccessoryInformationProperties>
 
     return [
-      ...exposed === service ? [] : [`exposes ${exposed} on ${name} rather than ${service}`],
+      ...(exposed === service ? [] : [`exposes ${exposed} on ${name} rather than ${service}`]),
       ...Object.entries(set)
         .filter(([key, value]) => this.information[key] !== value)
-        .map(([key, value]) =>
-            `sets the ${key} of ${name} to ${String(this.information[key])} `
-          + `rather than ${value}`)
+        .map(
+          ([key, value]) =>
+            `sets the ${key} of ${name} to ${String(this.information[key])} ` + `rather than ${value}`
+        )
     ]
   }
 }
@@ -74,8 +76,8 @@ class Accessory {
  * itself.
  */
 export class Exposure {
-  readonly #accessories : Map<string, Accessory[]>
-  readonly #bare        : number[]
+  readonly #accessories: Map<string, Accessory[]>
+  readonly #bare: number[]
 
   /**
    * Reads every accessory the bridge listening on `port` at `127.0.0.1` lists
@@ -84,25 +86,28 @@ export class Exposure {
    * A bridge answers without pairing only where Homebridge started insecure.
    */
   static async read(port: number): Promise<Exposure> {
-    const client   = new HapClient({ config: { autoStartDiscovery: false }, logger: {}, pin: PIN })
-    const failed   = Promise.withResolvers<never>()
+    const client = new HapClient({ config: { autoStartDiscovery: false }, logger: {}, pin: PIN })
+    const failed = Promise.withResolvers<never>()
     const instance = {
-      configurationNumber   : 0,
-      connectionFailedCount : 0,
-      ipAddress             : '127.0.0.1',
-      name                  : 'bridge',
-      port                  : port,
-      services              : [],
-      username              : ''
+      configurationNumber: 0,
+      connectionFailedCount: 0,
+      ipAddress: '127.0.0.1',
+      name: 'bridge',
+      port: port,
+      services: [],
+      username: ''
     }
-    const listed   = async (): Promise<Exposure> => {
+    const listed = async (): Promise<Exposure> => {
       const response = await fetch(`http://127.0.0.1:${port}/accessories`)
 
       if (!response.ok) throw new Error(`the bridge answers /accessories with ${response.status}`)
 
-      const { accessories } = await response.json() as { accessories: { aid: number }[] }
+      const { accessories } = (await response.json()) as { accessories: { aid: number }[] }
 
-      return new Exposure(accessories.map(({ aid }) => aid), await client.getAllServices(instance))
+      return new Exposure(
+        accessories.map(({ aid }) => aid),
+        await client.getAllServices(instance)
+      )
     }
 
     // `HapClient` attaches no `error` listener to the mDNS socket it keeps private.
@@ -118,13 +123,16 @@ export class Exposure {
   }
 
   constructor(listed: number[], services: ServiceType[]) {
-    const shown       = new Set(services.map(({ aid }) => aid))
-    const accessories = Map.groupBy(services.filter(({ aid }) => aid !== BRIDGE), ({ aid }) => aid)
+    const shown = new Set(services.map(({ aid }) => aid))
+    const accessories = Map.groupBy(
+      services.filter(({ aid }) => aid !== BRIDGE),
+      ({ aid }) => aid
+    )
       .values()
-      .map((group) => new Accessory(group))
+      .map(group => new Accessory(group))
 
     this.#accessories = Map.groupBy(accessories, ({ name }) => name)
-    this.#bare        = listed.filter((aid) => !shown.has(aid))
+    this.#bare = listed.filter(aid => !shown.has(aid))
   }
 
   /**
@@ -143,11 +151,11 @@ export class Exposure {
    */
   differences(block: Block | undefined, plugin: Plugin): string[] {
     const { rejected, sensors, thresholds } = plugin.registers(block)
-    const names                             = new Set(sensors.map(({ name }) => name))
+    const names = new Set(sensors.map(({ name }) => name))
 
     const exposed = (name: string): Accessory | undefined => this.#accessories.get(name)?.[0]
-    const level   = exposed(plugin.outside.name)?.characteristic('CurrentAmbientLightLevel')
-    const lux     = level?.value
+    const level = exposed(plugin.outside.name)?.characteristic('CurrentAmbientLightLevel')
+    const lux = level?.value
 
     return [
       ...this.#accessories.entries().flatMap(([name, { length }]) => {
@@ -156,11 +164,13 @@ export class Exposure {
 
         return length === 1 ? [] : [`exposes ${length} accessories named ${name}`]
       }),
-      ...this.#bare.map((aid) => `exposes accessory ${aid} with no service HapClient reads`),
-      ...sensors.flatMap((sensor) =>
-        exposed(sensor.name)?.mismatches(sensor, plugin.manifest) ?? [`exposes no ${sensor.name} accessory`]),
-      ...level === undefined ? [] : range(plugin.outside.name, level),
-      ...thresholds.flatMap((entry) => {
+      ...this.#bare.map(aid => `exposes accessory ${aid} with no service HapClient reads`),
+      ...sensors.flatMap(
+        sensor =>
+          exposed(sensor.name)?.mismatches(sensor, plugin.manifest) ?? [`exposes no ${sensor.name} accessory`]
+      ),
+      ...(level === undefined ? [] : range(plugin.outside.name, level)),
+      ...thresholds.flatMap(entry => {
         const state = exposed(entry.name)?.characteristic('OccupancyDetected')?.value
 
         if (typeof lux !== 'number' || state === undefined) return []
@@ -180,9 +190,9 @@ export class Exposure {
  * - The parser the platform reads its block through
  */
 export class Plugin {
-  readonly manifest : { displayName: string, version: string }
-  readonly outside  : typeof OUTSIDE
-  readonly settings : typeof Settings
+  readonly manifest: { displayName: string; version: string }
+  readonly outside: typeof OUTSIDE
+  readonly settings: typeof Settings
 
   /**
    * Imports the parser and the Outside accessory from the plugin built under
@@ -206,7 +216,7 @@ export class Plugin {
 
   constructor(manifest: Plugin['manifest'], outside: Plugin['outside'], settings: Plugin['settings']) {
     this.manifest = manifest
-    this.outside  = outside
+    this.outside = outside
     this.settings = settings
   }
 
@@ -223,9 +233,9 @@ export class Plugin {
     const { faults, thresholds } = parsed.value
 
     return {
-      rejected   : new Set(faults.map(({ name }) => name)),
-      thresholds : thresholds,
-      sensors    : [
+      rejected: new Set(faults.map(({ name }) => name)),
+      thresholds: thresholds,
+      sensors: [
         { ...this.outside, service: 'LightSensor' },
         ...thresholds.map(({ name, serial }) => ({ name, serial, service: 'OccupancySensor' }))
       ]
@@ -243,30 +253,31 @@ export class Plugin {
  * `Run.faults` names.
  */
 export class Services implements scenario.Check {
-  readonly block   : Block | undefined
-  readonly name    : string
-  readonly #plugin : Plugin
+  readonly block: Block | undefined
+  readonly name: string
+  readonly #plugin: Plugin
 
   constructor(block: Block | undefined, plugin: Plugin) {
-    this.block   = block
-    this.name    = 'services over HAP'
+    this.block = block
+    this.name = 'services over HAP'
     this.#plugin = plugin
   }
 
   async run(
-    homebridge                : Homebridge,
-    stage                     : scenario.Stage,
-    { grace, observe, start } : scenario.Tuning
+    homebridge: Homebridge,
+    stage: scenario.Stage,
+    { grace, observe, start }: scenario.Tuning
   ): Promise<scenario.Verdict> {
     if (this.block === undefined) return { failures: ['finds no Luxout block in the run config'], output: '' }
 
-    const run      = await homebridge.start({ ...stage, block: this.block, insecure: true, offline: true })
-    const failures = await run.listens(start, observe) && !run.exited
-                   ? await Exposure.read(stage.port).then(
-                       (exposure) => exposure.differences(this.block, this.#plugin),
-                       (error: Error) => [`reads none of its accessories over HAP, because ${error.message}`]
-                     )
-                   : ['never exposes its accessories over HAP']
+    const run = await homebridge.start({ ...stage, block: this.block, insecure: true, offline: true })
+    const failures =
+      (await run.listens(start, observe)) && !run.exited
+        ? await Exposure.read(stage.port).then(
+            exposure => exposure.differences(this.block, this.#plugin),
+            (error: Error) => [`reads none of its accessories over HAP, because ${error.message}`]
+          )
+        : ['never exposes its accessories over HAP']
 
     await run.stop(grace)
 
@@ -280,7 +291,7 @@ function range(name: string, level: CharacteristicType): string[] {
   if (typeof value === 'number' && value >= minValue && value <= maxValue) return []
 
   return [
-      `shows ${String(value)} lux on ${name}, outside the ${minValue} to ${maxValue} lux range `
-    + 'its props declare'
+    `shows ${String(value)} lux on ${name}, outside the ${minValue} to ${maxValue} lux range ` +
+      'its props declare'
   ]
 }

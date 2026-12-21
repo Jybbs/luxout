@@ -1,15 +1,15 @@
 /** @vitest-environment happy-dom */
-import { getByRole }                         from '@testing-library/dom'
+import { getByRole } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
-import { h, nextTick, ref }                  from 'vue'
+import { h, nextTick, ref } from 'vue'
 
-import { positionOf }     from '../../../../../site/.vitepress/lib/front/facts.ts'
+import { positionOf } from '../../../../../site/.vitepress/lib/front/facts.ts'
 import { useFrontMinute } from '../../../../../site/.vitepress/lib/front/minute.ts'
-import { useMotion }      from '../../../../../site/.vitepress/lib/motion/motion.ts'
-import { FrontHero }      from '../../../../../site/.vitepress/theme/components/front/front-hero.tsx'
-import { data }           from '../../../common/data/front.ts'
-import { stubMedia }      from '../../../common/media.ts'
-import { test }           from '../../../common/mount.ts'
+import { useMotion } from '../../../../../site/.vitepress/lib/motion/motion.ts'
+import { FrontHero } from '../../../../../site/.vitepress/theme/components/front/front-hero.tsx'
+import { data } from '../../../common/data/front.ts'
+import { stubMedia } from '../../../common/media.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/front/front.data.ts',
@@ -20,11 +20,9 @@ vi.mock('vitepress', () => ({
 }))
 
 const { day, hero } = data
-const floor         = day.noon + hero.logs.length - 1
-const Home          = () => h('div', { class: 'VPHome' }, [
-  h('div', { class: 'VPHero' }, [h(FrontHero)]),
-  h('div', { class: 'band' })
-])
+const floor = day.noon + hero.logs.length - 1
+const Home = () =>
+  h('div', { class: 'VPHome' }, [h('div', { class: 'VPHero' }, [h(FrontHero)]), h('div', { class: 'band' })])
 
 function scroll(to: number): void {
   vi.stubGlobal('scrollY', to)

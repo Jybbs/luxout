@@ -1,7 +1,7 @@
-import { sum }                                     from 'd3-array'
+import { sum } from 'd3-array'
 import { type Font, type GlyphExtents, Variation } from 'harfbuzzjs'
 
-import * as typeface          from '../type/typeface.ts'
+import * as typeface from '../type/typeface.ts'
 import type { Construction } from './construction.ts'
 
 /**
@@ -9,17 +9,17 @@ import type { Construction } from './construction.ts'
  * from the baseline at the pen position `x`.
  */
 export interface Glyph {
-  d   : string
-  sun : boolean
-  x   : number
+  d: string
+  sun: boolean
+  x: number
 }
 
 interface Letter {
-  advance : number
-  d       : string
-  extents : GlyphExtents
-  id      : number
-  sun     : boolean
+  advance: number
+  d: string
+  extents: GlyphExtents
+  id: number
+  sun: boolean
 }
 
 /**
@@ -27,13 +27,13 @@ interface Letter {
  * size is one em of `size` units and the sun's center sits on a whole unit.
  */
 export interface Wordmark {
-  ascent  : number
-  descent : number
-  glyphs  : readonly Glyph[]
-  ink     : { left: number, right: number }
-  size    : number
-  sun     : { cx: number, cy: number, r: number }
-  width   : number
+  ascent: number
+  descent: number
+  glyphs: readonly Glyph[]
+  ink: { left: number; right: number }
+  size: number
+  sun: { cx: number; cy: number; r: number }
+  width: number
 }
 
 function extentsOf(font: Font, id: number): GlyphExtents {
@@ -50,20 +50,21 @@ function extentsOf(font: Font, id: number): GlyphExtents {
  * the heavier o adds.
  */
 export function measure(file: Uint8Array, { opsz, weight, word }: Construction): Wordmark {
-  const font  = typeface.fontOf(file)
+  const font = typeface.fontOf(file)
   const weigh = (wght: number) =>
     font.setVariations([new Variation('opsz', opsz), new Variation('wght', wght)])
   const letter = (id: number, advance: number, sun: boolean): Letter => ({
-    advance : advance,
-    d       : typeface.outlineOf(font, id),
-    extents : extentsOf(font, id),
-    id      : id,
-    sun     : sun
+    advance: advance,
+    d: typeface.outlineOf(font, id),
+    extents: extentsOf(font, id),
+    id: id,
+    sun: sun
   })
 
   weigh(weight.letters)
 
-  const regular = typeface.shaped(font, word)
+  const regular = typeface
+    .shaped(font, word)
     .map(({ cluster, codepoint, xAdvance = 0 }) => letter(codepoint, xAdvance, cluster === word.indexOf('o')))
   const o = regular.find(({ sun }) => sun)
 
@@ -74,8 +75,8 @@ export function measure(file: Uint8Array, { opsz, weight, word }: Construction):
   weigh(weight.sun)
 
   const heavy = letter(o.id, o.advance + font.glyphHAdvance(o.id) - thin, true)
-  let pen     = 0
-  const set   = regular.map((each) => {
+  let pen = 0
+  const set = regular.map(each => {
     const placed = { ...(each.sun ? heavy : each), x: pen }
 
     pen += placed.advance
@@ -83,20 +84,20 @@ export function measure(file: Uint8Array, { opsz, weight, word }: Construction):
     return placed
   })
   const lefts = set.map(({ extents, x }) => x + extents.xBearing)
-  const ends  = set.map(({ extents, x }) => x + extents.xBearing + extents.width)
+  const ends = set.map(({ extents, x }) => x + extents.xBearing + extents.width)
   const until = sum(regular.slice(0, regular.indexOf(o)), ({ advance }) => advance)
 
-  const { ascender, descender }               = font.hExtents()
+  const { ascender, descender } = font.hExtents()
   const { height, width, xBearing, yBearing } = heavy.extents
-  const cx                                    = Math.round(until + xBearing + width / 2)
+  const cx = Math.round(until + xBearing + width / 2)
 
   return {
-    ascent  : ascender,
-    descent : descender,
-    glyphs  : set.map(({ d, sun, x }) => ({ d, sun, x })),
-    ink     : { left: Math.min(...lefts), right: Math.max(...ends) },
-    size    : font.face.upem,
-    sun     : { cx, cy: Math.round(yBearing + height / 2), r: width / 2 },
-    width   : pen
+    ascent: ascender,
+    descent: descender,
+    glyphs: set.map(({ d, sun, x }) => ({ d, sun, x })),
+    ink: { left: Math.min(...lefts), right: Math.max(...ends) },
+    size: font.face.upem,
+    sun: { cx, cy: Math.round(yBearing + height / 2), r: width / 2 },
+    width: pen
   }
 }

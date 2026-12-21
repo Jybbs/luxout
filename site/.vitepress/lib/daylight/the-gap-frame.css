@@ -1,97 +1,132 @@
-.the-gap-drawing { background: var(--color-ground); }
+.the-gap-drawing {
+  background: var(--color-ground);
+}
 
-.the-gap-band { fill: var(--color-gap-band); }
+.the-gap-band {
+  fill: var(--color-gap-band);
+}
 
 .the-gap-edge {
-  stroke       : var(--color-ink);
-  stroke-width : 1.2;
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
 }
 
 .the-gap-tie {
-  stroke           : var(--color-muted);
-  stroke-dasharray : 2 3;
-  stroke-width     : 1;
+  stroke: var(--color-muted);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
 }
 
-.the-gap-halo, .the-gap-reading {
-  fill            : none;
-  stroke-linecap  : round;
-  stroke-linejoin : round;
+.the-gap-halo,
+.the-gap-reading {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .the-gap-halo {
-  stroke       : var(--color-ground);
-  stroke-width : 6;
+  stroke: var(--color-ground);
+  stroke-width: 6;
 }
 
 .the-gap-reading {
-  stroke       : var(--color-estimate);
-  stroke-width : 2;
+  stroke: var(--color-estimate);
+  stroke-width: 2;
 }
 
 .the-gap-on {
-  fill         : var(--color-gap-on);
-  stroke       : var(--color-ink);
-  stroke-width : 1.2;
+  fill: var(--color-gap-on);
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
 }
 
 .the-gap-off {
-  stroke       : var(--color-muted);
-  stroke-width : 1.2;
+  stroke: var(--color-muted);
+  stroke-width: 1.2;
 }
 
 .the-gap-ring {
-  fill         : var(--color-ground);
-  stroke       : var(--color-ink);
-  stroke-width : 1.5;
+  fill: var(--color-ground);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
 }
 
 .the-gap-chip {
-  fill         : var(--color-sunken);
-  stroke       : var(--color-rule);
-  stroke-width : 1;
+  fill: var(--color-sunken);
+  stroke: var(--color-rule);
+  stroke-width: 1;
 }
 
-.the-gap-word, .the-gap-figure { font-size: 11px; }
+.the-gap-word,
+.the-gap-figure {
+  font-size: 11px;
+}
 
-.the-gap-word { fill: var(--color-muted); }
+.the-gap-word {
+  fill: var(--color-muted);
+}
 
-.the-gap-figure { fill: var(--color-ink); }
+.the-gap-figure {
+  fill: var(--color-ink);
+}
 
 .the-gap-chip-name {
-  fill           : var(--color-ink);
-  font-size      : 10px;
-  font-weight    : 600;
-  letter-spacing : 0.08em;
-  text-transform : uppercase;
+  fill: var(--color-ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .the-gap-count {
-  fill        : var(--color-ink);
-  font-weight : 600;
+  fill: var(--color-ink);
+  font-weight: 600;
 }
 
 @media (prefers-color-scheme: dark) {
-  .the-gap-drawing { background: var(--color-ground); }
-
-  .the-gap-band { fill: var(--color-gap-band); }
-
-  .the-gap-edge, .the-gap-on, .the-gap-ring { stroke: var(--color-ink); }
-
-  .the-gap-tie, .the-gap-off { stroke: var(--color-muted); }
-
-  .the-gap-halo { stroke: var(--color-ground); }
-
-  .the-gap-on { fill: var(--color-gap-on); }
-
-  .the-gap-ring { fill: var(--color-ground); }
-
-  .the-gap-chip {
-    fill   : var(--color-sunken);
-    stroke : var(--color-rule);
+  .the-gap-drawing {
+    background: var(--color-ground);
   }
 
-  .the-gap-word { fill: var(--color-muted); }
+  .the-gap-band {
+    fill: var(--color-gap-band);
+  }
 
-  .the-gap-figure, .the-gap-chip-name, .the-gap-count { fill: var(--color-ink); }
+  .the-gap-edge,
+  .the-gap-on,
+  .the-gap-ring {
+    stroke: var(--color-ink);
+  }
+
+  .the-gap-tie,
+  .the-gap-off {
+    stroke: var(--color-muted);
+  }
+
+  .the-gap-halo {
+    stroke: var(--color-ground);
+  }
+
+  .the-gap-on {
+    fill: var(--color-gap-on);
+  }
+
+  .the-gap-ring {
+    fill: var(--color-ground);
+  }
+
+  .the-gap-chip {
+    fill: var(--color-sunken);
+    stroke: var(--color-rule);
+  }
+
+  .the-gap-word {
+    fill: var(--color-muted);
+  }
+
+  .the-gap-figure,
+  .the-gap-chip-name,
+  .the-gap-count {
+    fill: var(--color-ink);
+  }
 }
