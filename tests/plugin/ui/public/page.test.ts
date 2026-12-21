@@ -488,6 +488,57 @@ it('keeps queued edits when the first change arrives during the second form read
   expect(kept()).toEqual({ latitude: '3', longitude: '4', place: '' })
 })
 
+it.each(['during the second write', 'after the third write'])(
+  'keeps form edits when the first save reports its old settings %s',
+  async (arrival) => {
+    const { homebridge, submit, update, user } = await open()
+    const first   = Promise.withResolvers<PluginConfig[]>()
+    const second  = Promise.withResolvers<PluginConfig[]>()
+    const edits   = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+    const changed = (data: PluginConfig[]) =>
+      homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+
+    update.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await submit('1, 2')
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('3, 4')
+    changed([{ ...BOSTON, ...edits }])
+
+    const one = update.mock.calls[0]![0]
+
+    homebridge.mockPluginConfig = one
+    first.resolve(one)
+    await setImmediate()
+
+    const two = update.mock.calls[1]![0]
+
+    expect(two).toEqual([expect.objectContaining({ ...edits, latitude: 3, longitude: 4 })])
+    if (arrival === 'during the second write') changed(one)
+    homebridge.mockPluginConfig = two
+    second.resolve(two)
+    await setImmediate()
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('5, 6')
+    await setImmediate()
+
+    const three = update.mock.calls[2]![0]
+
+    expect(three).toEqual([expect.objectContaining({ ...edits, latitude: 5, longitude: 6 })])
+    changed([{ ...three[0], name: 'Kitchen' }])
+    changed(three)
+    if (arrival === 'after the third write') changed(one)
+    changed([Object.fromEntries(Object.entries(two[0]!).toReversed())])
+    expect(kept()).toEqual({ latitude: '5', longitude: '6', place: '' })
+
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('7, 8')
+    await setImmediate()
+    expect(update).toHaveBeenLastCalledWith([
+      expect.objectContaining({ ...edits, latitude: 7, longitude: 8, name: 'Kitchen' })
+    ])
+  }
+)
+
 it('shows the saved location after a newer choice fails validation', async () => {
   const { homebridge, submit, toast, update, user } = await open()
   const first = Promise.withResolvers<PluginConfig[]>()

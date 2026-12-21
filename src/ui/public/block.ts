@@ -75,6 +75,15 @@ export class PluginBlock {
          : undefined
   }
 
+  /** Matches the whole JSON form even if Homebridge reordered its keys. */
+  get snapshot(): string {
+    return JSON.stringify(this.#block, (_, value: unknown) => {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+
+      return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b)))
+    })
+  }
+
   /**
    * Builds a copy of the block keeping `coordinates`, with the name, the
    * region, and the country of `match` under `place`, or with `place` cleared

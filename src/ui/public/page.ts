@@ -40,12 +40,13 @@ export class LocationPage {
   readonly #listbox    : HTMLUListElement
   readonly #longitude  : HTMLOutputElement
   #options             : ListCollection<Option>
-  #pending             : { block: PluginBlock, edits: PluginBlock | undefined } | undefined
+  readonly #pending    : string[] = []
   readonly #place      : HTMLOutputElement
   readonly #query      : HTMLInputElement
   #searching           : symbol | undefined
   readonly #template   : HTMLLIElement
   readonly #unkept     : HTMLElement
+  #writing             : PluginBlock | undefined
   #choice              = 0
   #saving              = Promise.resolve()
 
@@ -103,23 +104,24 @@ export class LocationPage {
     homebridge.addEventListener('configChanged', (event) => {
       if (!(event instanceof MessageEvent)) return
 
-      const block   = PluginBlock.changed(alias, event.data)
-      const pending = this.#pending
+      const block = PluginBlock.changed(alias, event.data)
 
       if (!block) return
-      if (pending?.block.sameLocation(block)) {
-        this.#pending = undefined
-        this.#edits   = this.#edits && this.#edits !== pending.edits
-                      ? block.withEdits(pending.block, this.#edits)
-                      : block
+
+      const reply = this.#pending.indexOf(block.snapshot)
+
+      if (reply >= 0) {
+        this.#pending.splice(reply, 1)
         return
-      }
-      if (!this.#block.sameLocation(block)) {
-        this.#choice++
-        if (pending?.block === this.#baseline) this.#pending = undefined
       }
 
       this.#edits = block
+      if (this.#writing?.sameLocation(block)) return
+      if (!this.#block.sameLocation(block)) {
+        this.#choice++
+        if (!this.#writing) this.#pending.length = 0
+      }
+
       this.#block = block
       this.#show()
     })
@@ -205,7 +207,8 @@ export class LocationPage {
    * reported during a read or write takes precedence over its older snapshot.
    * A completed write becomes the kept location even while a newer choice
    * waits, unless the form has already reported another location.
-   * Its change notification can arrive after the next form read starts.
+   * Each write may report its settings after later reads and writes finish.
+   * Keep one copy per expected notification until the form changes location.
    */
   async #save(choice: number, place: Coordinates, match?: Match): Promise<void> {
     if (choice !== this.#choice) return
@@ -223,12 +226,19 @@ export class LocationPage {
     const block   = form.located(place, match)
     const kept    = this.#block
 
-    this.#pending = { block, edits }
+    const sent = block.snapshot
+
+    this.#writing = block
+    this.#pending.push(sent)
     try {
       await this.#homebridge.updatePluginConfig(block.blocks)
     } catch (error) {
-      this.#pending = undefined
+      const index = this.#pending.lastIndexOf(sent)
+
+      if (index >= 0) this.#pending.splice(index, 1)
       throw error
+    } finally {
+      this.#writing = undefined
     }
 
     this.#baseline = block
