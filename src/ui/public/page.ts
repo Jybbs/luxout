@@ -199,6 +199,8 @@ export class LocationPage {
   /**
    * Reads the form when this write reaches the front of the queue. A change
    * reported during a read or write takes precedence over its older snapshot.
+   * A completed write becomes the kept location even while a newer choice
+   * waits, unless the form has already reported another location.
    */
   async #save(choice: number, place: Coordinates, match?: Match): Promise<void> {
     if (choice !== this.#choice) return
@@ -214,6 +216,7 @@ export class LocationPage {
                   : edits === before ? current.withEdits(this.#baseline, edits)
                   : edits.withEdits(this.#baseline, current)
     const block   = form.located(place, match)
+    const kept    = this.#block
 
     this.#pending = { block, edits }
     try {
@@ -221,7 +224,7 @@ export class LocationPage {
 
       this.#baseline = block
       if (this.#edits === edits) this.#edits = undefined
-      if (choice !== this.#choice) return
+      if (!this.#block.sameLocation(kept)) return
 
       this.#block = this.#edits?.located(place, match) ?? block
       this.#show()

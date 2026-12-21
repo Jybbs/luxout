@@ -6,7 +6,7 @@ import { bounded, keysAtFault } from './fields.js'
 const fields       = schema.schema.properties.thresholds.items.properties
 const HOMEKIT_NAME = new RegExp(fields.name.pattern, 'u')
 const named        = v.string()
-  .assert((name) => name.length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
+  .assert((name) => Array.from(name).length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
 const entry = v.object({
   name   : named,
   offLux : bounded(fields.offLux).optional(() => fields.offLux.placeholder),
@@ -102,6 +102,13 @@ export class ThresholdFault {
   }
 }
 
+/**
+ * Keeps the original serial wherever it fits. The form counts code points,
+ * but SerialNumber counts UTF-16 units. A longer encoding takes a stable
+ * 64-character serial, computed only when Homebridge requests it.
+ */
 function serial(name: string): string {
+  if (name.length > fields.name.maxLength) return process.getBuiltinModule('node:crypto').hash('sha256', name)
+
   return `luxout-threshold-${name}`
 }

@@ -461,6 +461,49 @@ it('keeps a form edit when the first save reports its own older settings before 
   ])
 })
 
+it('keeps the queued save when the first change arrives during the second form read', async () => {
+  const { homebridge, submit, update, user } = await open()
+  const first = Promise.withResolvers<PluginConfig[]>()
+  const read  = Promise.withResolvers<PluginConfig[]>()
+
+  update.mockReturnValueOnce(first.promise)
+  await submit('1, 2')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('3, 4')
+
+  const data      = update.mock.calls[0]![0]
+  const getConfig = vi.spyOn(homebridge, 'getPluginConfig').mockReturnValueOnce(read.promise)
+
+  first.resolve(data)
+  await setImmediate()
+  expect(getConfig).toHaveBeenCalledOnce()
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  read.resolve(data)
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(update).toHaveBeenLastCalledWith([expect.objectContaining({ latitude: 3, longitude: 4 })])
+  expect(kept()).toEqual({ latitude: '3', longitude: '4', place: '' })
+})
+
+it('shows the saved location after a newer choice fails validation', async () => {
+  const { homebridge, submit, toast, update, user } = await open()
+  const first = Promise.withResolvers<PluginConfig[]>()
+
+  update.mockReturnValueOnce(first.promise)
+  await submit('1, 2')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('91, 4')
+  expect(toast).toHaveBeenCalledOnce()
+
+  homebridge.mockPluginConfig = update.mock.calls[0]![0]
+  first.resolve(homebridge.mockPluginConfig)
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledOnce()
+  expect(kept()).toEqual({ latitude: '1', longitude: '2', place: '' })
+})
+
 it('keeps the previous location after a failed save and allows the next one', async () => {
   const { toast, update, user } = await searched()
   const original = kept()

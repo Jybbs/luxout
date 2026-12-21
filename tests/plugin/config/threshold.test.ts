@@ -55,12 +55,12 @@ it('requires a name on each threshold in the form and at launch', () => {
   expect(ThresholdEntry.parse({}, 0)).toBeInstanceOf(ThresholdFault)
 })
 
-it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48)])(
+it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat(48)])(
   'rejects %j in the form and at launch',
   (name) => {
     const rule = fields.name
 
-    expect(name.length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(false)
+    expect(Array.from(name).length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(false)
     expect(ThresholdEntry.parse({ name }, 0)).toBeInstanceOf(ThresholdFault)
   }
 )
@@ -71,6 +71,19 @@ it('caps the name so the serial it gives fits the length SerialNumber accepts', 
 
   expect(thresholdEntry({ name }).serial).toHaveLength(Number(length))
   expect(ThresholdEntry.parse({ name: `${name}N` }, 0)).toBeInstanceOf(ThresholdFault)
+})
+
+it.each([24, 47])('counts %i supplementary letters as the form does and fits the serial', (count) => {
+  const name = '𝒜'.repeat(count)
+  const rule = fields.name
+
+  expect(Array.from(name).length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(true)
+
+  const { serial } = thresholdEntry({ name })
+
+  expect(serial.length).toBeLessThanOrEqual(Number(new hap.Characteristic.SerialNumber().props.maxLen))
+  expect(thresholdEntry({ name }).serial).toBe(serial)
+  expect(thresholdEntry({ name: `${name.slice(2)}𝒞` }).serial).not.toBe(serial)
 })
 
 it.each([
