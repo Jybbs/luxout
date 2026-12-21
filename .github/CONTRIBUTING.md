@@ -21,7 +21,7 @@ As soon as `cd` runs, mise puts the `.mise/bin` wrappers on the path beside the 
 
 Worktrees share Bun’s global download cache and install their own `node_modules/` from frozen lockfiles. CI warms the root and each Homebridge fixture on separate runners so each cache contains only the downloads for its lockfile. Cache keys include the runner platform and Bun version.
 
-`hk check --all` runs the same two tasks as the TOML and Workflows rows in CI. `mise run repo:lint:toml` checks tracked TOML with Taplo. `mise run repo:lint:workflows` runs actionlint and zizmor.
+`hk check --all` runs the same two tasks as the TOML and Workflows rows in CI. `mise run repo:lint:toml` checks the syntax and formatting of tracked TOML files with `taplo` and shows a diff without rewriting the files. Align consecutive keys at the equals sign, and separate multiline values from the preceding group with a blank line. `mise run repo:lint:workflows` runs actionlint and zizmor.
 
 Every ready pull request runs the repository checks, including the advisory check for every lockfile. CI selects the plugin and site jobs from the changes since the merge base. Shared inputs, unknown paths, and manual runs select both suites. The plugin suite exercises `site:affected`, `site:cover`, and `site:test`, so changes to those tasks or their shared test setup run both suites. Only the Warm workflow on `main` saves caches. Release, draft, and deploy jobs use fresh tools.
 
