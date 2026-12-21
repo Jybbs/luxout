@@ -6,11 +6,12 @@ select_suites() {
 
   while IFS= read -r -d '' path; do
     case "$path" in
-      .mise/tasks/site/affected|.mise/tasks/site/cover|\
+      .mise/tasks/site/affected|.mise/tasks/site/cover|.mise/tasks/site/test|\
       tests/plugin/common/*|tests/plugin/tsconfig.json|\
       site/.vitepress/vitest.config.ts|site/.vitepress/tsconfig.json|\
       site/.vitepress/*/settings/*|site/.vitepress/*/settings-page.tsx|\
-      tests/site/*/settings/*|tests/site/common/data/settings.ts)
+      tests/site/*/settings/*|tests/site/common/data/settings.ts|\
+      tests/site/common/modules.ts)
         plugin=true
         site=true
         ;;
