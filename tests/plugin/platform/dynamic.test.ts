@@ -273,6 +273,26 @@ test(
 )
 
 test(
+  'keeps long Unicode names distinct on both the accessory and the occupancy sensor',
+  async ({ bridge, launch }) => {
+    const { Characteristic, Service } = bridge.hap
+    const names                       = ['𝒜'.repeat(33), '𝒜'.repeat(47)]
+
+    await launch({ ...DELHI, thresholds: names.map((name) => ({ name })) })
+
+    const registered = bridge.registerPlatformAccessories.mock.lastCall?.[2] ?? []
+
+    for (const name of names) {
+      const accessory = registered.find(({ displayName }) => displayName === name)
+
+      for (const service of [Service.AccessoryInformation, Service.OccupancySensor]) {
+        expect(accessory?.getService(service)?.getCharacteristic(Characteristic.Name).value).toBe(name)
+      }
+    }
+  }
+)
+
+test(
   'switches a threshold sensor on the first reading, saving its accessory to the cache',
   async ({ bridge, launch, log }) => {
     await launch({ ...DELHI, thresholds: [{ name: 'Day', offLux: 5000, onLux: 1e4 }] })

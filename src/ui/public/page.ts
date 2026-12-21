@@ -108,12 +108,16 @@ export class LocationPage {
 
       if (!block) return
       if (pending?.block.sameLocation(block)) {
-        this.#edits = this.#edits && this.#edits !== pending.edits
-                    ? block.withEdits(pending.block, this.#edits)
-                    : block
+        this.#pending = undefined
+        this.#edits   = this.#edits && this.#edits !== pending.edits
+                      ? block.withEdits(pending.block, this.#edits)
+                      : block
         return
       }
-      if (!this.#block.sameLocation(block)) this.#choice++
+      if (!this.#block.sameLocation(block)) {
+        this.#choice++
+        if (pending?.block === this.#baseline) this.#pending = undefined
+      }
 
       this.#edits = block
       this.#block = block
@@ -201,6 +205,7 @@ export class LocationPage {
    * reported during a read or write takes precedence over its older snapshot.
    * A completed write becomes the kept location even while a newer choice
    * waits, unless the form has already reported another location.
+   * Its change notification can arrive after the next form read starts.
    */
   async #save(choice: number, place: Coordinates, match?: Match): Promise<void> {
     if (choice !== this.#choice) return
@@ -221,16 +226,17 @@ export class LocationPage {
     this.#pending = { block, edits }
     try {
       await this.#homebridge.updatePluginConfig(block.blocks)
-
-      this.#baseline = block
-      if (this.#edits === edits) this.#edits = undefined
-      if (!this.#block.sameLocation(kept)) return
-
-      this.#block = this.#edits?.located(place, match) ?? block
-      this.#show()
-    } finally {
+    } catch (error) {
       this.#pending = undefined
+      throw error
     }
+
+    this.#baseline = block
+    if (this.#edits === edits) this.#edits = undefined
+    if (!this.#block.sameLocation(kept)) return
+
+    this.#block = this.#edits?.located(place, match) ?? block
+    this.#show()
   }
 
   async #search(query: string): Promise<void> {

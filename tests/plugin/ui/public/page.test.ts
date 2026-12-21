@@ -461,7 +461,7 @@ it('keeps a form edit when the first save reports its own older settings before 
   ])
 })
 
-it('keeps the queued save when the first change arrives during the second form read', async () => {
+it('keeps queued edits when the first change arrives during the second form read', async () => {
   const { homebridge, submit, update, user } = await open()
   const first = Promise.withResolvers<PluginConfig[]>()
   const read  = Promise.withResolvers<PluginConfig[]>()
@@ -472,8 +472,10 @@ it('keeps the queued save when the first change arrives during the second form r
   await submit('3, 4')
 
   const data      = update.mock.calls[0]![0]
+  const edits     = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
   const getConfig = vi.spyOn(homebridge, 'getPluginConfig').mockReturnValueOnce(read.promise)
 
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [{ ...BOSTON, ...edits }] }))
   first.resolve(data)
   await setImmediate()
   expect(getConfig).toHaveBeenCalledOnce()
@@ -482,7 +484,7 @@ it('keeps the queued save when the first change arrives during the second form r
   await setImmediate()
 
   expect(update).toHaveBeenCalledTimes(2)
-  expect(update).toHaveBeenLastCalledWith([expect.objectContaining({ latitude: 3, longitude: 4 })])
+  expect(update).toHaveBeenLastCalledWith([expect.objectContaining({ ...edits, latitude: 3, longitude: 4 })])
   expect(kept()).toEqual({ latitude: '3', longitude: '4', place: '' })
 })
 
@@ -550,6 +552,17 @@ it('reflects external coordinates, names and removal, ignoring malformed message
   expect(kept()).toEqual({ latitude: '', longitude: '', place: '' })
   expect(screen.getByText('No place kept yet').hidden).toBe(false)
   expect(update).not.toHaveBeenCalled()
+})
+
+it('reflects an external return to the saved location when the save sent no notification', async () => {
+  const { homebridge, submit } = await open()
+
+  await submit('1, 2')
+  await setImmediate()
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [BOSTON] }))
+  expect(kept().latitude).toBe('42.36')
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: homebridge.mockPluginConfig }))
+  expect(kept().latitude).toBe('1')
 })
 
 it('keeps a new external location when a pending save finishes', async () => {
