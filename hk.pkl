@@ -1,6 +1,10 @@
 amends "package://github.com/jdx/hk/releases/download/v1.58.1/hk@1.58.1#/Config.pkl"
 
 local checks = new Mapping<String, Step> {
+    ["format"] {
+        glob = List("**/*.css", "**/*.ts", ".mise/oxfmt.json")
+        check = "mise run repo:lint:format"
+    }
     ["toml"] {
         glob = List("**/*.toml", "hk.pkl")
         check = "mise run repo:lint:toml"
