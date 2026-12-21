@@ -61,6 +61,7 @@ const TRACKED = [
   'plugin:test',
   'plugin:typecheck',
   'repo:audit',
+  'repo:lint:format',
   'repo:lint:toml',
   'repo:lint:workflows',
   'site:cover',

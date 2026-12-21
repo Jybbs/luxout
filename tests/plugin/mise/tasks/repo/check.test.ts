@@ -6,7 +6,7 @@ import { type SyncRun, info, sync } from '../../../common/sync.js'
 
 const CHECKS = [
   'lock:check', 'plugin:lint', 'plugin:typecheck', 'repo:audit',
-  'repo:lint:toml', 'repo:lint:workflows', 'site:lint', 'site:typecheck'
+  'repo:lint:format', 'repo:lint:toml', 'repo:lint:workflows', 'site:lint', 'site:typecheck'
 ]
 const DOCTOR = ['mise', 'doctor', 'project']
 const PLUGIN = ['mise', 'run', 'plugin:affected']
