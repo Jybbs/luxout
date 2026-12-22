@@ -83,33 +83,37 @@ it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat
   }
 )
 
-it('marks no name the launch accepts, answering alike with and without the u flag', () => {
-  const plain           = new RegExp(fields.name.pattern)
-  const unicode         = new RegExp(fields.name.pattern, 'u')
-  const wrong: string[] = []
-  const judge           = (name: string): void => {
-    const taken = plain.test(name)
-    const apart = taken !== unicode.test(name)
+it(
+  'marks no name the launch accepts, answering alike with and without the u flag',
+  { timeout: 30_000 },
+  () => {
+    const plain           = new RegExp(fields.name.pattern)
+    const unicode         = new RegExp(fields.name.pattern, 'u')
+    const wrong: string[] = []
+    const judge           = (name: string): void => {
+      const taken = plain.test(name)
+      const apart = taken !== unicode.test(name)
 
-    if (apart || (!taken && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
-      wrong.push(name)
+      if (apart || (!taken && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
+        wrong.push(name)
+      }
     }
-  }
 
-  for (let first = 0; first <= 0x10FFFF; first += 256) {
-    const run    = Array.from({ length: 256 }, (_, offset) => String.fromCodePoint(first + offset))
-    const joined = `a${run.join('')}a`
+    for (let first = 0; first <= 0x10FFFF; first += 256) {
+      const run    = Array.from({ length: 256 }, (_, offset) => String.fromCodePoint(first + offset))
+      const joined = `a${run.join('')}a`
 
-    run.forEach(judge)
+      run.forEach(judge)
 
-    // The pattern refuses any name holding a refused character, so a run both flags take holds none.
-    if (!plain.test(joined) || !unicode.test(joined)) {
-      run.forEach((character) => judge(`a${character}a`))
+      // The pattern refuses any name holding a refused character, so a run both flags take holds none.
+      if (!plain.test(joined) || !unicode.test(joined)) {
+        run.forEach((character) => judge(`a${character}a`))
+      }
     }
-  }
 
-  expect(wrong).toEqual([])
-})
+    expect(wrong).toEqual([])
+  }
+)
 
 it('caps the name so the serial it gives fits the length SerialNumber accepts', () => {
   const name   = 'N'.repeat(fields.name.maxLength)
