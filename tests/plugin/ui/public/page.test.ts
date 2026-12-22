@@ -539,18 +539,29 @@ it.each(['during the second write', 'after the third write'])(
   }
 )
 
-it('writes back no form edit the user undid after a save that sent no notification', async () => {
+it.each([
+  'while a save is in flight',
+  'after a save that sent no notification'
+])('writes back no form edit the user undid %s', async (moment) => {
   const { homebridge, submit, update, user } = await open()
   const changed = (data: PluginConfig[]) =>
     homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  const saved = Promise.withResolvers<PluginConfig[]>()
 
+  update.mockReturnValueOnce(saved.promise)
   await submit('1, 2')
   await setImmediate()
 
   const one = update.mock.calls[0]![0]
 
+  homebridge.mockPluginConfig = one
+  if (moment.startsWith('after')) saved.resolve(one)
+  await setImmediate()
+
   changed([{ ...one[0], name: 'Edited' }])
   changed(one)
+  saved.resolve(one)
+  await setImmediate()
   await user.clear(screen.getByRole('searchbox'))
   await submit('3, 4')
   await setImmediate()

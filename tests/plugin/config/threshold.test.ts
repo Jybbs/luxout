@@ -65,6 +65,16 @@ it('requires a name on each threshold in the form and at launch', () => {
   expect(ThresholdEntry.parse({}, 0)).toBeInstanceOf(ThresholdFault)
 })
 
+it('gives the name’s rule in the words of its description where the form refuses a name', () => {
+  const [, rule] = fields.name.description.split('. It ')
+
+  expect(fields.name.validationMessages).toEqual({
+    maxLength : expect.stringContaining('{{maximumLength}}'),
+    pattern   : `A name ${rule}`,
+    required  : expect.any(String)
+  })
+})
+
 it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat(48)])(
   'rejects %j in the form and at launch',
   (name) => {
@@ -100,7 +110,7 @@ it('caps the name so the serial it gives fits the length SerialNumber accepts', 
   expect(ThresholdEntry.parse({ name: `${name}N` }, 0)).toBeInstanceOf(ThresholdFault)
 })
 
-it.each([24, 47])('counts %i supplementary letters as the form does and fits the serial', (count) => {
+it.each([24, 47])('counts %i supplementary letters by code point and fits the serial', (count) => {
   const name = '𝒜'.repeat(count)
 
   expect(formAccepts(name)).toEqual([true, true])

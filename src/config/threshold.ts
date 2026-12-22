@@ -104,9 +104,9 @@ export class ThresholdFault {
 }
 
 /**
- * Keeps the original serial wherever it fits. The form counts code points,
- * but SerialNumber counts UTF-16 units. A longer encoding takes a stable
- * 64-character serial, computed only when Homebridge requests it.
+ * Keeps the original serial wherever it fits. The name's limit counts code
+ * points, but SerialNumber counts UTF-16 units. A longer encoding takes a
+ * stable 64-character serial, computed only when Homebridge requests it.
  */
 function serial(name: string): string {
   if (name.length > fields.name.maxLength) return process.getBuiltinModule('node:crypto').hash('sha256', name)

@@ -114,7 +114,8 @@ export class LocationPage {
         this.#pending.splice(reply, 1)
 
         // An edit at the latest write's location was made on that write, so returning to it is an undo.
-        const undone = block.snapshot === this.#baseline.snapshot && this.#edits?.sameLocation(block)
+        const latest = this.#writing ?? this.#baseline
+        const undone = block.snapshot === latest.snapshot && this.#edits?.sameLocation(block)
 
         if (!undone) return
       }
