@@ -131,6 +131,22 @@ test(
   }
 )
 
+test(
+  'keeps the held values for the steps a new forecast leaves empty, in memory and on disk',
+  async ({ log, reading, shutdown, store }) => {
+    const start  = '2026-10-11T02:00:00Z'
+    const gapped = spaced(Array<number | null>(28).fill(300).with(6, null), delhi, start)
+    const filled = spaced(Array(28).fill(300).with(6, 400), delhi, start)
+
+    await store.write(held)
+    await scheduled(served(() => Response.json(gapped)).fetch, log, reading, store).start(shutdown.signal)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+
+    expect(reading.use.mock.calls).toEqual([[held], [filled]])
+    expect(await stored(store)).toEqual(filled)
+  }
+)
+
 test.for([
   { name: 'empty',          steps: [],                     time: '02:30' },
   { name: 'a single step',  steps: [200],                  time: '02:37' },

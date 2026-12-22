@@ -134,7 +134,6 @@ export class LuxoutPlatform implements DynamicPlatformPlugin {
     if (stale.length > 0) this.#api.unregisterPlatformAccessories(manifest.name, schema.pluginAlias, stale)
     if (fresh.length > 0) this.#api.registerPlatformAccessories(manifest.name, schema.pluginAlias, fresh)
 
-    reading.start(this.#shutdown.signal)
-    await schedule.start(this.#shutdown.signal)
+    await schedule.start(this.#shutdown.signal, () => reading.start(this.#shutdown.signal))
   }
 }

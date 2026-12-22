@@ -110,6 +110,25 @@ export class ForecastWindow {
   }
 
   /**
+   * Returns this window with each missing measurement taken from `held` wherever
+   * it has that measurement at the same step.
+   */
+  filledFrom(held: ForecastWindow): ForecastWindow {
+    const indices = new Map(held.times.map((time, index) => [time, index]))
+    const at      = this.times.map((time) => indices.get(time) ?? -1)
+    const filled  = (values: Measurements, spares: Measurements) =>
+      values.map((value, index) => value ?? spares[at[index] ?? -1] ?? null)
+
+    return new ForecastWindow(this.place, {
+      dew_point_2m                     : filled(this.dewPoints, held.dewPoints),
+      diffuse_radiation_instant        : filled(this.diffuses, held.diffuses),
+      direct_normal_irradiance_instant : filled(this.directs, held.directs),
+      shortwave_radiation_instant      : filled(this.irradiances, held.irradiances),
+      time                             : this.times.map((time) => time / 1000)
+    })
+  }
+
+  /**
    * Shapes the window as the body Open-Meteo returns, its step times in Unix
    * seconds, beside the coordinates of its place.
    */

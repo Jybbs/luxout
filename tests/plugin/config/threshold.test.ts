@@ -13,6 +13,16 @@ const lux    = fc.double({ max: 100000, min: 0.0001, noNaN: true })
 const DARK   = { name: 'Dark Outside', offLux: fields.offLux.placeholder, onLux: fields.onLux.placeholder }
 const levels = Object.entries(fields).flatMap(([key, field]) => 'minimum' in field ? { key, ...field } : [])
 
+/**
+ * Whether the settings form takes `name`, first compiling its pattern without
+ * the `u` flag, as the form's fields do, and then with it, as its validator does.
+ */
+function formAccepts(name: string): boolean[] {
+  return ['', 'u'].map((flags) =>
+    Array.from(name).length <= fields.name.maxLength && new RegExp(fields.name.pattern, flags).test(name)
+  )
+}
+
 it('holds the name and both levels an entry sets', () => {
   expect(thresholdEntry(GLARE)).toMatchObject(GLARE)
 })
@@ -58,12 +68,29 @@ it('requires a name on each threshold in the form and at launch', () => {
 it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat(48)])(
   'rejects %j in the form and at launch',
   (name) => {
-    const rule = fields.name
-
-    expect(Array.from(name).length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(false)
+    expect(formAccepts(name)).toEqual([false, false])
     expect(ThresholdEntry.parse({ name }, 0)).toBeInstanceOf(ThresholdFault)
   }
 )
+
+it('marks no name the launch accepts, answering alike with and without the u flag', () => {
+  const patterns = ['', 'u'].map((flags) => new RegExp(fields.name.pattern, flags))
+  const wrong    = []
+
+  for (let point = 0; point <= 0x10FFFF; point++) {
+    const character = String.fromCodePoint(point)
+
+    for (const name of [character, `a${character}a`]) {
+      const [plain, unicode] = patterns.map((pattern) => pattern.test(name))
+
+      if (plain !== unicode || (!plain && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
+        wrong.push(name)
+      }
+    }
+  }
+
+  expect(wrong).toEqual([])
+})
 
 it('caps the name so the serial it gives fits the length SerialNumber accepts', () => {
   const name   = 'N'.repeat(fields.name.maxLength)
@@ -75,9 +102,8 @@ it('caps the name so the serial it gives fits the length SerialNumber accepts', 
 
 it.each([24, 47])('counts %i supplementary letters as the form does and fits the serial', (count) => {
   const name = '𝒜'.repeat(count)
-  const rule = fields.name
 
-  expect(Array.from(name).length <= rule.maxLength && new RegExp(rule.pattern, 'u').test(name)).toBe(true)
+  expect(formAccepts(name)).toEqual([true, true])
 
   const { serial } = thresholdEntry({ name })
 
@@ -87,7 +113,8 @@ it.each([24, 47])('counts %i supplementary letters as the form does and fits the
 })
 
 it.each([
-  'A', 'Hall 2', 'Café 2', "Jo's Porch, East", '家’s 9', '7', '!', ' Dusk', 'Dusk!', 'Dusk 🌙'
+  'A', 'Hall 2', 'Café 2', "Jo's Porch, East", '家’s 9', '7', '!', ' Dusk', 'Dusk!', 'Dusk 🌙',
+  'Hall 𝒜', '𠀋', 'Porch 🚪', '🇺🇸 Porch'
 ])('accepts the name %s only where HAP-NodeJS accepts it', (name) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -95,7 +122,7 @@ it.each([
 
   const accepted = warn.mock.calls.length === 0
 
-  expect(new RegExp(fields.name.pattern, 'u').test(name)).toBe(accepted)
+  expect(formAccepts(name)).toEqual([accepted, accepted])
   expect(ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry).toBe(accepted)
 })
 

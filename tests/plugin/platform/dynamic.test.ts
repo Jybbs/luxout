@@ -126,8 +126,22 @@ test(
     await launch(delhi)
 
     expect(vi.mocked(log.debug).mock.lastCall?.[0]).toContain('interpolated between')
-    expect(log.warn).toHaveBeenCalledOnce()
+    expect(log.warn).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
+  }
+)
+
+test(
+  'keeps a restored state the stored forecast leaves inside the gap, whatever the clear sky reads',
+  async ({ bridge, launch, log, scratch }) => {
+    const accessory = threshold(bridge, 'Haze', 0)
+
+    await new WindowStore(scratch).write(spaced(Array(28).fill(100), delhi, '2026-10-11T01:00:00Z'))
+    await launch({ ...DELHI, thresholds: [{ name: 'Haze', offLux: 1000, onLux: 20000 }] }, accessory)
+
+    expect(homebridge.detection(accessory).value).toBe(0)
+    expect(log.info).not.toHaveBeenCalled()
+    expect(log.warn).not.toHaveBeenCalled()
   }
 )
 
@@ -141,11 +155,11 @@ test(
     fetch.mockReturnValue(pending.promise)
     const launched = launch(delhi, outside)
 
+    await vi.waitUntil(() => fetch.mock.lastCall)
     expect(vi.mocked(log.debug).mock.calls[0]?.[0]).toContain('since no forecast covers the minute')
     const first = Number(homebridge.level(outside).value)
 
     expect(first).toBeCloseTo(22190, -1)
-    await vi.waitUntil(() => fetch.mock.lastCall)
     await vi.advanceTimersByTimeAsync(MINUTE)
     expect(homebridge.level(outside).value).toBeGreaterThan(first)
     expect(log.warn).toHaveBeenCalledOnce()
@@ -202,7 +216,7 @@ test('leaves no timer running once Homebridge shuts down', async ({ bridge, laun
 })
 
 test(
-  'stops after one immediate reading where shutdown comes before the stored forecast is read',
+  'reads nothing where shutdown comes before the stored forecast is read',
   async ({ bridge, fetch, log, start }) => {
     const read = Promise.withResolvers<undefined>()
 
@@ -212,7 +226,7 @@ test(
     read.resolve(undefined)
     await vi.advanceTimersByTimeAsync(MINUTE)
 
-    expect(log.debug).toHaveBeenCalledOnce()
+    expect(log.debug).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   }

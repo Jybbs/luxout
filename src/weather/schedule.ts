@@ -8,6 +8,7 @@ import type { Reading }        from '../sensor/reading.js'
 import type { ForecastClient } from './client.js'
 import { FetchFailure }        from './failure.js'
 import type { WindowStore }    from './store.js'
+import type { ForecastWindow } from './window.js'
 
 type Tuning = typeof SCHEDULE_TUNING
 
@@ -18,11 +19,12 @@ export const SCHEDULE_TUNING = { retry: 60_000 }  // The milliseconds before a f
  * once. It retries a failed fetch after a wait that starts at the tuning's
  * `retry` and doubles, scheduling no retry at or past the next hourly fetch.
  * Only a window covering the present replaces the one the reading and the
- * store hold.
+ * store hold, filling its gaps from that one.
  */
 export class FetchSchedule {
   readonly #client  : ForecastClient
   readonly #fail    : (error: unknown) => void
+  #held             : ForecastWindow | undefined
   readonly #hourly  : Cron
   readonly #log     : Logging
   readonly #place   : Place
@@ -55,12 +57,12 @@ export class FetchSchedule {
   }
 
   /**
-   * Uses a stored window that covers the present and fetches at once unless it
-   * covers every minute through the first hourly fetch. It then fetches each
-   * hour until `signal` aborts, which stops every job and aborts the request
-   * in flight.
+   * Uses a stored window that covers the present, calls `restored`, and fetches
+   * at once unless that window covers every minute through the first hourly
+   * fetch. It then fetches each hour until `signal` aborts, which stops every
+   * job and aborts the request in flight.
    */
-  async start(signal: AbortSignal): Promise<void> {
+  async start(signal: AbortSignal, restored?: () => void): Promise<void> {
     const window = await this.#store.read(this.#place).catch((error: unknown) => {
       this.#log.warn('Outside reads no stored forecast, since reading it failed: %s', error)
     })
@@ -72,7 +74,8 @@ export class FetchSchedule {
 
     const now = new Date()
 
-    if (window?.covers(now)) this.#reading.use(window)
+    if (window?.covers(now)) this.#use(window)
+    restored?.()
 
     if (!window?.covers(now, this.#hourly.nextRun() ?? now)) {
       await this.#fetch(signal, first).catch(this.#fail)
@@ -107,9 +110,11 @@ export class FetchSchedule {
       return
     }
 
-    this.#reading.use(outcome)
+    const window = this.#held ? outcome.filledFrom(this.#held) : outcome
 
-    await this.#store.write(outcome).catch((error: unknown) => {
+    this.#use(window)
+
+    await this.#store.write(window).catch((error: unknown) => {
       this.#log.warn(
         'Outside keeps the forecast it fetched in memory alone, since storing it failed: %s',
         error
@@ -120,5 +125,10 @@ export class FetchSchedule {
   #stop(): void {
     this.#hourly.stop()
     this.#retry?.stop()
+  }
+
+  #use(window: ForecastWindow): void {
+    this.#held = window
+    this.#reading.use(window)
   }
 }

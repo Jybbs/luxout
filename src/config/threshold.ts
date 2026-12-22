@@ -3,8 +3,9 @@ import * as v from '@badrap/valita'
 import schema                   from '../../config.schema.json' with { type: 'json' }
 import { bounded, keysAtFault } from './fields.js'
 
-const fields       = schema.schema.properties.thresholds.items.properties
-const HOMEKIT_NAME = new RegExp(fields.name.pattern, 'u')
+const fields = schema.schema.properties.thresholds.items.properties
+// HAP-NodeJS's name rule. The form's pattern compiles without the `u` flag too, so it admits more.
+const HOMEKIT_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{Zs}’'&!._:;()/,-]*[\p{L}\p{N}])?$/u
 const named        = v.string()
   .assert((name) => Array.from(name).length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
 const entry = v.object({

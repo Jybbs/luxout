@@ -12,6 +12,8 @@ Each fetch sends one request to [Open-Meteo's forecast API](https://open-meteo.c
 
 The plugin fetches once an hour, at a minute and a second drawn at random when [Homebridge](https://homebridge.io) starts, which spreads each install's request across the hour.
 
+A new window can arrive without some of its measurements. Where the window it replaces holds one of them for the same step, the new window takes that value.
+
 ## The Stored File
 
 The plugin writes each new window whole to one file in the Homebridge storage directory, beside the coordinates it was fetched for. When Homebridge starts, the plugin reads that file and sends no request while the window covers the present through the first hourly fetch. A window fetched for other coordinates counts as no window.

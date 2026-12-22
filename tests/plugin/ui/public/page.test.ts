@@ -524,8 +524,8 @@ it.each(['during the second write', 'after the third write'])(
     const three = update.mock.calls[2]![0]
 
     expect(three).toEqual([expect.objectContaining({ ...edits, latitude: 5, longitude: 6 })])
-    changed([{ ...three[0], name: 'Kitchen' }])
     changed(three)
+    changed([{ ...three[0], name: 'Kitchen' }])
     if (arrival === 'after the third write') changed(one)
     changed([Object.fromEntries(Object.entries(two[0]!).toReversed())])
     expect(kept()).toEqual({ latitude: '5', longitude: '6', place: '' })
@@ -538,6 +538,42 @@ it.each(['during the second write', 'after the third write'])(
     ])
   }
 )
+
+it('writes back no form edit the user undid after a save that sent no notification', async () => {
+  const { homebridge, submit, update, user } = await open()
+  const changed = (data: PluginConfig[]) =>
+    homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+
+  await submit('1, 2')
+  await setImmediate()
+
+  const one = update.mock.calls[0]![0]
+
+  changed([{ ...one[0], name: 'Edited' }])
+  changed(one)
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('3, 4')
+  await setImmediate()
+
+  expect(update).toHaveBeenLastCalledWith([
+    expect.objectContaining({ latitude: 3, longitude: 4, name: BOSTON.name })
+  ])
+})
+
+it('cancels a pending location check as soon as a new search starts', async () => {
+  const { homebridge, submit, update, user } = await searched()
+  const pending = Promise.withResolvers<{}>()
+
+  vi.spyOn(homebridge, 'request').mockReturnValueOnce(pending.promise)
+  await user.click(option(PARIS))
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('75001')
+  pending.resolve({ latitude: 48.85, longitude: 2.35 })
+  await setImmediate()
+
+  expect(update).not.toHaveBeenCalled()
+  expect(kept().latitude).toBe('42.36')
+})
 
 it('shows the saved location after a newer choice fails validation', async () => {
   const { homebridge, submit, toast, update, user } = await open()

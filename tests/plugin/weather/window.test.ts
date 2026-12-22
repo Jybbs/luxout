@@ -165,6 +165,20 @@ test.prop([starts, readings])('restores every window from the shape it stores', 
   expect(ForecastWindow.restore(stored.toJSON())).toEqual({ ok: true, value: stored })
 })
 
+it('fills each gap with the value another window holds for the same step', () => {
+  const held = spaced([100, null], place, '2026-10-04T10:15:00Z')
+  const next = spaced([null, null, null, 200], place, '2026-10-04T10:00:00Z')
+
+  expect(next.filledFrom(held)).toEqual(spaced([null, 100, null, 200], place, '2026-10-04T10:00:00Z'))
+})
+
+it.each(FORECAST_FIELDS)('fills a %s missing alone, keeping every value it holds', (field) => {
+  const gapped = parsed({ minutely_15: { ...steps, [field]: nulled(steps[field], 1) } }, place)
+
+  expect(gapped.filledFrom(window)).toEqual(window)
+  expect(window.filledFrom(gapped)).toEqual(window)
+})
+
 it('fails a stored window missing the coordinates of its place', () => {
   expect(ForecastWindow.restore(forecast)).toMatchObject({
     message : 'missing_value at .latitude (missing value) (+ 1 other issue)',
