@@ -1,22 +1,22 @@
-import { useElementSize }             from '@vueuse/core'
-import * as accordion                 from '@zag-js/accordion'
+import { useElementSize } from '@vueuse/core'
+import * as accordion from '@zag-js/accordion'
 import { normalizeProps, useMachine } from '@zag-js/vue'
-import { max, sum }                   from 'd3-array'
+import { max, sum } from 'd3-array'
 import { computed, defineComponent, onMounted, shallowRef, useId, watch } from 'vue'
-import type { ComputedRef, VNode }    from 'vue'
+import type { ComputedRef, VNode } from 'vue'
 
 import type { SettingRow } from '../../../lib/settings/rows.ts'
-import { data as rows }    from '../../../lib/settings/settings.data.ts'
+import { data as rows } from '../../../lib/settings/settings.data.ts'
 
 /**
  * The utilities a code span of the key's line takes, by the kind of token it
  * holds.
  */
 const KINDS = {
-  key         : 'font-mono text-[0.84rem]/[1.4] font-semibold whitespace-nowrap',
-  number      : '',
-  punctuation : 'text-muted',
-  string      : 'whitespace-nowrap'
+  key: 'font-mono text-[0.84rem]/[1.4] font-semibold whitespace-nowrap',
+  number: '',
+  punctuation: 'text-muted',
+  string: 'whitespace-nowrap'
 } satisfies Record<SettingRow['line'][number]['kind'], string>
 /**
  * The utilities a code span of a row takes, overriding the page's inline-code
@@ -30,7 +30,7 @@ const ROW_CODE = 'bg-transparent p-0 font-mono text-inherit'
  * tallest row open, so opening a shorter row moves nothing beneath the list.
  */
 class Accordion {
-  readonly list    = shallowRef<HTMLElement>()
+  readonly list = shallowRef<HTMLElement>()
   readonly tallest = shallowRef<number>()
   readonly #api: ComputedRef<accordion.Api>
 
@@ -39,22 +39,22 @@ class Accordion {
 
     if (!list) return
 
-    const items  = list.querySelectorAll('.settings-reference-item')
+    const items = list.querySelectorAll('.settings-reference-item')
     const height = (element: Element) => element.getBoundingClientRect().height
-    const part   = (item: Element, name: string) => height(item.querySelector(`.settings-reference-${name}`)!)
-    const heads  = sum(items, (item) => height(item) - part(item, 'panel'))
-    const most   = max(items, (item) => part(item, 'body'))!
+    const part = (item: Element, name: string) => height(item.querySelector(`.settings-reference-${name}`)!)
+    const heads = sum(items, item => height(item) - part(item, 'panel'))
+    const most = max(items, item => part(item, 'body'))!
 
     this.tallest.value = Math.ceil(heads + most)
   }
 
   constructor() {
     const service = useMachine(accordion.machine, {
-      collapsible  : false,
-      defaultValue : ['0'],
-      id           : useId(),
-      multiple     : false,
-      orientation  : 'vertical'
+      collapsible: false,
+      defaultValue: ['0'],
+      id: useId(),
+      multiple: false,
+      orientation: 'vertical'
     })
 
     this.#api = computed(() => accordion.connect(service, normalizeProps))
@@ -72,9 +72,9 @@ class Accordion {
   }
 
   renderItem(index: number, row: SettingRow): VNode {
-    const api                           = this.#api.value
-    const value                         = String(index)
-    const { expanded: open }            = api.getItemState({ value })
+    const api = this.#api.value
+    const value = String(index)
+    const { expanded: open } = api.getItemState({ value })
     const { hidden: _hidden, ...panel } = api.getItemContentProps({ value })
 
     return (

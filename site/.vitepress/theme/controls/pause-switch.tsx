@@ -1,4 +1,4 @@
-import { useMounted }                                         from '@vueuse/core'
+import { useMounted } from '@vueuse/core'
 import { type VNode, defineComponent, onMounted, shallowRef } from 'vue'
 
 import { useMotion } from '../../lib/motion/motion.ts'
@@ -10,8 +10,8 @@ import { useMotion } from '../../lib/motion/motion.ts'
  * transitions that slide the thumb and fade each glyph.
  */
 const CLASSES = {
-  fade  : 'motion-safe:transition-opacity motion-safe:duration-(--timing-move)',
-  slide : 'motion-safe:transition-[translate,color] motion-safe:duration-(--timing-move)',
+  fade: 'motion-safe:transition-opacity motion-safe:duration-(--timing-move)',
+  slide: 'motion-safe:transition-[translate,color] motion-safe:duration-(--timing-move)',
 
   thumb: [
     'absolute top-px left-px grid size-4.5 place-items-center rounded-full bg-(--vp-c-neutral-inverse)',
@@ -35,16 +35,22 @@ class Drawings {
     this.#motion.set(this.playing)
   }
 
-  readonly #motion  = useMotion()
+  readonly #motion = useMotion()
   readonly #mounted = useMounted()
-  readonly #moving  = shallowRef(false)
+  readonly #moving = shallowRef(false)
 
   /**
    * Lets the thumb slide and its glyphs fade only from the second frame after
    * the switch mounts, so it takes a stored pause without moving.
    */
   constructor() {
-    onMounted(() => requestAnimationFrame(() => requestAnimationFrame(() => { this.#moving.value = true })))
+    onMounted(() =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          this.#moving.value = true
+        })
+      )
+    )
   }
 
   /**
@@ -60,7 +66,7 @@ class Drawings {
    * level line while they hold.
    */
   switch(): VNode {
-    const moving  = this.#moving.value
+    const moving = this.#moving.value
     const playing = this.playing
 
     return (
@@ -105,18 +111,19 @@ class Drawings {
  * menu, since the theme's overflow handling counts it as a fixed width.
  */
 export const PauseSwitch = defineComponent({
-  name  : 'PauseSwitch',
-  props : { row: Boolean },
+  name: 'PauseSwitch',
+  props: { row: Boolean },
   setup(props) {
     const drawings = new Drawings()
 
-    return () => props.row
-      ? (
+    return () =>
+      props.row ? (
         <div class="mt-4 flex items-center justify-between rounded-lg bg-(--vp-c-bg-soft) py-3 pr-3.5 pl-4">
           <p class="text-[0.75rem]/[2] font-medium text-muted">{NAME}</p>
           {drawings.switch()}
         </div>
+      ) : (
+        <div class="hidden items-center pl-4 md:flex">{drawings.switch()}</div>
       )
-      : <div class="hidden items-center pl-4 md:flex">{drawings.switch()}</div>
   }
 })

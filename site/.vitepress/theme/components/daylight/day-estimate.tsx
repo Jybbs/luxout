@@ -1,19 +1,19 @@
-import { noop }                       from '@vueuse/core'
-import * as tabs                      from '@zag-js/tabs'
+import { noop } from '@vueuse/core'
+import * as tabs from '@zag-js/tabs'
 import { normalizeProps, useMachine } from '@zag-js/vue'
-import { range }                      from 'd3-array'
+import { range } from 'd3-array'
 import { type ComputedRef, type VNode, computed, defineComponent, onMounted, shallowRef, useId } from 'vue'
 
-import { DAY_MINUTES }           from '../../../lib/daylight/clock.ts'
-import { data }                  from '../../../lib/daylight/day-dial.data.ts'
-import * as dialLens             from '../../../lib/daylight/dial-lens.ts'
-import { Glide }                 from '../../../lib/motion/glide.ts'
-import { Speech }                from '../../../lib/motion/speech.ts'
-import { DURATIONS }             from '../../../lib/motion/timing.ts'
-import { layers }                from '../../controls/layers.tsx'
-import { Pauses }                from '../../controls/pauses.ts'
+import { DAY_MINUTES } from '../../../lib/daylight/clock.ts'
+import { data } from '../../../lib/daylight/day-dial.data.ts'
+import * as dialLens from '../../../lib/daylight/dial-lens.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { DURATIONS } from '../../../lib/motion/timing.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Pauses } from '../../controls/pauses.ts'
 import { tabPanel, tabsContext } from '../../controls/tablist.tsx'
-import { dialDrawing }           from './dial-drawing.tsx'
+import { dialDrawing } from './dial-drawing.tsx'
 
 const { marks, opens, stretches } = data
 
@@ -52,17 +52,17 @@ const MARKS = [
   '[&_.day-estimate-layer[data-peek]:not([data-on])_.day-estimate-bracket]:stroke-muted',
   '[&_.day-estimate-layer[data-peek]:not([data-on])_.day-estimate-line]:opacity-0'
 ]
-const PEEK  = 1 / 3  // How far a twilight eases toward its quarter while a pointer rests on it
+const PEEK = 1 / 3 // How far a twilight eases toward its quarter while a pointer rests on it
 const REACH = {
-  floor : 0.9,  // The share of the floor ring's radius a pointer stays past to count as on the dial
-  rim   : 30,   // The drawing units past the rim a pointer stays within to count as on the dial
-  track : 3     // The drawing units past the rim where the track outside the dial starts
+  floor: 0.9, // The share of the floor ring's radius a pointer stays past to count as on the dial
+  rim: 30, // The drawing units past the rim a pointer stays within to count as on the dial
+  track: 3 // The drawing units past the rim where the track outside the dial starts
 }
-const STILL     = 4  // The distance in pixels a pointer may drift and still count as resting
-const plot      = new dialLens.DialPlot(marks)
-const twilights = dialLens.HALVES.map((half) => plot.twilight(half))
-const opened    = twilights.map((twilight) => twilight === opens ? 1 : 0)
-const rest      = dialLens.HALVES.map((half) => plot.paths(half, opened[half]!))
+const STILL = 4 // The distance in pixels a pointer may drift and still count as resting
+const plot = new dialLens.DialPlot(marks)
+const twilights = dialLens.HALVES.map(half => plot.twilight(half))
+const opened = twilights.map(twilight => (twilight === opens ? 1 : 0))
+const rest = dialLens.HALVES.map(half => plot.paths(half, opened[half]!))
 
 /**
  * Holds the stretch a reader picks and the stretch a resting pointer or the
@@ -70,13 +70,13 @@ const rest      = dialLens.HALVES.map((half) => plot.paths(half, opened[half]!))
  * the first motion, so a motion allocates nothing as it moves.
  */
 class StretchPicker {
-  readonly id       = useId()
-  readonly names    : ComputedRef<tabs.Api>
-  readonly peek     = shallowRef(-1)
-  readonly plot     = shallowRef<HTMLElement>()
-  readonly root     = shallowRef<HTMLElement>()
+  readonly id = useId()
+  readonly names: ComputedRef<tabs.Api>
+  readonly peek = shallowRef(-1)
+  readonly plot = shallowRef<HTMLElement>()
+  readonly root = shallowRef<HTMLElement>()
   readonly selected = shallowRef(opens)
-  readonly speech   = new Speech(this.root)
+  readonly speech = new Speech(this.root)
 
   readonly onPointerdown = (event: PointerEvent): void => {
     if (this.#named(event) >= 0) return
@@ -100,34 +100,36 @@ class StretchPicker {
     this.#hover(under, event)
   }
 
-  #elements        : readonly (readonly Element[])[] = []
-  #from            = { x: 0, y: 0 }
-  readonly #glides : readonly Glide[]
-  #held            = -1
-  #levels          : readonly (readonly (readonly string[])[])[] | undefined
-  #next            = -1
-  #over            = -1
-  readonly #pauses = new Pauses((index: number) => this.#commit(index), () => this.#commit(-1))
-  readonly #shown  : number[] = opened.map((open) => open * dialLens.OPENING_STEPS)
+  #elements: readonly (readonly Element[])[] = []
+  #from = { x: 0, y: 0 }
+  readonly #glides: readonly Glide[]
+  #held = -1
+  #levels: readonly (readonly (readonly string[])[])[] | undefined
+  #next = -1
+  #over = -1
+  readonly #pauses = new Pauses(
+    (index: number) => this.#commit(index),
+    () => this.#commit(-1)
+  )
+  readonly #shown: number[] = opened.map(open => open * dialLens.OPENING_STEPS)
 
   constructor() {
-    const names = useMachine(tabs.machine, computed(() => ({
-      ...tabsContext(this.id, 'Stretches of the sample day'),
-      onValueChange : ({ value }: tabs.ValueChangeDetails) => this.pick(Number(value)),
-      value         : String(this.selected.value),
-      onFocusChange : ({ focusedValue }: tabs.FocusChangeDetails) => {
-        this.hold(focusedValue ? Number(focusedValue) : -1)
-      }
-    })))
+    const names = useMachine(
+      tabs.machine,
+      computed(() => ({
+        ...tabsContext(this.id, 'Stretches of the sample day'),
+        onValueChange: ({ value }: tabs.ValueChangeDetails) => this.pick(Number(value)),
+        value: String(this.selected.value),
+        onFocusChange: ({ focusedValue }: tabs.FocusChangeDetails) => {
+          this.hold(focusedValue ? Number(focusedValue) : -1)
+        }
+      }))
+    )
 
-    this.names   = computed(() => tabs.connect(names, normalizeProps))
-    this.#glides = dialLens.HALVES.map((half) => new Glide(
-      opened[half]!,
-      this.root,
-      noop,
-      (value) => this.#paint(half, value),
-      DURATIONS.settle
-    ))
+    this.names = computed(() => tabs.connect(names, normalizeProps))
+    this.#glides = dialLens.HALVES.map(
+      half => new Glide(opened[half]!, this.root, noop, value => this.#paint(half, value), DURATIONS.settle)
+    )
 
     onMounted(() => this.#mount())
   }
@@ -182,7 +184,7 @@ class StretchPicker {
   #mount(): void {
     const root = this.root.value!
 
-    this.#elements = dialLens.HALVES.map((half) => [...root.querySelectorAll(`[data-half='${half}']`)])
+    this.#elements = dialLens.HALVES.map(half => [...root.querySelectorAll(`[data-half='${half}']`)])
   }
 
   #named({ target }: PointerEvent): number {
@@ -206,14 +208,14 @@ class StretchPicker {
   #peekAt(index: number): void {
     this.peek.value = index !== this.selected.value ? index : -1
 
-    this.#levels ??= dialLens.HALVES.map((half) =>
-      range(dialLens.OPENING_STEPS + 1).map((level) => plot.paths(half, level / dialLens.OPENING_STEPS))
+    this.#levels ??= dialLens.HALVES.map(half =>
+      range(dialLens.OPENING_STEPS + 1).map(level => plot.paths(half, level / dialLens.OPENING_STEPS))
     )
 
     for (const half of dialLens.HALVES) {
       const twilight = twilights[half]
-      const goal     = twilight === this.selected.value ? 1 : twilight === this.peek.value ? PEEK : 0
-      const glide    = this.#glides[half]!
+      const goal = twilight === this.selected.value ? 1 : twilight === this.peek.value ? PEEK : 0
+      const glide = this.#glides[half]!
 
       if (glide.goal !== goal) glide.ease(goal)
     }
@@ -222,22 +224,22 @@ class StretchPicker {
   #stretchAt({ clientX, clientY }: PointerEvent): number {
     const { center, floor, rim, width } = dialLens.DIAL
 
-    const box    = this.plot.value!.getBoundingClientRect()
-    const scale  = width / box.width
-    const dx     = (clientX - box.left) * scale - center.x
-    const dy     = (clientY - box.top) * scale - center.y
+    const box = this.plot.value!.getBoundingClientRect()
+    const scale = width / box.width
+    const dx = (clientX - box.left) * scale - center.x
+    const dy = (clientY - box.top) * scale - center.y
     const radius = Math.hypot(dx, dy)
 
     if (radius < floor * REACH.floor || radius > rim + REACH.rim) return -1
 
     const minute = plot.minuteAt(
       Math.atan2(-dx, dy),
-      this.#shown.map((level) => level / dialLens.OPENING_STEPS)
+      this.#shown.map(level => level / dialLens.OPENING_STEPS)
     )
     const covers = (index: number) => {
       const [from, to] = marks.spans[index]!
 
-      return [minute, minute + DAY_MINUTES].some((at) => at >= from && at < to)
+      return [minute, minute + DAY_MINUTES].some(at => at >= from && at < to)
     }
     const among = (wanted: boolean) =>
       stretches.findIndex(({ outer }, index) => outer === wanted && covers(index))
@@ -260,7 +262,7 @@ export const DayEstimate = defineComponent({
 
     return () => {
       const selected = picker.selected.value
-      const peek     = picker.peek.value
+      const peek = picker.peek.value
 
       return (
         <div class="widget day-estimate" ref={picker.root}>

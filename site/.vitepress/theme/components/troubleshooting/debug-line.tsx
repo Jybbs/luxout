@@ -1,9 +1,9 @@
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
 import type { DebugField, FieldKey } from '../../../lib/troubleshooting/debug-line.ts'
-import { data }                      from '../../../lib/troubleshooting/debug-line.data.ts'
-import { layers }                    from '../../controls/layers.tsx'
-import { Tablist, tabPanel }         from '../../controls/tablist.tsx'
+import { data } from '../../../lib/troubleshooting/debug-line.data.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 
 type Hue = DebugField['hue']
 
@@ -11,8 +11,8 @@ type Hue = DebugField['hue']
  * The utilities the row of tiles and each tile take.
  */
 const CLASSES = {
-  list : 'grid min-w-0 grid-cols-4 gap-2.5 @max-lg:grid-cols-2',
-  tab  : 'group min-w-0 cursor-pointer text-left focus-visible:rounded-[9px] focus-visible:outline-offset-3'
+  list: 'grid min-w-0 grid-cols-4 gap-2.5 @max-lg:grid-cols-2',
+  tab: 'group min-w-0 cursor-pointer text-left focus-visible:rounded-[9px] focus-visible:outline-offset-3'
 }
 /**
  * The utilities filling the callout and a tile, a plain one taking a surface of
@@ -20,30 +20,30 @@ const CLASSES = {
  * surface.
  */
 const FILLS = {
-  callout : { plain: 'bg-raised', sky: '[--tint:15%] dark:[--tint:16%]', tinted: '[--tint:7%]' },
-  tile    : { plain: 'bg-sunken', sky: '[--tint:30%] dark:[--tint:16%]', tinted: '[--tint:13%]' }
+  callout: { plain: 'bg-raised', sky: '[--tint:15%] dark:[--tint:16%]', tinted: '[--tint:7%]' },
+  tile: { plain: 'bg-sunken', sky: '[--tint:30%] dark:[--tint:16%]', tinted: '[--tint:13%]' }
 }
 /**
  * The edge and the wash each hue draws a tile, the callout, and a cell of the
  * map in.
  */
 const HUES: Readonly<Record<Hue, string>> = {
-  estimate : '[--edge:var(--color-estimate)] [--wash:var(--color-estimate)]',
-  forecast : '[--edge:var(--color-forecast)] [--wash:var(--color-forecast)]',
-  geometry : '[--edge:var(--color-geometry)] [--wash:var(--color-geometry)]',
-  plain    : '[--edge:var(--color-rule)] [--wash:var(--color-muted)]',
-  sky      : '[--edge:var(--color-sky-edge)] [--wash:var(--color-sky)]'
+  estimate: '[--edge:var(--color-estimate)] [--wash:var(--color-estimate)]',
+  forecast: '[--edge:var(--color-forecast)] [--wash:var(--color-forecast)]',
+  geometry: '[--edge:var(--color-geometry)] [--wash:var(--color-geometry)]',
+  plain: '[--edge:var(--color-rule)] [--wash:var(--color-muted)]',
+  sky: '[--edge:var(--color-sky-edge)] [--wash:var(--color-sky)]'
 }
-const MIX  = 'bg-[color-mix(in_srgb,var(--wash)_var(--tint),var(--color-raised))]'
+const MIX = 'bg-[color-mix(in_srgb,var(--wash)_var(--tint),var(--color-raised))]'
 const PANE = 'rounded-[10px] border-[1.5px] border-(--edge)'
 const SPANS: Partial<Record<FieldKey, string>> = { stamp: 'span 2', steps: '1 / -1' }
 
 const { fields, line } = data
 
 const opening = fields.findIndex(({ key }) => key === 'reading')
-const tabs    = fields.map(({ key, name, value }) => ({
-  label : `${name}, ${value}`,
-  style : { 'grid-column': SPANS[key] ?? 'auto' }
+const tabs = fields.map(({ key, name, value }) => ({
+  label: `${name}, ${value}`,
+  style: { 'grid-column': SPANS[key] ?? 'auto' }
 }))
 
 /**
@@ -54,7 +54,7 @@ const tabs    = fields.map(({ key, name, value }) => ({
 export const DebugLine = defineComponent({
   name: 'DebugLine',
   setup() {
-    const id       = useId()
+    const id = useId()
     const selected = shallowRef(opening)
 
     return () => {
@@ -85,7 +85,7 @@ export const DebugLine = defineComponent({
               classes={CLASSES}
               id={id}
               label="Fields of the debug line"
-              onSelect={(index: number) => selected.value = index}
+              onSelect={(index: number) => (selected.value = index)}
               selected={selected.value}
               tabs={tabs}
             >
@@ -125,7 +125,10 @@ export const DebugLine = defineComponent({
                 {...tabPanel(id, selected.value)}
                 class="debug-line-notes min-w-0 flex-1 [&_p]:m-0 [&_p]:font-base [&_p]:text-[0.94rem]/[1.5]"
               >
-                {layers(fields.map(({ note }) => <p>{note}</p>), selected.value)}
+                {layers(
+                  fields.map(({ note }) => <p>{note}</p>),
+                  selected.value
+                )}
               </div>
             </div>
           </div>
@@ -163,7 +166,9 @@ function tile({ hue, name, value }: DebugField): VNode {
       >
         {name}
       </span>
-      <span aria-hidden class="widget-num text-[0.9rem]/[1.25] font-medium wrap-anywhere">{value}</span>
+      <span aria-hidden class="widget-num text-[0.9rem]/[1.25] font-medium wrap-anywhere">
+        {value}
+      </span>
     </span>
   )
 }

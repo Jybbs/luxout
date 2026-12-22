@@ -1,24 +1,24 @@
-import { useMounted }                                     from '@vueuse/core'
-import { bisectRight, cumsum }                            from 'd3-array'
+import { useMounted } from '@vueuse/core'
+import { bisectRight, cumsum } from 'd3-array'
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { FrameClock }        from '../../../lib/motion/frame-clock.ts'
-import { useMotion }         from '../../../lib/motion/motion.ts'
-import { Speech }            from '../../../lib/motion/speech.ts'
-import type { SearchStage }  from '../../../lib/search/replay.ts'
-import { data }              from '../../../lib/search/search.data.ts'
-import { codeSpans }         from '../../controls/code-spans.tsx'
-import { layers }            from '../../controls/layers.tsx'
+import { FrameClock } from '../../../lib/motion/frame-clock.ts'
+import { useMotion } from '../../../lib/motion/motion.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import type { SearchStage } from '../../../lib/search/replay.ts'
+import { data } from '../../../lib/search/search.data.ts'
+import { codeSpans } from '../../controls/code-spans.tsx'
+import { layers } from '../../controls/layers.tsx'
 import { Tablist, tabPanel } from '../../controls/tablist.tsx'
-import { settingsPage }      from './settings-page.tsx'
+import { settingsPage } from './settings-page.tsx'
 
 /**
  * The utilities the tablist and each stage's tab take, a tab narrowing to its
  * number alone once the widget narrows, unless it is the chosen one.
  */
 const CLASSES = {
-  list : '-ms-1 flex flex-wrap items-center',
-  tab  : [
+  list: '-ms-1 flex flex-wrap items-center',
+  tab: [
     'group inline-flex items-center gap-1.75 rounded-full py-1 pr-2.5 pl-1 font-mono text-[0.68rem]/none',
     'font-medium tracking-[0.08em] text-muted uppercase focus-visible:outline-offset-1',
     'data-selected:text-ink @max-md:not-data-selected:pr-1'
@@ -28,17 +28,17 @@ const spoken = data.stages.map(({ label, name, note }, index) =>
   `Stage ${index + 1}, ${name}. ${label}. ${note}`.replaceAll('`', '').trim()
 )
 const stops = cumsum(data.stages.slice(0, -1), ({ hold }) => hold)
-const tabs  = data.stages.map(({ name }, index) => ({ label: `${index + 1}, ${name}` }))
+const tabs = data.stages.map(({ name }, index) => ({ label: `${index + 1}, ${name}` }))
 
 /**
  * Steps through the replay, holding each stage long enough to read and typing
  * the query one character at a time, and stopping on the last stage.
  */
 class Player {
-  readonly id      = useId()
+  readonly id = useId()
   readonly mounted = useMounted()
-  readonly panel   = shallowRef<HTMLElement>()
-  readonly paused  = useMotion().paused
+  readonly panel = shallowRef<HTMLElement>()
+  readonly paused = useMotion().paused
 
   readonly play = (): void => {
     this.#started = this.#clock.now()
@@ -51,12 +51,12 @@ class Player {
     this.#show(index)
   }
 
-  readonly root   = shallowRef<HTMLElement>()
+  readonly root = shallowRef<HTMLElement>()
   readonly speech = new Speech(this.root)
-  readonly stage  = shallowRef(data.stages.length - 1)
-  readonly typed  = shallowRef<number>()
-  readonly #clock = new FrameClock(this.panel, (now) => this.#tick(now))
-  #started        = 0
+  readonly stage = shallowRef(data.stages.length - 1)
+  readonly typed = shallowRef<number>()
+  readonly #clock = new FrameClock(this.panel, now => this.#tick(now))
+  #started = 0
 
   #show(index: number): void {
     this.stage.value = index
@@ -66,8 +66,8 @@ class Player {
 
   #tick(now: number): boolean {
     const elapsed = now - this.#started
-    const index   = bisectRight(stops, elapsed)
-    const typing  = data.stages[index]!.page.activity === 'typing'
+    const index = bisectRight(stops, elapsed)
+    const typing = data.stages[index]!.page.activity === 'typing'
 
     if (this.stage.value !== index) this.#show(index)
 
@@ -153,18 +153,16 @@ function wire({ code, label, note }: SearchStage): VNode {
       >
         {...codeSpans(label)}
       </span>
-      {code.length
-        ? (
-          <pre
-            class={[
-              'location-search-code m-0 min-w-0 rounded-lg bg-sunken p-2.5 font-mono text-[0.76rem]/[1.6]',
-              'font-normal wrap-anywhere whitespace-pre-wrap *:block'
-            ]}
-          >
-            {...code.map((line) => <span>{line}</span>)}
-          </pre>
-        )
-        : undefined}
+      {code.length ? (
+        <pre
+          class={[
+            'location-search-code m-0 min-w-0 rounded-lg bg-sunken p-2.5 font-mono text-[0.76rem]/[1.6]',
+            'font-normal wrap-anywhere whitespace-pre-wrap *:block'
+          ]}
+        >
+          {...code.map(line => <span>{line}</span>)}
+        </pre>
+      ) : undefined}
       {note ? <p class="widget-note">{...codeSpans(note)}</p> : undefined}
     </div>
   )

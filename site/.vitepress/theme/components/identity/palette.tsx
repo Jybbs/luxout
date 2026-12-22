@@ -1,9 +1,9 @@
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { data }                  from '../../../lib/identity/identity.data.ts'
-import type { Scheme }           from '../../../lib/theme/tokens.ts'
-import { layers }                from '../../controls/layers.tsx'
-import { Tablist, tabPanel }     from '../../controls/tablist.tsx'
+import { data } from '../../../lib/identity/identity.data.ts'
+import type { Scheme } from '../../../lib/theme/tokens.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 import { GROUND, INK, onGround } from './grounds.tsx'
 
 /**
@@ -25,15 +25,15 @@ const SHOWN = ['light', 'dark'] as const satisfies readonly Scheme[]
 export const PaletteBands = defineComponent({
   name: 'PaletteBands',
   setup() {
-    const id       = useId()
+    const id = useId()
     const selected = shallowRef(0)
 
     return () => (
       <div class="widget palette-bands grid gap-3">
         <Tablist
           classes={{
-            list : 'flex h-18 overflow-hidden rounded-md ring-1 ring-rule',
-            tab  : [
+            list: 'flex h-18 overflow-hidden rounded-md ring-1 ring-rule',
+            tab: [
               'group/band relative min-w-0 basis-0 grow cursor-pointer overflow-hidden border-0 p-0',
               'text-left',
               'transition-[flex-grow] duration-(--timing-settle) data-selected:grow-[7]',
@@ -42,11 +42,13 @@ export const PaletteBands = defineComponent({
           }}
           id={id}
           label="Palette"
-          onSelect={(index: number) => { selected.value = index }}
+          onSelect={(index: number) => {
+            selected.value = index
+          }}
           selected={selected.value}
-          tabs={COLORS.map((swatch) => ({
-            label : swatch.name,
-            style : { background: `var(${swatch.token})`, color: inkOn(swatch) }
+          tabs={COLORS.map(swatch => ({
+            label: swatch.name,
+            style: { background: `var(${swatch.token})`, color: inkOn(swatch) }
           }))}
         >
           {{
@@ -73,14 +75,17 @@ export const PaletteBands = defineComponent({
           }}
         </Tablist>
         <div {...tabPanel(id, selected.value)} class="min-w-0">
-          {layers(COLORS.map((swatch) => (
-            <div class="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] @md:gap-5">
-              {named(swatch)}
-              <div class="grid grid-cols-2 gap-2 @md:grid-cols-1">
-                {...SHOWN.map((scheme) => cell(swatch, scheme))}
+          {layers(
+            COLORS.map(swatch => (
+              <div class="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] @md:gap-5">
+                {named(swatch)}
+                <div class="grid grid-cols-2 gap-2 @md:grid-cols-1">
+                  {...SHOWN.map(scheme => cell(swatch, scheme))}
+                </div>
               </div>
-            </div>
-          )), selected.value)}
+            )),
+            selected.value
+          )}
         </div>
       </div>
     )
@@ -165,7 +170,9 @@ function named(swatch: Swatch): VNode {
   return (
     <div class="grid min-w-0 content-start gap-1">
       <b class="font-display text-[1.3rem]/[1.1] font-semibold">{swatch.name}</b>
-      <span class="widget-caps text-ink">{swatch.hex} · {swatch.token}</span>
+      <span class="widget-caps text-ink">
+        {swatch.hex} · {swatch.token}
+      </span>
       <span class="text-[0.9rem]/[1.4] text-ink">{swatch.meaning}</span>
     </div>
   )

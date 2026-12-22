@@ -1,15 +1,15 @@
-import { clamp }                                          from '@vueuse/core'
+import { clamp } from '@vueuse/core'
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { tenth }                                from '../../../lib/daylight/tenth.ts'
-import { FrameClock }                           from '../../../lib/motion/frame-clock.ts'
-import { useMotion }                            from '../../../lib/motion/motion.ts'
-import { Speech }                               from '../../../lib/motion/speech.ts'
+import { tenth } from '../../../lib/daylight/tenth.ts'
+import { FrameClock } from '../../../lib/motion/frame-clock.ts'
+import { useMotion } from '../../../lib/motion/motion.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
 import { DURATIONS, motionReduced, smoothstep } from '../../../lib/motion/timing.ts'
-import { data }                                 from '../../../lib/privacy/privacy.data.ts'
-import type { ClockKey, ClockWord }             from '../../../lib/privacy/request-clock.ts'
-import { layers }                               from '../../controls/layers.tsx'
-import { Tablist, tabPanel }                    from '../../controls/tablist.tsx'
+import { data } from '../../../lib/privacy/privacy.data.ts'
+import type { ClockKey, ClockWord } from '../../../lib/privacy/request-clock.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 
 /**
  * The utilities the tabs beneath the face take.
@@ -40,9 +40,9 @@ const { clock } = data
 const { radii } = clock
 
 const CENTER = clock.side / 2
-const FADES  = { in: 16, out: 28 }  // The face's units a dot fades over, past the core and before `far`
-const QUIET  = 'transition-opacity duration-(--timing-fade) group-data-[on=fails]:opacity-0'
-const tabs   = clock.states.map(({ name }) => ({ label: name }))
+const FADES = { in: 16, out: 28 } // The face's units a dot fades over, past the core and before `far`
+const QUIET = 'transition-opacity duration-(--timing-fade) group-data-[on=fails]:opacity-0'
+const tabs = clock.states.map(({ name }) => ({ label: name }))
 
 /**
  * Brings a state to the face by a journey along the hand, an ink dot leaving
@@ -51,23 +51,23 @@ const tabs   = clock.states.map(({ name }) => ({ label: name }))
  * hour that fails, the dot stopping at the rim and nothing coming back.
  */
 class Journey {
-  readonly core     = shallowRef<HTMLElement>()
-  readonly id       = useId()
-  readonly on       = shallowRef<ClockKey | 'away'>(clock.states[0]!.key)
-  readonly root     = shallowRef<HTMLElement>()
+  readonly core = shallowRef<HTMLElement>()
+  readonly id = useId()
+  readonly on = shallowRef<ClockKey | 'away'>(clock.states[0]!.key)
+  readonly root = shallowRef<HTMLElement>()
   readonly selected = shallowRef(0)
-  readonly shown    = shallowRef(0)
-  readonly speech   = new Speech(this.root)
-  readonly #back    = shallowRef<SVGCircleElement>()
-  readonly #frames  : FrameClock
-  readonly #out     = shallowRef<SVGCircleElement>()
-  readonly #paused  = useMotion().paused
-  #goal             : number | undefined
-  #landed           = false
-  #start            : number | undefined
+  readonly shown = shallowRef(0)
+  readonly speech = new Speech(this.root)
+  readonly #back = shallowRef<SVGCircleElement>()
+  readonly #frames: FrameClock
+  readonly #out = shallowRef<SVGCircleElement>()
+  readonly #paused = useMotion().paused
+  #goal: number | undefined
+  #landed = false
+  #start: number | undefined
 
   constructor() {
-    this.#frames = new FrameClock(this.root, (now) => this.#step(now))
+    this.#frames = new FrameClock(this.root, now => this.#step(now))
   }
 
   renderFace(): VNode {
@@ -80,8 +80,8 @@ class Journey {
         viewBox={`0 0 ${clock.side} ${clock.side}`}
       >
         <circle class="fill-none stroke-clock-scale stroke-[1.2]" cx={CENTER} cy={CENTER} r={radii.rim} />
-        {...clock.minutes.map((d) => <path class="stroke-clock-scale stroke-1" d={d} />)}
-        {...clock.ticks.map((d) => <path class="stroke-muted stroke-1" d={d} />)}
+        {...clock.minutes.map(d => <path class="stroke-clock-scale stroke-1" d={d} />)}
+        {...clock.ticks.map(d => <path class="stroke-muted stroke-1" d={d} />)}
         <path class="stroke-ink stroke-[1.5] [stroke-linecap:round]" d={clock.hand} />
         {...clock.retries.map((d, index) => (
           <path
@@ -130,18 +130,18 @@ class Journey {
       return
     }
 
-    this.#goal     = this.selected.value
-    this.#landed   = false
-    this.#start    = undefined
-    this.on.value  = 'away'
+    this.#goal = this.selected.value
+    this.#landed = false
+    this.#start = undefined
+    this.on.value = 'away'
     this.#frames.start()
   }
 
   #land(index: number): void {
     this.#frames.stop()
-    this.#goal        = undefined
-    this.shown.value  = index
-    this.on.value     = clock.states[index]!.key
+    this.#goal = undefined
+    this.shown.value = index
+    this.on.value = clock.states[index]!.key
     this.#out.value?.setAttribute('opacity', '0')
     this.#back.value?.setAttribute('opacity', '0')
     this.core.value?.style.removeProperty('opacity')
@@ -154,7 +154,7 @@ class Journey {
   #place(dot: SVGCircleElement, radius: number, on: boolean): void {
     const [x, y] = clock.heading
     const rising = clamp((radius - radii.core) / FADES.in, 0, 1)
-    const shown  = rising * clamp((radii.far - radius) / FADES.out, 0, 1)
+    const shown = rising * clamp((radii.far - radius) / FADES.out, 0, 1)
 
     dot.setAttribute('cx', String(tenth(CENTER + radius * x)))
     dot.setAttribute('cy', String(tenth(CENTER + radius * y)))
@@ -181,12 +181,12 @@ class Journey {
 
     const { enter, fade, hover, settle: leg } = DURATIONS
 
-    const at    = now - this.#start
+    const at = now - this.#start
     const fails = clock.states[goal]!.key === 'fails'
-    const out   = fails ? leg * (radii.rim - radii.core) / (radii.far - radii.core) : leg
-    const due   = fails ? out : 2 * leg + hover
+    const out = fails ? (leg * (radii.rim - radii.core)) / (radii.far - radii.core) : leg
+    const due = fails ? out : 2 * leg + hover
     const reach = fails ? radii.rim : radii.far
-    const core  = this.core.value!
+    const core = this.core.value!
 
     this.#place(this.#out.value!, radii.core + (reach - radii.core) * smoothstep(at / out), at < out)
 
@@ -201,9 +201,9 @@ class Journey {
     }
 
     if (!this.#landed) {
-      this.#landed     = true
+      this.#landed = true
       this.shown.value = goal
-      this.on.value    = clock.states[goal]!.key
+      this.on.value = clock.states[goal]!.key
     }
 
     const entered = (at - due) / enter
@@ -243,7 +243,7 @@ export const RequestClock = defineComponent({
           >
             {journey.renderFace()}
             <div aria-hidden class="pointer-events-none absolute inset-0">
-              {...clock.quarters.map((word) => hourWord(word, ['text-muted', word.quiet && QUIET]))}
+              {...clock.quarters.map(word => hourWord(word, ['text-muted', word.quiet && QUIET]))}
               {...clock.said.map((word, index) => hourWord(word, ['said text-ink', ...LATER], index))}
             </div>
             <div
@@ -287,7 +287,10 @@ export const RequestClock = defineComponent({
             {...tabPanel(journey.id, journey.selected.value)}
             class="request-clock-panel w-full max-w-120 text-center [&_p]:m-0 [&_p]:text-[0.95rem]/[1.55]"
           >
-            {layers(clock.states.map(({ text }) => <p>{text}</p>), journey.selected.value)}
+            {layers(
+              clock.states.map(({ text }) => <p>{text}</p>),
+              journey.selected.value
+            )}
           </div>
         </div>
       )
@@ -296,15 +299,15 @@ export const RequestClock = defineComponent({
 })
 
 function at([x, y]: readonly [x: number, y: number]): Record<string, string> {
-  return { left: `${tenth(x / clock.side * 100)}%`, top: `${tenth(y / clock.side * 100)}%` }
+  return { left: `${tenth((x / clock.side) * 100)}%`, top: `${tenth((y / clock.side) * 100)}%` }
 }
 
 function hourWord(
-  { left, top, word } : ClockWord,
-  classes             : (false | string | undefined)[],
-  index?              : number
+  { left, top, word }: ClockWord,
+  classes: (false | string | undefined)[],
+  index?: number
 ): VNode {
-  const style = { left: `${left}%`, top: `${top}%`, ...index === undefined ? {} : { '--i': index } }
+  const style = { left: `${left}%`, top: `${top}%`, ...(index === undefined ? {} : { '--i': index }) }
 
   return (
     <span

@@ -1,6 +1,6 @@
 import type { VNode } from 'vue'
 
-import type { RoundedPlace }      from '../../../lib/privacy/rounded-place.ts'
+import type { RoundedPlace } from '../../../lib/privacy/rounded-place.ts'
 import { plotDrawing, plotWords } from '../../controls/plot-marks.tsx'
 
 const word = plotWords('rounded-place-word')
@@ -15,7 +15,7 @@ export function placeDrawing(layout: RoundedPlace): VNode {
 
   return plotDrawing('rounded-place-drawing', label, width, height, [
     <rect class="rounded-place-cell" {...cell} />,
-    ...tiles.map((tile) => <rect class="rounded-place-tile" {...tile} />),
+    ...tiles.map(tile => <rect class="rounded-place-tile" {...tile} />),
     <path class="rounded-place-dim" d={dim} />,
     <rect class="rounded-place-area" {...area} />,
     <circle class="rounded-place-dot" cx={pair[0]} cy={pair[1]} r={3.5} />,

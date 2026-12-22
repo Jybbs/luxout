@@ -1,12 +1,12 @@
 import type { VNode } from 'vue'
 
-import type * as gap              from '../../../lib/daylight/gap.ts'
-import { tenth }                  from '../../../lib/daylight/tenth.ts'
+import type * as gap from '../../../lib/daylight/gap.ts'
+import { tenth } from '../../../lib/daylight/tenth.ts'
 import { plotDrawing, plotWords } from '../../controls/plot-marks.tsx'
 
-const CHIP_CHARACTER = 7.1  // Width of one letter of a chip's label, in the drawing's units
-const CHIP_PADDING   = 18
-const word           = plotWords('the-gap-word')
+const CHIP_CHARACTER = 7.1 // Width of one letter of a chip's label, in the drawing's units
+const CHIP_PADDING = 18
+const word = plotWords('the-gap-word')
 
 function clockWords({ height, left, right, x }: gap.GapLayout, { minutes, noon, span }: gap.Gap): VNode[] {
   const y = height - 8
@@ -19,9 +19,9 @@ function clockWords({ height, left, right, x }: gap.GapLayout, { minutes, noon, 
 }
 
 function lane(
-  { big, left, levelX, right }        : gap.GapLayout,
-  { bottom, chip, rings, spans, top } : gap.GapLane,
-  { name, switches, unit }            : gap.GapSensor
+  { big, left, levelX, right }: gap.GapLayout,
+  { bottom, chip, rings, spans, top }: gap.GapLane,
+  { name, switches, unit }: gap.GapSensor
 ): VNode[] {
   const height = bottom - top
   const middle = (top + bottom) / 2
@@ -29,7 +29,7 @@ function lane(
   return [
     <path class="the-gap-off" d={`M${left} ${bottom}H${right}`} />,
     ...spans.map(({ width, x }) => <rect class="the-gap-on" height={height} width={width} x={x} y={top} />),
-    ...rings.map((cx) => <circle class="the-gap-ring" cx={cx} cy={middle} r={4.5} />),
+    ...rings.map(cx => <circle class="the-gap-ring" cx={cx} cy={middle} r={4.5} />),
     <rect
       class="the-gap-chip"
       height={18}
@@ -55,12 +55,12 @@ export function gapDrawing(layout: gap.GapLayout, sample: gap.Gap, ...cursor: re
   const { height, left, levelX, offY, onY, path, right, ties, width } = layout
 
   const { offBelow, onAt } = sample.sensors[1]
-  const label              = [sample.label, ...sample.sensors.map((sensor) => sensor.label)].join('. ')
+  const label = [sample.label, ...sample.sensors.map(sensor => sensor.label)].join('. ')
 
   return plotDrawing('the-gap-drawing', label, width, height, [
     <rect class="the-gap-band" height={tenth(offY - onY)} width={tenth(right - left)} x={left} y={onY} />,
-    ...[offY, onY].map((level) => <path class="the-gap-edge" d={`M${left} ${level}H${right}`} />),
-    ...ties.map((d) => <path class="the-gap-tie" d={d} />),
+    ...[offY, onY].map(level => <path class="the-gap-edge" d={`M${left} ${level}H${right}`} />),
+    ...ties.map(d => <path class="the-gap-tie" d={d} />),
     <path class="the-gap-halo" d={path} />,
     <path class="the-gap-reading" d={path} />,
     word(onAt, levelX, onY, { name: 'the-gap-figure' }),

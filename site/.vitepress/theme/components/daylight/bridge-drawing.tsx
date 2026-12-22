@@ -1,7 +1,7 @@
 import type { VNode } from 'vue'
 
 import type { TwilightBridge } from '../../../lib/daylight/twilight-bridge.ts'
-import { plotMarks }           from '../../controls/plot-marks.tsx'
+import { plotMarks } from '../../controls/plot-marks.tsx'
 
 /**
  * Draws the marks of The Twilight Bridge, the clear-sky curve as a fill beneath

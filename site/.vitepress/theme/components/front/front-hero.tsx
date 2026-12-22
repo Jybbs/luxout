@@ -1,13 +1,13 @@
-import { clamp, useEventListener, useResizeObserver }    from '@vueuse/core'
-import { useData }                                       from 'vitepress'
+import { clamp, useEventListener, useResizeObserver } from '@vueuse/core'
+import { useData } from 'vitepress'
 import { defineComponent, onMounted, shallowRef, watch } from 'vue'
 
-import { data }                from '../../../lib/front/front.data.ts'
+import { data } from '../../../lib/front/front.data.ts'
 import { positionOf, valueAt } from '../../../lib/front/facts.ts'
-import { useFrontMinute }      from '../../../lib/front/minute.ts'
-import { useMotion }           from '../../../lib/motion/motion.ts'
-import { smoothstep }          from '../../../lib/motion/timing.ts'
-import { HeroReading }         from './hero-reading.tsx'
+import { useFrontMinute } from '../../../lib/front/minute.ts'
+import { useMotion } from '../../../lib/motion/motion.ts'
+import { smoothstep } from '../../../lib/motion/timing.ts'
+import { HeroReading } from './hero-reading.tsx'
 
 /**
  * How far the scroll carries the light and its color, each as a share of the
@@ -16,11 +16,11 @@ import { HeroReading }         from './hero-reading.tsx'
 const CARRY = { clear: 0.6, edge: { at: 0.7, width: 0.18 }, tint: 0.12, travel: 2 }
 
 const { day, hero } = data
-const inks          = { dark: `var(${hero.inks.dark})`, light: `var(${hero.inks.light})` }
-const { logs }      = hero
-const peak          = day.altitudes[day.noon]!
-const schemes       = Object.entries(hero.schemes)
-const steps         = hero.schemes.dark.skies.length - 1
+const inks = { dark: `var(${hero.inks.dark})`, light: `var(${hero.inks.light})` }
+const { logs } = hero
+const peak = day.altitudes[day.noon]!
+const schemes = Object.entries(hero.schemes)
+const steps = hero.schemes.dark.skies.length - 1
 
 /**
  * Holds the hero's minute, writing the sky's color, the sun's place, and the
@@ -28,16 +28,16 @@ const steps         = hero.schemes.dark.skies.length - 1
  * straight to the page as the scroll moves, so a scroll renders nothing.
  */
 class HeroScene {
-  readonly root    = shallowRef<HTMLElement>()
-  #band            : Element | undefined
-  #fade            = 1
-  #height          = 1
-  #hero            : HTMLElement | undefined
-  #home            : HTMLElement | undefined
+  readonly root = shallowRef<HTMLElement>()
+  #band: Element | undefined
+  #fade = 1
+  #height = 1
+  #hero: HTMLElement | undefined
+  #home: HTMLElement | undefined
   readonly #minute = useFrontMinute()
   readonly #paused = useMotion().paused
-  #pieces          : HTMLElement[] = []
-  #scrolled        = day.noon
+  #pieces: HTMLElement[] = []
+  #scrolled = day.noon
 
   constructor() {
     onMounted(() => this.#mount())
@@ -65,11 +65,11 @@ class HeroScene {
    */
   #draw(minute: number): void {
     const place = positionOf(day, valueAt(day.readings, minute))
-    const step  = Math.round(place * steps)
-    const edge  = 1 - smoothstep(Math.abs(place - CARRY.edge.at) / CARRY.edge.width)
-    const home  = this.#home!.style
-    const word  = this.root.value!.style
-    const up    = valueAt(day.altitudes, minute)
+    const step = Math.round(place * steps)
+    const edge = 1 - smoothstep(Math.abs(place - CARRY.edge.at) / CARRY.edge.width)
+    const home = this.#home!.style
+    const word = this.root.value!.style
+    const up = valueAt(day.altitudes, minute)
 
     for (const [scheme, { dark, skies, tints }] of schemes) {
       home.setProperty(`--front-above-${scheme}`, dark[step] ? inks.dark : inks.light)
@@ -91,7 +91,7 @@ class HeroScene {
    * between the two whole minutes around it.
    */
   #minuteAt(log: number): number {
-    const after = logs.findIndex((value) => value <= log)
+    const after = logs.findIndex(value => value <= log)
 
     if (after <= 0) return after ? day.noon + logs.length - 1 : day.noon
 
@@ -99,9 +99,9 @@ class HeroScene {
   }
 
   #mount(): void {
-    this.#hero   = this.root.value!.closest<HTMLElement>('.VPHero')!
-    this.#home   = this.#hero.closest<HTMLElement>('.VPHome')!
-    this.#band   = this.#hero.nextElementSibling!
+    this.#hero = this.root.value!.closest<HTMLElement>('.VPHero')!
+    this.#home = this.#hero.closest<HTMLElement>('.VPHome')!
+    this.#band = this.#hero.nextElementSibling!
     this.#pieces = [
       ...this.#hero.querySelectorAll<HTMLElement>('.front-title, .tagline, .actions, .front-reading')
     ]
@@ -111,7 +111,7 @@ class HeroScene {
       this.#scroll()
     })
     useEventListener('scroll', () => this.#scroll(), { passive: true })
-    watch(this.#minute, (minute) => this.#draw(minute))
+    watch(this.#minute, minute => this.#draw(minute))
     watch(this.#paused, () => this.#scroll())
     this.#scroll()
 
@@ -130,13 +130,13 @@ class HeroScene {
     if (this.#paused.value) return
 
     const travel = this.#height * CARRY.travel
-    const at     = this.#minuteAt(logs[0]! + (logs.at(-1)! - logs[0]!) * clamp(scrollY / travel, 0, 1))
+    const at = this.#minuteAt(logs[0]! + (logs.at(-1)! - logs[0]!) * clamp(scrollY / travel, 0, 1))
 
     this.#fade = 1 - clamp((scrollY - travel) / (this.#height * CARRY.clear), 0, 1)
 
     if (at === this.#scrolled) return this.#draw(this.#minute.value)
 
-    this.#scrolled     = at
+    this.#scrolled = at
     this.#minute.value = at
   }
 }
@@ -149,15 +149,17 @@ class HeroScene {
 export const FrontHero = defineComponent({
   name: 'FrontHero',
   setup() {
-    const scene           = new HeroScene()
+    const scene = new HeroScene()
     const { frontmatter } = useData()
-    const shares          = hero.shares
-    const step            = Math.round(positionOf(day, day.readings[day.noon]!) * steps)
-    const noon            = Object.fromEntries(schemes.flatMap(([scheme, { dark, skies }]) => [
-      [`--front-noon-above-${scheme}`, dark[step] ? inks.dark : inks.light],
-      [`--front-noon-edge-${scheme}`, dark[step] ? inks.dark : 'none'],
-      [`--front-noon-sky-${scheme}`, skies[step]]
-    ]))
+    const shares = hero.shares
+    const step = Math.round(positionOf(day, day.readings[day.noon]!) * steps)
+    const noon = Object.fromEntries(
+      schemes.flatMap(([scheme, { dark, skies }]) => [
+        [`--front-noon-above-${scheme}`, dark[step] ? inks.dark : inks.light],
+        [`--front-noon-edge-${scheme}`, dark[step] ? inks.dark : 'none'],
+        [`--front-noon-sky-${scheme}`, skies[step]]
+      ])
+    )
 
     return () => (
       <div class="contents">
@@ -166,12 +168,12 @@ export const FrontHero = defineComponent({
           ref={scene.root}
           style={{
             ...noon,
-            '--front-height'  : shares.height,
-            '--front-horizon' : shares.horizon,
-            '--front-ink'     : shares.right - shares.left,
-            '--front-left'    : shares.left,
-            '--front-line'    : shares.line,
-            '--front-sun'     : shares.sun
+            '--front-height': shares.height,
+            '--front-horizon': shares.horizon,
+            '--front-ink': shares.right - shares.left,
+            '--front-left': shares.left,
+            '--front-line': shares.line,
+            '--front-sun': shares.sun
           }}
         >
           <div aria-hidden class="front-sky" />

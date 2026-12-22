@@ -1,8 +1,8 @@
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { data }              from '../../../lib/daylight/daylight.data.ts'
-import type { Decade }       from '../../../lib/daylight/lux-scale.ts'
-import { layers }            from '../../controls/layers.tsx'
+import { data } from '../../../lib/daylight/daylight.data.ts'
+import type { Decade } from '../../../lib/daylight/lux-scale.ts'
+import { layers } from '../../controls/layers.tsx'
 import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 
 /**
@@ -26,9 +26,9 @@ const CLASSES = {
 }
 
 const { date, decades, opening } = data.luxScale
-const tabs                       = decades.map(({ fill, ink, label }) => ({
-  label : label,
-  style : { background: fill, color: ink }
+const tabs = decades.map(({ fill, ink, label }) => ({
+  label: label,
+  style: { background: fill, color: ink }
 }))
 
 /**
@@ -36,7 +36,7 @@ const tabs                       = decades.map(({ fill, ink, label }) => ({
  */
 class Chooser {
   readonly chosen = shallowRef(opening)
-  readonly id     = useId()
+  readonly id = useId()
 
   readonly select = (index: number): void => {
     this.chosen.value = index
@@ -62,7 +62,7 @@ export const LuxScale = defineComponent({
             '@max-md:[&_p]:text-[1.04rem]'
           ]}
         >
-          {...(slots.default?.() ?? [])}
+          {...slots.default?.() ?? []}
         </div>
         <Tablist
           classes={CLASSES}

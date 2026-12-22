@@ -1,5 +1,5 @@
-import * as tabs                                    from '@zag-js/tabs'
-import { mergeProps, normalizeProps, useMachine }   from '@zag-js/vue'
+import * as tabs from '@zag-js/tabs'
+import { mergeProps, normalizeProps, useMachine } from '@zag-js/vue'
 import { type PropType, computed, defineComponent } from 'vue'
 
 import { Pauses } from './pauses.ts'
@@ -8,16 +8,16 @@ import { Pauses } from './pauses.ts'
  * The utilities the tablist and each of its tabs take.
  */
 interface Classes {
-  readonly list : string | readonly string[]
-  readonly tab  : string | readonly string[]
+  readonly list: string | readonly string[]
+  readonly tab: string | readonly string[]
 }
 
 /**
  * One tab, its accessible name beside the inline style its surface takes.
  */
 interface Tab {
-  readonly label  : string
-  readonly style? : Readonly<Record<string, string>>
+  readonly label: string
+  readonly style?: Readonly<Record<string, string>>
 }
 
 /**
@@ -27,25 +27,28 @@ interface Tab {
  * the dwell pause selecting it.
  */
 export const Tablist = defineComponent({
-  emits : ['select'],
-  name  : 'Tablist',
+  emits: ['select'],
+  name: 'Tablist',
 
   props: {
-    classes  : { required: true, type: Object as PropType<Classes> },
-    id       : { required: true, type: String },
-    label    : { required: true, type: String },
-    selected : { required: true, type: Number },
-    tabs     : { required: true, type: Array as PropType<readonly Tab[]> }
+    classes: { required: true, type: Object as PropType<Classes> },
+    id: { required: true, type: String },
+    label: { required: true, type: String },
+    selected: { required: true, type: Number },
+    tabs: { required: true, type: Array as PropType<readonly Tab[]> }
   },
 
   setup(props, { emit, slots }) {
-    const select  = (index: number) => emit('select', index)
-    const pauses  = new Pauses(select)
-    const service = useMachine(tabs.machine, computed(() => ({
-      ...tabsContext(props.id, props.label),
-      onValueChange : ({ value }: tabs.ValueChangeDetails) => select(Number(value)),
-      value         : String(props.selected)
-    })))
+    const select = (index: number) => emit('select', index)
+    const pauses = new Pauses(select)
+    const service = useMachine(
+      tabs.machine,
+      computed(() => ({
+        ...tabsContext(props.id, props.label),
+        onValueChange: ({ value }: tabs.ValueChangeDetails) => select(Number(value)),
+        value: String(props.selected)
+      }))
+    )
     const api = computed(() => tabs.connect(service, normalizeProps))
 
     return () => (
@@ -53,14 +56,14 @@ export const Tablist = defineComponent({
         {...props.tabs.map(({ label, style }, index) => (
           <button
             {...mergeProps(api.value.getTriggerProps({ value: String(index) }), {
-              onPointerenter : (event: PointerEvent) => pauses.rest(event, index),
-              onPointerleave : pauses.dwell.stop
+              onPointerenter: (event: PointerEvent) => pauses.rest(event, index),
+              onPointerleave: pauses.dwell.stop
             })}
             aria-label={label}
             class={props.classes.tab}
             style={style}
           >
-            {...(slots.default?.({ index }) ?? [])}
+            {...slots.default?.({ index }) ?? []}
           </button>
         ))}
       </div>
@@ -97,10 +100,10 @@ export function tabPanel(id: string, selected: number): Readonly<Record<string, 
  */
 export function tabsContext(id: string, label: string) {
   return {
-    activationMode : 'automatic' as const,
-    id             : id,
-    ids            : { content: () => panelId(id), trigger: (value: string) => tabId(id, Number(value)) },
-    loopFocus      : true,
-    translations   : { listLabel: label }
+    activationMode: 'automatic' as const,
+    id: id,
+    ids: { content: () => panelId(id), trigger: (value: string) => tabId(id, Number(value)) },
+    loopFocus: true,
+    translations: { listLabel: label }
   }
 }

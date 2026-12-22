@@ -1,12 +1,12 @@
 import type { VNode } from 'vue'
 
 import { SVG_NAMESPACE } from '../../lib/daylight/svg.ts'
-import { tenth }         from '../../lib/daylight/tenth.ts'
+import { tenth } from '../../lib/daylight/tenth.ts'
 
 interface WordStyle {
-  readonly anchor? : 'end' | 'middle'
-  readonly name?   : string
-  readonly size?   : number
+  readonly anchor?: 'end' | 'middle'
+  readonly name?: string
+  readonly size?: number
 }
 
 /**
@@ -14,20 +14,14 @@ interface WordStyle {
  * `label`, with the namespace a frame file needs once an `img` shows it.
  */
 export function plotDrawing(
-  name     : string,
-  label    : string,
-  width    : number,
-  height   : number,
-  children : VNode[]
+  name: string,
+  label: string,
+  width: number,
+  height: number,
+  children: VNode[]
 ): VNode {
   return (
-    <svg
-      aria-label={label}
-      class={name}
-      role="img"
-      viewBox={`0 0 ${width} ${height}`}
-      xmlns={SVG_NAMESPACE}
-    >
+    <svg aria-label={label} class={name} role="img" viewBox={`0 0 ${width} ${height}`} xmlns={SVG_NAMESPACE}>
       {...children}
     </svg>
   )
@@ -39,10 +33,10 @@ export function plotDrawing(
  * accessibility tree.
  */
 export function plotMarks(
-  name     : string | readonly string[],
-  width    : number,
-  height   : number,
-  children : VNode[]
+  name: string | readonly string[],
+  width: number,
+  height: number,
+  children: VNode[]
 ): VNode {
   return (
     <svg aria-hidden class={name} preserveAspectRatio="none" viewBox={`0 0 ${width} ${height}`}>
@@ -57,10 +51,10 @@ export function plotMarks(
  */
 export function plotWords(plain: string) {
   return (
-    text                           : number | string,
-    x                              : number,
-    y                              : number,
-    { anchor, name = plain, size } : WordStyle = {}
+    text: number | string,
+    x: number,
+    y: number,
+    { anchor, name = plain, size }: WordStyle = {}
   ): VNode => (
     <text class={name} dominant-baseline="central" font-size={size} text-anchor={anchor} x={x} y={tenth(y)}>
       {text}

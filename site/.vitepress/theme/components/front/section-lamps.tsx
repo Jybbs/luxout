@@ -1,8 +1,8 @@
 import { defineComponent, shallowRef, useId } from 'vue'
 
 import { SECTIONS } from '../../../lib/config/sections.ts'
-import { layers }   from '../../controls/layers.tsx'
-import { Pauses }   from '../../controls/pauses.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Pauses } from '../../controls/pauses.ts'
 
 /**
  * Holds the lamp a reader has reached, which a mouse resting on a lamp reaches
@@ -11,7 +11,9 @@ import { Pauses }   from '../../controls/pauses.ts'
 class Reach {
   readonly at = shallowRef(0)
 
-  readonly #pauses = new Pauses((index: number) => { this.at.value = index })
+  readonly #pauses = new Pauses((index: number) => {
+    this.at.value = index
+  })
 
   enter(event: PointerEvent, index: number): void {
     this.#pauses.rest(event, index)
@@ -35,7 +37,7 @@ class Reach {
 export const SectionLamps = defineComponent({
   name: 'SectionLamps',
   setup() {
-    const halo  = useId()
+    const halo = useId()
     const plate = useId()
     const reach = new Reach()
 
@@ -75,15 +77,18 @@ export const SectionLamps = defineComponent({
           </ol>
           <div class="section-lamps-plate">
             <div aria-hidden class="section-lamps-pool" />
-            {layers(SECTIONS.map(({ holds, label, slug }, index) => (
-              <div class="section-lamps-holds" id={`${plate}-${index}`}>
-                <p class="m-0 text-[0.92rem]/[1.45] text-ink">
-                  <span class="mr-2.5 widget-caps">{`${numbered(index)} · ${label}`}</span>
-                  {holds}
-                </p>
-                <a class="section-lamps-open" href={`/${slug}/`} tabindex={-1}>{`Open ${label}`}</a>
-              </div>
-            )), at)}
+            {layers(
+              SECTIONS.map(({ holds, label, slug }, index) => (
+                <div class="section-lamps-holds" id={`${plate}-${index}`}>
+                  <p class="m-0 text-[0.92rem]/[1.45] text-ink">
+                    <span class="mr-2.5 widget-caps">{`${numbered(index)} · ${label}`}</span>
+                    {holds}
+                  </p>
+                  <a class="section-lamps-open" href={`/${slug}/`} tabindex={-1}>{`Open ${label}`}</a>
+                </div>
+              )),
+              at
+            )}
           </div>
         </div>
       )

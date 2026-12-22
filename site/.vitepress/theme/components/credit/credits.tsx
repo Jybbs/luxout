@@ -1,9 +1,9 @@
 import { type VNode, defineComponent, useId } from 'vue'
 
-import { type CreditRow, creditRows }        from '../../../lib/credit/credit.ts'
-import { data }                              from '../../../lib/credit/credit.data.ts'
+import { type CreditRow, creditRows } from '../../../lib/credit/credit.ts'
+import { data } from '../../../lib/credit/credit.data.ts'
 import { SEAL, type SealColor, sealDrawing } from '../../../lib/credit/seal-drawing.ts'
-import { codeSpans }                         from '../../controls/code-spans.tsx'
+import { codeSpans } from '../../controls/code-spans.tsx'
 
 /**
  * Sets the seal beside the section's words and the credit's labeled rows,
@@ -29,19 +29,14 @@ export const Credits = defineComponent({
         >
           {...sealDrawing(clip, data, (color: SealColor) => `var(--color-${color})`)}
         </svg>
-        <div class="credits-words [&_p]:m-0 [&_p]:text-muted [&_p]:italic">
-          {...(slots.default?.() ?? [])}
-        </div>
+        <div class="credits-words [&_p]:m-0 [&_p]:text-muted [&_p]:italic">{...slots.default?.() ?? []}</div>
         <dl
           class={[
             'm-0 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2',
             '[&>dd]:m-0 [&>dd]:min-w-0 [&>dd]:[overflow-wrap:anywhere]'
           ]}
         >
-          {...creditRows().flatMap((row) => [
-            <dt class="widget-caps">{row.label}</dt>,
-            <dd>{value(row)}</dd>
-          ])}
+          {...creditRows().flatMap(row => [<dt class="widget-caps">{row.label}</dt>, <dd>{value(row)}</dd>])}
         </dl>
       </div>
     )
@@ -51,7 +46,7 @@ export const Credits = defineComponent({
 function value({ codes, detail, href, value: text }: CreditRow): (VNode | string)[] {
   if (detail) return codeSpans(detail)
 
-  const fields = codes?.flatMap((code, index) => [...index ? [', '] : [], <code>{code}</code>]) ?? []
+  const fields = codes?.flatMap((code, index) => [...(index ? [', '] : []), <code>{code}</code>]) ?? []
 
-  return [...fields, ...fields.length ? [' '] : [], href ? <a href={href}>{text}</a> : text]
+  return [...fields, ...(fields.length ? [' '] : []), href ? <a href={href}>{text}</a> : text]
 }

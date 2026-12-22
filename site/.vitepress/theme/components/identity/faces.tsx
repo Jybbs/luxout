@@ -1,7 +1,7 @@
-import { clamp }                                     from '@vueuse/core'
+import { clamp } from '@vueuse/core'
 import { type ShallowRef, type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { data }              from '../../../lib/identity/identity.data.ts'
+import { data } from '../../../lib/identity/identity.data.ts'
 import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 
 type Axis = Face['axes'][string]
@@ -12,8 +12,8 @@ type Face = (typeof data.faces)[number]
  * and `y` running up.
  */
 interface Point {
-  x : number
-  y : number
+  x: number
+  y: number
 }
 
 /**
@@ -21,8 +21,8 @@ interface Point {
  * that axis.
  */
 interface Setting {
-  opsz? : number
-  wght  : number
+  opsz?: number
+  wght: number
 }
 
 const FACES = data.faces
@@ -39,21 +39,21 @@ const STEP = { fine: 0.02, page: 0.1 } as const
  * across a switch.
  */
 class Pad {
-  readonly at : ShallowRef<Point>
+  readonly at: ShallowRef<Point>
 
   readonly #onKeydown = (event: KeyboardEvent): void => {
-    const step  = event.shiftKey ? STEP.page : STEP.fine
+    const step = event.shiftKey ? STEP.page : STEP.fine
     const moves = {
-      ArrowDown  : { y: -step },
-      ArrowLeft  : { x: -step },
-      ArrowRight : { x: step },
-      ArrowUp    : { y: step },
-      End        : { x: 1 },
-      Home       : { x: -1 },
-      PageDown   : { y: -STEP.page },
-      PageUp     : { y: STEP.page }
+      ArrowDown: { y: -step },
+      ArrowLeft: { x: -step },
+      ArrowRight: { x: step },
+      ArrowUp: { y: step },
+      End: { x: 1 },
+      Home: { x: -1 },
+      PageDown: { y: -STEP.page },
+      PageUp: { y: STEP.page }
     } as Record<string, Partial<Point>>
-    const move  = moves[event.key]
+    const move = moves[event.key]
 
     if (!move) return
 
@@ -144,21 +144,21 @@ class Pad {
 export const FacesBar = defineComponent({
   name: 'FacesBar',
   setup() {
-    const id     = useId()
+    const id = useId()
     const picked = shallowRef(0)
-    const pad    = new Pad(restOf(FACES[0]!))
+    const pad = new Pad(restOf(FACES[0]!))
 
     return () => {
-      const face    = FACES[picked.value]!
+      const face = FACES[picked.value]!
       const setting = spanned(face, pad.at.value)
-      const flat    = !face.axes.opsz
+      const flat = !face.axes.opsz
 
       return (
         <div class="widget faces-bar grid gap-2.5">
           <Tablist
             classes={{
-              list : 'grid auto-cols-[1fr] grid-flow-col gap-0.5 rounded-full p-0.5 ring-1 ring-rule',
-              tab  : [
+              list: 'grid auto-cols-[1fr] grid-flow-col gap-0.5 rounded-full p-0.5 ring-1 ring-rule',
+              tab: [
                 'cursor-pointer rounded-full border-0 bg-transparent px-1 py-1.5 text-[0.7rem]/[1.2]',
                 'whitespace-nowrap text-ink @sm:px-2 @sm:text-[0.8rem]/[1.2]',
                 'transition-colors duration-(--timing-hover) data-selected:bg-ink data-selected:text-ground'
@@ -166,9 +166,11 @@ export const FacesBar = defineComponent({
             }}
             id={id}
             label="Faces"
-            onSelect={(index: number) => { picked.value = index }}
+            onSelect={(index: number) => {
+              picked.value = index
+            }}
             selected={picked.value}
-            tabs={FACES.map((each) => ({ label: each.family, style: { fontFamily: familyOf(each) } }))}
+            tabs={FACES.map(each => ({ label: each.family, style: { fontFamily: familyOf(each) } }))}
           >
             {{
               default: ({ index }: { index: number }) => [
@@ -252,7 +254,7 @@ function proof(face: Face, setting: Setting): VNode {
  */
 function restOf(face: Face): Point {
   const { opsz, wght } = face.axes
-  const share          = (axis: Axis) => (axis.default - axis.min) / (axis.max - axis.min)
+  const share = (axis: Axis) => (axis.default - axis.min) / (axis.max - axis.min)
 
   return { x: share(wght!), y: opsz ? share(opsz) : 0.5 }
 }
@@ -262,17 +264,19 @@ function restOf(face: Face): Point {
  * axes so the optical size holds whatever size the text is set at.
  */
 function sample(face: Face, setting: Setting, text: string, size: string): VNode {
-  const axes = Object.entries(setting).map(([tag, value]) => `'${tag}' ${Math.round(value)}`).join(', ')
+  const axes = Object.entries(setting)
+    .map(([tag, value]) => `'${tag}' ${Math.round(value)}`)
+    .join(', ')
 
   return (
     <span
       class="block min-w-0 text-ink"
       style={{
-        fontFamily            : familyOf(face),
-        fontSize              : size,
-        fontVariationSettings : axes,
-        lineHeight            : '1.2',
-        textTransform         : capitals(face) ? 'uppercase' : 'none'
+        fontFamily: familyOf(face),
+        fontSize: size,
+        fontVariationSettings: axes,
+        lineHeight: '1.2',
+        textTransform: capitals(face) ? 'uppercase' : 'none'
       }}
     >
       {text}
@@ -312,7 +316,7 @@ function settingText({ opsz, wght }: Setting): string {
  */
 function spanned(face: Face, { x, y }: Point): Setting {
   const { opsz, wght } = face.axes
-  const along          = (axis: Axis, share: number) => axis.min + (axis.max - axis.min) * share
+  const along = (axis: Axis, share: number) => axis.min + (axis.max - axis.min) * share
 
-  return { wght: along(wght!, x), ...opsz && { opsz: along(opsz, y) } }
+  return { wght: along(wght!, x), ...(opsz && { opsz: along(opsz, y) }) }
 }

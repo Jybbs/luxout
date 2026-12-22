@@ -1,17 +1,17 @@
-import { useToggle }                                      from '@vueuse/core'
+import { useToggle } from '@vueuse/core'
 import { type VNode, defineComponent, shallowRef, useId } from 'vue'
 
-import { data }                           from '../../../lib/daylight/cloud-steps.data.ts'
-import { Speech }                         from '../../../lib/motion/speech.ts'
-import { Disclosure }                     from '../../controls/disclosure.tsx'
-import { layers }                         from '../../controls/layers.tsx'
-import { plotMarks }                      from '../../controls/plot-marks.tsx'
+import { data } from '../../../lib/daylight/cloud-steps.data.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { Disclosure } from '../../controls/disclosure.tsx'
+import { layers } from '../../controls/layers.tsx'
+import { plotMarks } from '../../controls/plot-marks.tsx'
 import { OVERLAY, PlotSlider, plotSpans } from '../../controls/plot-slider.tsx'
 
 const { floor, hours, opens, steps, strip } = data
 
 const DASHED = 'outline-1 -outline-offset-1 outline-geometry outline-dashed'
-const MARKS  = [
+const MARKS = [
   'the-cloud-factor-marks absolute inset-0 size-full',
   '[&_:is(path,rect)]:[vector-effect:non-scaling-stroke]'
 ]
@@ -19,9 +19,9 @@ const MARKS  = [
  * The utilities filling each mark a bar and a swatch of the key draw in.
  */
 const FILLS = {
-  borrowed : `bg-cloud-borrowed ${DASHED}`,
-  clear    : 'bg-sky-fill inset-ring inset-ring-ink',
-  forecast : 'bg-forecast'
+  borrowed: `bg-cloud-borrowed ${DASHED}`,
+  clear: 'bg-sky-fill inset-ring inset-ring-ink',
+  forecast: 'bg-forecast'
 }
 const KEYS = [
   { mark: 'clear', word: 'A clear sky’s sunlight' },
@@ -39,19 +39,19 @@ const SPANS = plotSpans([{ left: strip.pitch / 2, right: strip.width - strip.pit
  * behind it is open.
  */
 class StepPicker {
-  readonly id     = useId()
-  readonly index  = shallowRef(opens)
-  readonly open   = shallowRef(false)
-  readonly how    = new Disclosure(this.id, this.open, useToggle(this.open))
-  readonly root   = shallowRef<HTMLElement>()
+  readonly id = useId()
+  readonly index = shallowRef(opens)
+  readonly open = shallowRef(false)
+  readonly how = new Disclosure(this.id, this.open, useToggle(this.open))
+  readonly root = shallowRef<HTMLElement>()
   readonly speech = new Speech(this.root)
   readonly slider = new PlotSlider({
-    count : steps.length,
-    label : 'Forecast step',
-    page  : 4,
-    text  : (value) => steps[value]!.text,
-    value : () => this.index.value,
-    set   : (value) => {
+    count: steps.length,
+    label: 'Forecast step',
+    page: 4,
+    text: value => steps[value]!.text,
+    value: () => this.index.value,
+    set: value => {
       const step = steps[value]!
 
       this.index.value = value
@@ -72,7 +72,7 @@ export const TheCloudFactor = defineComponent({
 
     return () => {
       const index = picker.index.value
-      const step  = steps[index]!
+      const step = steps[index]!
 
       return (
         <div class="widget the-cloud-factor grid gap-4" ref={picker.root}>
@@ -91,15 +91,12 @@ export const TheCloudFactor = defineComponent({
           </div>
           <div class="grid gap-1.5 pt-2">
             <span class="widget-caps">Each 15-minute step’s share · pick one</span>
-            <div
-              class="the-cloud-factor-strip relative"
-              style={{ ...SPANS, height: `${strip.height}px` }}
-            >
+            <div class="the-cloud-factor-strip relative" style={{ ...SPANS, height: `${strip.height}px` }}>
               {stripMarks(index)}
               {...hours.map(({ word, x }) => (
                 <span
                   class="widget-hour top-[33px] -translate-x-1/2 last:-translate-x-full"
-                  style={{ left: `${x / strip.width * 100}%` }}
+                  style={{ left: `${(x / strip.width) * 100}%` }}
                 >
                   {word}
                 </span>
@@ -137,7 +134,9 @@ function barRow(kind: 'clear' | 'forecast', name: string, step: (typeof steps)[n
       />
     </span>,
     <span
-      class="the-cloud-factor-value widget-num text-right text-[0.84rem]/[1.3] font-medium whitespace-nowrap"
+      class={
+        'the-cloud-factor-value widget-num text-right text-[0.84rem]/[1.3] font-medium ' + 'whitespace-nowrap'
+      }
     >
       {step[kind]}
     </span>
