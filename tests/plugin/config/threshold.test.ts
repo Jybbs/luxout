@@ -84,18 +84,27 @@ it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat
 )
 
 it('marks no name the launch accepts, answering alike with and without the u flag', () => {
-  const patterns = ['', 'u'].map((flags) => new RegExp(fields.name.pattern, flags))
-  const wrong    = []
+  const plain           = new RegExp(fields.name.pattern)
+  const unicode         = new RegExp(fields.name.pattern, 'u')
+  const wrong: string[] = []
+  const judge           = (name: string): void => {
+    const taken = plain.test(name)
+    const apart = taken !== unicode.test(name)
 
-  for (let point = 0; point <= 0x10FFFF; point++) {
-    const character = String.fromCodePoint(point)
+    if (apart || (!taken && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
+      wrong.push(name)
+    }
+  }
 
-    for (const name of [character, `a${character}a`]) {
-      const [plain, unicode] = patterns.map((pattern) => pattern.test(name))
+  for (let first = 0; first <= 0x10FFFF; first += 256) {
+    const run    = Array.from({ length: 256 }, (_, offset) => String.fromCodePoint(first + offset))
+    const joined = `a${run.join('')}a`
 
-      if (plain !== unicode || (!plain && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
-        wrong.push(name)
-      }
+    run.forEach(judge)
+
+    // The pattern refuses any name holding a refused character, so a run both flags take holds none.
+    if (!plain.test(joined) || !unicode.test(joined)) {
+      run.forEach((character) => judge(`a${character}a`))
     }
   }
 
