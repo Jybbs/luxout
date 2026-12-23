@@ -6,6 +6,7 @@ import { plant, test }         from '../../../common/scratch.js'
 import { type Answer, sync }   from '../../../common/sync.js'
 
 interface Setup {
+  accept? : string
   audit?  : Record<string, unknown>
   ignore? : string
   live?   : Record<string, unknown>
@@ -28,6 +29,8 @@ const PATCHED   = (fixed: string | null): unknown => ({
   vulnerabilities: [{ first_patched_version: fixed, package: { name: 'engine.io' } }]
 })
 const REPORT    = { unchecked: [], vulnerabilities: [] }
+const STALE     = `\`${ADVISORY} engine.io tests/plugin/homebridge\` matches no advisory, `
+                + 'so delete it from `AUDIT_ACCEPT` in .mise/config.toml\n'
 const TOOL      = {
   aliases  : [],
   fixed    : ['1.8.3'],
@@ -45,11 +48,12 @@ const json = (value: unknown, status = 0): Answer => ({ status, stdout: JSON.str
  * Runs the task over stand-ins for `mise` and `bun`, where `tools` lists the
  * pins `mise ls` reports, `mise` answers `mise audit`, and `audit` maps each
  * package directory to the report `bun audit` prints there, answered with
- * `ignore` as the `AUDIT_IGNORE` variable and `live` as the stand-in `gh`.
+ * `accept` as the `AUDIT_ACCEPT` variable, `ignore` as the `AUDIT_IGNORE`
+ * variable, and `live` as the stand-in `gh`.
  */
 async function audit(
   scratch : string,
-  { audit = {}, ignore = '', live = {}, mise = json(REPORT), tools = LIST } : Setup = {}
+  { accept = '', audit = {}, ignore = '', live = {}, mise = json(REPORT), tools = LIST } : Setup = {}
 ) {
   await plant(scratch, VET)
 
@@ -63,7 +67,7 @@ async function audit(
         json(audit[dir] ?? {}, dir in audit ? 1 : 0)
       ]))
     },
-    env  : { AUDIT_IGNORE: ignore },
+    env  : { AUDIT_ACCEPT: accept, AUDIT_IGNORE: ignore },
     live : live
   })
 
@@ -197,6 +201,69 @@ describe.concurrent('lock:audit', () => {
     })
 
     expect(run).toMatchObject({ looked: [], status, stderr: message })
+  })
+
+  test.for([
+    { dir: 'tests/plugin/homebridge', id: ADVISORY, name: 'engine.io', status: 0 },
+    { dir: 'tests/plugin/homebridge', id: 'GHSA-dddd-eeee-ffff', name: 'engine.io', status: 1 },
+    { dir: 'tests/plugin/homebridge', id: ADVISORY, name: 'socket.io', status: 1 },
+
+    ...PACKAGES
+      .filter((dir) => dir !== 'tests/plugin/homebridge')
+      .map((dir) => ({ dir, id: ADVISORY, name: 'engine.io', status: 1 }))
+  ])('exits $status on an accepted advisory list given $id against $name in $dir', async (
+    { dir, id, name, status },
+    { expect, scratch }
+  ) => {
+    const found = { [name]: [{ url: `https://github.com/advisories/${id}`, vulnerable_versions: '<6.6.12' }] }
+    const run   = await audit(scratch, {
+      accept : `\n${ADVISORY} engine.io tests/plugin/homebridge Reaches only a developer's machine\n`,
+      audit  : { [dir]: found }
+    })
+
+    expect(run).toMatchObject({
+      looked : [],
+      status : status,
+      stderr : status
+        ? `\`${id}\` advises against \`${name}\` in ${dir}, affecting <6.6.12\n${STALE}`
+        : ''
+    })
+  })
+
+  test('fails on a stale accepted entry, whose advisory no lockfile reports', async ({
+    expect,
+    scratch
+  }) => {
+    const run = await audit(scratch, {
+      accept : `${ADVISORY} engine.io tests/plugin/homebridge Reaches only a developer's machine\n`
+    })
+
+    expect(run).toMatchObject({ status: 1, stderr: STALE })
+  })
+
+  test('fails on an extra accepted entry beside one that matches', async ({ expect, scratch }) => {
+    const run = await audit(scratch, {
+      accept : `${ADVISORY} engine.io tests/plugin/homebridge Reaches only a developer's machine\n`
+             + `${ADVISORY} socket.io tests/plugin/homebridge Matches nothing\n`,
+      audit  : { 'tests/plugin/homebridge': FOUND }
+    })
+
+    expect(run).toMatchObject({ status: 1, stderr: STALE.replace('engine.io', 'socket.io') })
+  })
+
+  test.for([
+    { label: 'a lockfile', setup: { audit: { 'tests/plugin/homebridge': [] } }, status: 1 },
+    { label: 'the pinned tools', setup: { mise: { status: 1, stdout: 'error' } }, status: 5 }
+  ])('calls no accepted entry stale where the audit of $label fails', async (
+    { setup, status },
+    { expect, scratch }
+  ) => {
+    const run = await audit(scratch, {
+      ...setup,
+      accept : `${ADVISORY} engine.io tests/plugin/homebridge Reaches only a developer's machine\n`
+    })
+
+    expect(run).toMatchObject({ status, stderr: expect.not.stringContaining('matches no advisory') })
   })
 
   test('fails an advisory the list leaves out though it ignores another', async ({ expect, scratch }) => {

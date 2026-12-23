@@ -92,7 +92,7 @@ export class ForecastClient extends OpenMeteoClient {
     const key   = `${place.latitude},${place.longitude}`
     let outcome = await this.#send(place, !this.#offGrid.has(key), signal)
 
-    if (outcome instanceof FetchFailure && outcome.offGrid) {
+    if (!signal.aborted && outcome instanceof FetchFailure && outcome.offGrid) {
       this.#offGrid.add(key)
       outcome = await this.#send(place, false, signal)
     }

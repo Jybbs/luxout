@@ -267,6 +267,47 @@ it('multiplies the forecast’s global sunlight by the Perez efficacy, interpola
     .toBeGreaterThan(morning.irradiances[8]! * 90)
 })
 
+it.each(['dew_point_2m', 'diffuse_radiation_instant', 'direct_normal_irradiance_instant'] as const)(
+  'keeps the cloud factor but skips Perez on both sides of a missing %s',
+  (field) => {
+    const steps  = dawn.minutely_15
+    const values = steps[field].map((value, index) => index === 9 ? null : value)
+    const gapped = derive(parsed({ minutely_15: { ...steps, [field]: values } }, delhi))
+    const full   = derive(morning)
+
+    for (const offset of [-STEP / 2, 0, STEP / 2]) {
+      const instant = new Date(morning.times[9]! + offset)
+
+      expect(gapped.at(instant)).toEqual(full.at(instant))
+      expect(full.perez(instant)).toBeGreaterThan(0)
+      expect(gapped.perez(instant)).toBeUndefined()
+    }
+    for (const index of [8, 10]) {
+      const instant = new Date(morning.times[index]!)
+
+      expect(gapped.perez(instant)).toBeCloseTo(full.perez(instant)!)
+    }
+  }
+)
+
+it('leaves a shortwave gap in both readings even when every Perez input is present', () => {
+  const steps = dawn.minutely_15
+  const short = morning.irradiances.with(9, null)
+  const cloud = derive(parsed({ minutely_15: { ...steps, shortwave_radiation_instant: short } }, delhi))
+  const gap   = morning.times[9]!
+
+  expect(cloud.steps.map(({ time }) => time)).toEqual(morning.times.filter((time) => time !== gap))
+  expect(cloud.nearest(gap).map(({ time }) => time)).not.toContain(gap)
+  for (const offset of [-STEP / 2, 0, STEP / 2]) {
+    expect(cloud.at(new Date(gap + offset))).toBeUndefined()
+    expect(cloud.perez(new Date(gap + offset))).toBeUndefined()
+  }
+  const next = new Date(gap + STEP)
+
+  expect(cloud.at(next)?.factor).toBeCloseTo(derive(morning).at(next)!.factor)
+  expect(cloud.perez(next)).toBeCloseTo(derive(morning).perez(next)!)
+})
+
 it.each([
   { instant: '2026-10-10T23:00:00Z', name: 'an instant before the window' },
   { instant: '2026-10-11T00:07:30Z', name: 'a step with the sun below the horizon' }

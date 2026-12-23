@@ -30,6 +30,10 @@ it('gives no efficacy where the fit turns negative', () => {
   expect(perezEfficacy({ ...CLEAR, diffuse: 1e9 })).toBeUndefined()
 })
 
+it.each(['dewPoint', 'diffuse', 'direct'])('gives no efficacy with a missing %s', (field) => {
+  expect(perezEfficacy({ ...CLEAR, [field]: null })).toBeUndefined()
+})
+
 it.each([
   { name: 'no diffuse sunlight', sky: { ...CLEAR, diffuse: 0 } },
   { name: 'the sun at the horizon', sky: { ...CLEAR, altitude: 0 } },

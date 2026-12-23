@@ -7,7 +7,8 @@ import { Place } from '../config/place.js'
  */
 type Bracket = readonly [before: number, after: number]
 
-type Steps = v.Infer<typeof forecastBody>['minutely_15']
+type Measurements = readonly (number | null)[]
+type Steps        = v.Infer<typeof forecastBody>['minutely_15']
 
 /**
  * The `minutely_15` variables a window holds beside the step times.
@@ -21,13 +22,15 @@ export const FORECAST_FIELDS = [
 const STEP        = 900  // The seconds between two `minutely_15` steps
 const storedPlace = v.object({ latitude: v.number(), longitude: v.number() })
   .map(({ latitude, longitude }) => new Place(latitude, longitude))
+const finite       = v.number().assert(Number.isFinite)
+const measurements = v.array(finite.nullable())
 const forecastBody = v.object({
   minutely_15: v.object({
-    dew_point_2m                     : v.array(v.number()),
-    diffuse_radiation_instant        : v.array(v.number()),
-    direct_normal_irradiance_instant : v.array(v.number()),
-    shortwave_radiation_instant      : v.array(v.number()),
-    time                             : v.array(v.number())
+    dew_point_2m                     : measurements,
+    diffuse_radiation_instant        : measurements,
+    direct_normal_irradiance_instant : measurements,
+    shortwave_radiation_instant      : measurements,
+    time                             : v.array(finite)
   })
     .assert(
       (steps) => FORECAST_FIELDS.every((field) => steps[field].length === steps.time.length),
@@ -42,13 +45,13 @@ const forecastBody = v.object({
 /**
  * Holds the shortwave, diffuse, and direct normal irradiance Open-Meteo
  * forecasts at the ground for a place, beside its dew point, one value per
- * 15-minute step.
+ * 15-minute step. A missing measurement keeps its slot as `null`.
  */
 export class ForecastWindow {
-  readonly dewPoints   : readonly number[]  // Degrees Celsius, one per step
-  readonly diffuses    : readonly number[]  // Watts per square meter on a horizontal surface, one per step
-  readonly directs     : readonly number[]  // Watts per square meter normal to the sun's rays, one per step
-  readonly irradiances : readonly number[]  // Watts per square meter on a horizontal surface, one per step
+  readonly dewPoints   : Measurements       // Degrees Celsius
+  readonly diffuses    : Measurements       // Watts per square meter on a horizontal surface
+  readonly directs     : Measurements       // Watts per square meter normal to the sun's rays
+  readonly irradiances : Measurements       // Watts per square meter on a horizontal surface
   readonly place       : Place
   readonly times       : readonly number[]  // Milliseconds since the Unix epoch, one per step
 
@@ -82,18 +85,47 @@ export class ForecastWindow {
   }
 
   /**
-   * Finds the indices of the first two adjacent steps whose times hold
-   * `instant` between them, either end included.
+   * Finds two adjacent steps with shortwave irradiance that bracket `instant`.
+   * At an exact step either pair can qualify, including when a calculation
+   * needs additional inputs at both steps.
    */
-  bracket(instant: Date): Bracket | undefined {
+  bracket(instant: Date, usable?: (index: number) => boolean): Bracket | undefined {
     const time  = instant.getTime()
-    const index = this.times.findIndex((step, i) => step <= time && time <= (this.times[i + 1] ?? -Infinity))
+    const has   = (index: number) => this.irradiances[index] !== null && (!usable || usable(index))
+    const index = this.times.findIndex((step, i) =>
+      step <= time && time <= (this.times[i + 1] ?? -Infinity) && has(i) && has(i + 1)
+    )
 
     return index < 0 ? undefined : [index, index + 1]
   }
 
-  covers(instant: Date): boolean {
-    return this.bracket(instant) !== undefined
+  /** Whether usable pairs cover the whole interval, including its endpoints. */
+  covers(instant: Date, through?: Date): boolean {
+    if (!this.bracket(instant)) return false
+    if (!through) return true
+
+    return this.bracket(through) !== undefined && this.times.every((time, index) =>
+      time < instant.getTime() || time > through.getTime() || this.irradiances[index] !== null
+    )
+  }
+
+  /**
+   * Returns this window with each missing measurement taken from `held` wherever
+   * it has that measurement at the same step.
+   */
+  filledFrom(held: ForecastWindow): ForecastWindow {
+    const indices = new Map(held.times.map((time, index) => [time, index]))
+    const at      = this.times.map((time) => indices.get(time) ?? -1)
+    const filled  = (values: Measurements, spares: Measurements) =>
+      values.map((value, index) => value ?? spares[at[index] ?? -1] ?? null)
+
+    return new ForecastWindow(this.place, {
+      dew_point_2m                     : filled(this.dewPoints, held.dewPoints),
+      diffuse_radiation_instant        : filled(this.diffuses, held.diffuses),
+      direct_normal_irradiance_instant : filled(this.directs, held.directs),
+      shortwave_radiation_instant      : filled(this.irradiances, held.irradiances),
+      time                             : this.times.map((time) => time / 1000)
+    })
   }
 
   /**

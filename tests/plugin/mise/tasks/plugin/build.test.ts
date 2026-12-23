@@ -1,5 +1,6 @@
 /** @module-tag spawns */
-import { copyFile, cp, readFile, readdir, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, cp, readFile, readdir, stat, symlink, unlink, utimes, writeFile }
+  from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { describe } from 'vitest'
@@ -23,8 +24,10 @@ const LATER   = new Date('2030-01-01T00:00:00Z')
  */
 async function checkout(scratch: string): Promise<() => Promise<string>> {
   await plant(scratch, {
+    'bun.lock'                 : '{}',
     'package.json'             : '{ "type": "module" }',
-    'src/index.ts'             : 'export const lux = 1\n',
+    'src/index.ts'             : "export { reading } from './sensor/reading.js'\nexport const lux = 1\n",
+    'src/sensor/reading.ts'    : 'export const reading = 500\n',
     'src/ui/public/index.css'  : '',
     'src/ui/public/index.html' : '',
     'src/ui/public/index.ts'   : "document.title = 'Fixture'\n"
@@ -115,4 +118,32 @@ describe.concurrent('plugin:build', () => {
 
     expect(await build()).toMatch(/lux = 2/)
   })
+
+  test.for(['bun.lock', '.mise/bin/tsc', '.mise/config.toml', '.mise/mise.lock', 'src/tsconfig.json'])(
+    'rebuilds after a change to %s even when skipping dependencies',
+    async (input, { expect, scratch }) => {
+      const build = await checkout(scratch)
+      const entry = join(scratch, 'dist', 'index.js')
+      const built = (await stat(entry)).mtimeMs
+
+      await appendFile(join(scratch, input), '\n')
+      await build()
+
+      expect((await stat(entry)).mtimeMs).toBeGreaterThan(built)
+    }
+  )
+
+  test.for(['sensor/reading.js', 'ui/public/index.css', 'ui/public/index.html', 'ui/public/index.js'])(
+    'restores a missing dist/%s even when the sources have not changed',
+    async (path, { expect, scratch }) => {
+      const build    = await checkout(scratch)
+      const output   = join(scratch, 'dist', path)
+      const contents = await readFile(output)
+
+      await unlink(output)
+      await build()
+
+      await expect(readFile(output)).resolves.toEqual(contents)
+    }
+  )
 })

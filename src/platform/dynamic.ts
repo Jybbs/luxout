@@ -64,8 +64,9 @@ export class LuxoutPlatform implements DynamicPlatformPlugin {
   }
 
   async #launch(): Promise<void> {
-    const { generate } = this.#api.hap.uuid
-    const outside      = generate(OUTSIDE.serial)
+    const { Characteristic, Service } = this.#api.hap
+    const { generate }               = this.#api.hap.uuid
+    const outside                    = generate(OUTSIDE.serial)
 
     if (this.#settings === undefined) {
       for (const accessory of this.#accessories.values()) {
@@ -116,11 +117,23 @@ export class LuxoutPlatform implements DynamicPlatformPlugin {
       .filter((accessory) => !this.#accessories.has(accessory.UUID))
       .toArray()
 
+    // HAP counts UTF-16 units. Restore names it shortened at construction,
+    // leaving the names of cached accessories and services as the user set them.
+    for (const accessory of fresh) {
+      const { displayName } = accessory
+
+      for (const type of [Service.AccessoryInformation, Service.OccupancySensor]) {
+        const name = accessory.getService(type)?.getCharacteristic(Characteristic.Name)
+
+        if (name?.props.maxLen !== undefined && displayName.length > name.props.maxLen) {
+          name.setProps({ maxLen: displayName.length }).updateValue(displayName)
+        }
+      }
+    }
+
     if (stale.length > 0) this.#api.unregisterPlatformAccessories(manifest.name, schema.pluginAlias, stale)
     if (fresh.length > 0) this.#api.registerPlatformAccessories(manifest.name, schema.pluginAlias, fresh)
 
-    await schedule.start(this.#shutdown.signal)
-
-    reading.start(this.#shutdown.signal)
+    await schedule.start(this.#shutdown.signal, () => reading.start(this.#shutdown.signal))
   }
 }

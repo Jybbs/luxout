@@ -77,6 +77,29 @@ it('sends no second request for a failure other than the refusal of RRFS', async
   expect(sent).toHaveBeenCalledOnce()
 })
 
+it('sends no Best Match request for an RRFS refusal arriving after shutdown', async () => {
+  const sent       = refusedOnce()
+  const controller = new AbortController()
+  const pending    = new ForecastClient(sent).fetch(place, controller.signal)
+
+  controller.abort()
+
+  await expect(pending).resolves.toBeUndefined()
+  expect(sent).toHaveBeenCalledOnce()
+})
+
+it('retains a null step in a forecast returned over the wire', async () => {
+  const steps = forecast.minutely_15
+  const short = steps.shortwave_radiation_instant.map((value, index) => index === 5 ? null : value)
+  const body  = { minutely_15: { ...steps, shortwave_radiation_instant: short } }
+  const sent  = answering(Response.json(body))
+
+  await expect(new ForecastClient(sent).fetch(place)).resolves.toMatchObject({
+    irradiances : short,
+    times       : steps.time.map((seconds) => seconds * 1000)
+  })
+})
+
 it('returns the window Open-Meteo sends for the place', async () => {
   const window = await new ForecastClient(answering(Response.json(forecast))).fetch(place)
 

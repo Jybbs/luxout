@@ -106,7 +106,8 @@ test.for([
 ])(
   'fetches each hour at the drawn second and minute of the UTC hour on a host in $zone',
   async ({ now, sent: expected, zone }, { log, reading, shutdown, store }) => {
-    const { fetch, sent } = served(answer)
+    const current         = spaced(Array(28).fill(300), delhi, now)
+    const { fetch, sent } = served(() => Response.json(current))
 
     vi.stubEnv('TZ', zone)
     vi.setSystemTime(new Date(now))
@@ -127,6 +128,80 @@ test(
 
     expect(reading.use.mock.calls).toEqual([[held], [fresh]])
     expect(await stored(store)).toEqual(fresh)
+  }
+)
+
+test(
+  'keeps the held values for the steps a new forecast leaves empty, in memory and on disk',
+  async ({ log, reading, shutdown, store }) => {
+    const start  = '2026-10-11T02:00:00Z'
+    const gapped = spaced(Array<number | null>(28).fill(300).with(6, null), delhi, start)
+    const filled = spaced(Array(28).fill(300).with(6, 400), delhi, start)
+
+    await store.write(held)
+    await scheduled(served(() => Response.json(gapped)).fetch, log, reading, store).start(shutdown.signal)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+
+    expect(reading.use.mock.calls).toEqual([[held], [filled]])
+    expect(await stored(store)).toEqual(filled)
+  }
+)
+
+test.for([
+  { name: 'empty',          steps: [],                     time: '02:30' },
+  { name: 'a single step',  steps: [200],                  time: '02:37' },
+  { name: 'in the past',    steps: [200, 200],             time: '02:15' },
+  { name: 'in the future',  steps: [200, 200],             time: '03:30' },
+  { name: 'missing a step', steps: [200, 200, null, 200], time: '02:00' }
+])(
+  'retries a response that is $name without replacing the held window in memory or on disk',
+  async ({ steps, time }, { log, reading, shutdown, store }) => {
+    const unusable        = spaced(steps, delhi, `2026-10-11T${time}:00Z`)
+    const { fetch, sent } = served(() => Response.json(unusable))
+
+    await store.write(held)
+    await scheduled(fetch, log, reading, store).start(shutdown.signal)
+    await vi.advanceTimersByTimeAsync(89 * MINUTE)
+
+    expect(sent).toHaveLength(6)
+    expect(sent.slice(0, 3)).toEqual([
+      '2026-10-11T02:37:20.000Z', '2026-10-11T02:38:20.000Z', '2026-10-11T02:40:20.000Z'
+    ])
+    expect(log.warn).toHaveBeenCalledTimes(6)
+    expect(reading.use.mock.calls).toEqual([[held]])
+    expect(vi.spyOn(store, 'write')).toHaveBeenCalledOnce()
+    expect(await stored(store)).toEqual(held)
+  }
+)
+
+test.for([
+  { name: 'first', steps: [0, 100, null], time: '02:00' },
+  { name: 'last',  steps: [null, 100, 0], time: '01:30' }
+])(
+  'takes a usable pair at its $name endpoint with a gap elsewhere and stops retrying',
+  async ({ steps, time }, { log, reading, shutdown, store }) => {
+    const window    = spaced(steps, delhi, `2026-10-11T${time}:00Z`)
+    const { fetch } = served((index) => Response.json(index === 0 ? spaced([], delhi, 0) : window))
+
+    vi.setSystemTime(new Date('2026-10-11T01:59:00Z'))
+    await scheduled(fetch, log, reading, store).start(shutdown.signal)
+    await vi.advanceTimersByTimeAsync(5 * MINUTE)
+
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(reading.use).toHaveBeenCalledExactlyOnceWith(window)
+    expect(await stored(store)).toEqual(window)
+  }
+)
+
+test(
+  'refreshes a stored window with a gap before the first hourly fetch while serving its current pair',
+  async ({ log, reading, shutdown, store }) => {
+    const current = spaced([400, 400, null, 400, 400], delhi, '2026-10-11T02:00:00Z')
+
+    await store.write(current)
+    await scheduled(served(answer).fetch, log, reading, store, [0, 50]).start(shutdown.signal)
+
+    expect(reading.use.mock.calls).toEqual([[current], [fresh]])
   }
 )
 

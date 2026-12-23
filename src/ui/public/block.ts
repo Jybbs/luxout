@@ -1,6 +1,21 @@
+import * as v                from '@badrap/valita'
 import type { PluginConfig } from '@homebridge/plugin-ui-utils/ui.interface'
 
+import schema                      from '../../../config.schema.json' with { type: 'json' }
+import { bounded }                 from '../../config/fields.js'
 import { type Coordinates, Match } from './match.js'
+
+const { latitude, longitude } = schema.schema.properties
+const changes = v.array(v.object({
+  latitude  : bounded(latitude).optional(),
+  longitude : bounded(longitude).optional(),
+  place     : v.object({
+    country : v.string().optional(),
+    name    : v.string(),
+    region  : v.string().optional()
+  }).optional(),
+  platform : v.string().optional()
+}).assert((block) => (block.latitude === undefined) === (block.longitude === undefined)))
 
 /**
  * Holds the plugin's block as the Homebridge UI last reported it, every key the
@@ -9,6 +24,17 @@ import { type Coordinates, Match } from './match.js'
  */
 export class PluginBlock {
   readonly #block: PluginConfig
+
+  /** Reads a configChanged message, retaining the rest of the form untouched. */
+  static changed(alias: string, data: unknown): PluginBlock | undefined {
+    const parsed = changes.try(data, { mode: 'passthrough' })
+
+    if (!parsed.ok) return undefined
+
+    const platform = parsed.value[0]?.platform
+
+    return platform === undefined || platform === alias ? PluginBlock.from(alias, parsed.value) : undefined
+  }
 
   /**
    * Takes the first of the blocks the Homebridge UI reports, or a new block on
@@ -49,6 +75,15 @@ export class PluginBlock {
          : undefined
   }
 
+  /** Matches the whole JSON form even if Homebridge reordered its keys. */
+  get snapshot(): string {
+    return JSON.stringify(this.#block, (_, value: unknown) => {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+
+      return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b)))
+    })
+  }
+
   /**
    * Builds a copy of the block keeping `coordinates`, with the name, the
    * region, and the country of `match` under `place`, or with `place` cleared
@@ -60,5 +95,28 @@ export class PluginBlock {
     const place = match && { country: match.country, name: match.name, region: match.region }
 
     return new PluginBlock({ ...this.#block, ...coordinates, place })
+  }
+
+  sameLocation(other: PluginBlock): boolean {
+    return this.coordinates?.latitude === other.coordinates?.latitude
+        && this.coordinates?.longitude === other.coordinates?.longitude
+        && this.match?.label === other.match?.label
+  }
+
+  /**
+   * Keeps edits reported by the form where a later read still returns the
+   * previous value. A field that changed in the read takes its newer value.
+   */
+  withEdits(previous: PluginBlock, edits: PluginBlock): PluginBlock {
+    const block = { ...this.#block }
+
+    for (const key of Object.keys({ ...previous.#block, ...edits.#block })) {
+      if (JSON.stringify(block[key]) !== JSON.stringify(previous.#block[key])) continue
+
+      if (Object.hasOwn(edits.#block, key)) block[key] = edits.#block[key]
+      else delete block[key]
+    }
+
+    return new PluginBlock(block)
   }
 }
