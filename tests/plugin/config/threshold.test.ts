@@ -13,6 +13,17 @@ const lux = fc.double({ max: 100000, min: 0.0001, noNaN: true })
 const DARK = { name: 'Dark Outside', offLux: fields.offLux.placeholder, onLux: fields.onLux.placeholder }
 const levels = Object.entries(fields).flatMap(([key, field]) => ('minimum' in field ? { key, ...field } : []))
 
+/**
+ * Whether the settings form takes `name`, first compiling its pattern without
+ * the `u` flag, as the form's fields do, and then with it, as its validator does.
+ */
+function formAccepts(name: string): boolean[] {
+  return ['', 'u'].map(
+    flags =>
+      Array.from(name).length <= fields.name.maxLength && new RegExp(fields.name.pattern, flags).test(name)
+  )
+}
+
 it('holds the name and both levels an entry sets', () => {
   expect(thresholdEntry(GLARE)).toMatchObject(GLARE)
 })
@@ -51,6 +62,62 @@ it.each(levels)('bounds $key to the range CurrentAmbientLightLevel accepts', ({ 
   expect({ maximum, minimum }).toEqual({ maximum: props.maxValue, minimum: props.minValue })
 })
 
+it('requires a name on each threshold in the form and at launch', () => {
+  expect(schema.schema.properties.thresholds.items.required).toEqual(['name'])
+  expect(fields.name).toMatchObject({ maxLength: 47, minLength: 1, type: 'string' })
+  expect(ThresholdEntry.parse({}, 0)).toBeInstanceOf(ThresholdFault)
+})
+
+it('gives the name’s rule in the words of its description where the form refuses a name', () => {
+  const [, rule] = fields.name.description.split('. It ')
+
+  expect(fields.name.validationMessages).toEqual({
+    maxLength: expect.stringContaining('{{maximumLength}}'),
+    pattern: `A name ${rule}`,
+    required: expect.any(String)
+  })
+})
+
+it.each(['', '  ', ' Porch', 'Hall 2.', 'Dusk’', 'N'.repeat(48), '𝒜'.repeat(48)])(
+  'rejects %j in the form and at launch',
+  name => {
+    expect(formAccepts(name)).toEqual([false, false])
+    expect(ThresholdEntry.parse({ name }, 0)).toBeInstanceOf(ThresholdFault)
+  }
+)
+
+it(
+  'marks no name the launch accepts, answering alike with and without the u flag',
+  { timeout: 30_000 },
+  () => {
+    const plain = new RegExp(fields.name.pattern)
+    const unicode = new RegExp(fields.name.pattern, 'u')
+    const wrong: string[] = []
+    const judge = (name: string): void => {
+      const taken = plain.test(name)
+      const apart = taken !== unicode.test(name)
+
+      if (apart || (!taken && ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry)) {
+        wrong.push(name)
+      }
+    }
+
+    for (let first = 0; first <= 0x10ffff; first += 256) {
+      const run = Array.from({ length: 256 }, (_, offset) => String.fromCodePoint(first + offset))
+      const joined = `a${run.join('')}a`
+
+      run.forEach(judge)
+
+      // The pattern refuses any name holding a refused character, so a run both flags take holds none.
+      if (!plain.test(joined) || !unicode.test(joined)) {
+        run.forEach(character => judge(`a${character}a`))
+      }
+    }
+
+    expect(wrong).toEqual([])
+  }
+)
+
 it('caps the name so the serial it gives fits the length SerialNumber accepts', () => {
   const name = 'N'.repeat(fields.name.maxLength)
   const length = new hap.Characteristic.SerialNumber().props.maxLen
@@ -59,16 +126,43 @@ it('caps the name so the serial it gives fits the length SerialNumber accepts', 
   expect(ThresholdEntry.parse({ name: `${name}N` }, 0)).toBeInstanceOf(ThresholdFault)
 })
 
-it.each(['Dark Outside', 'Café 2', "Jo's Porch, East", 'D', '7', '!', ' Dusk', 'Dusk!', 'Dusk 🌙'])(
-  'accepts the name %s only where HAP-NodeJS accepts it',
-  name => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+it.each([24, 47])('counts %i supplementary letters by code point and fits the serial', count => {
+  const name = '𝒜'.repeat(count)
 
-    new hap.Service.OccupancySensor(name)
+  expect(formAccepts(name)).toEqual([true, true])
 
-    expect(ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry).toBe(warn.mock.calls.length === 0)
-  }
-)
+  const { serial } = thresholdEntry({ name })
+
+  expect(serial.length).toBeLessThanOrEqual(Number(new hap.Characteristic.SerialNumber().props.maxLen))
+  expect(thresholdEntry({ name }).serial).toBe(serial)
+  expect(thresholdEntry({ name: `${name.slice(2)}𝒞` }).serial).not.toBe(serial)
+})
+
+it.each([
+  'A',
+  'Hall 2',
+  'Café 2',
+  "Jo's Porch, East",
+  '家’s 9',
+  '7',
+  '!',
+  ' Dusk',
+  'Dusk!',
+  'Dusk 🌙',
+  'Hall 𝒜',
+  '𠀋',
+  'Porch 🚪',
+  '🇺🇸 Porch'
+])('accepts the name %s only where HAP-NodeJS accepts it', name => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+  new hap.Service.OccupancySensor(name)
+
+  const accepted = warn.mock.calls.length === 0
+
+  expect(formAccepts(name)).toEqual([accepted, accepted])
+  expect(ThresholdEntry.parse({ name }, 0) instanceof ThresholdEntry).toBe(accepted)
+})
 
 it('derives the serial of an entry from its name alone, whatever its levels', () => {
   const { serial } = thresholdEntry({ name: 'Dusk' })

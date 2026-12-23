@@ -128,6 +128,69 @@ it('sends no search for an empty query', async () => {
   expect(toast).not.toHaveBeenCalled()
 })
 
+it.each(['answers', 'fails'])(
+  'keeps the spinner and list with the new search while the previous one %s',
+  async outcome => {
+    const first = Promise.withResolvers<Response>()
+    const second = Promise.withResolvers<Response>()
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const { hide, submit, toast, user } = await open({ fetch })
+
+    await submit('Old')
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('New')
+    first.resolve(Response.json(outcome === 'answers' ? search : {}))
+    await setImmediate()
+
+    expect(hide).not.toHaveBeenCalled()
+    expect(toast).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).toBeNull()
+
+    second.resolve(Response.json({ results: [search.results[1]] }))
+    expect(await labels()).toEqual([ADDISON])
+    expect(hide).toHaveBeenCalledOnce()
+  }
+)
+
+it('ignores earlier matches arriving after the latest search has finished', async () => {
+  const first = Promise.withResolvers<Response>()
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(Response.json({ results: [search.results[1]] }))
+  const { hide, submit, user } = await open({ fetch })
+
+  await submit('Old')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('New')
+  expect(await labels()).toEqual([ADDISON])
+  first.resolve(Response.json(search))
+  await setImmediate()
+
+  expect(await labels()).toEqual([ADDISON])
+  expect(hide).toHaveBeenCalledOnce()
+})
+
+it('retires a pending search and its spinner as soon as coordinates are submitted', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const fetch = vi.fn<typeof globalThis.fetch>().mockReturnValue(pending.promise)
+  const { hide, submit, user } = await open({ fetch })
+
+  await submit('Old')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('1, 2')
+  expect(hide).toHaveBeenCalledOnce()
+  pending.resolve(Response.json(search))
+  await setImmediate()
+
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(kept()).toEqual({ latitude: '1', longitude: '2', place: '' })
+  expect(hide).toHaveBeenCalledOnce()
+})
+
 it('searches in the language the Homebridge UI runs in', async () => {
   const fetch = answering(Response.json(search))
   const { submit } = await open({ fetch, language: 'pt-BR' })
@@ -297,6 +360,342 @@ it('writes back each change the form below the page reported before the page’s
   expect(update).toHaveBeenCalledExactlyOnceWith([
     expect.objectContaining({ latitude: 48.85, longitude: 2.35, name: 'Outdoors' })
   ])
+})
+
+it.each(['answers', 'fails'])(
+  'discards an earlier match’s validation when it %s after a newer choice',
+  async outcome => {
+    const { homebridge, toast, update, user } = await searched()
+    const pending = Promise.withResolvers<{}>()
+
+    vi.spyOn(homebridge, 'request').mockReturnValueOnce(pending.promise)
+    await user.click(option(PARIS))
+    await user.click(option(ADDISON))
+    if (outcome === 'answers') pending.resolve({ latitude: 48.85, longitude: 2.35 })
+    else pending.reject(new Error('late failure'))
+    await setImmediate()
+
+    expect(toast).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ latitude: 32.96 })])
+    expect(kept().place).toBe(ADDISON)
+  }
+)
+
+it('checks the form again before writing a choice even without a change event', async () => {
+  const { homebridge, submit, update } = await open()
+  const edited = { ...BOSTON, name: 'Kitchen', thresholds: [{ name: 'Hall' }] }
+
+  homebridge.mockPluginConfig = [edited]
+  await submit('10, 20')
+
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      ...edited,
+      latitude: 10,
+      longitude: 20,
+      place: undefined
+    }
+  ])
+})
+
+it('keeps newer form values alongside edits reported only by a change event', async () => {
+  const { homebridge, submit, update } = await open()
+  const thresholds = [{ name: 'Hall' }]
+  const data = [{ ...BOSTON, name: 'Garden', thresholds }]
+
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  homebridge.mockPluginConfig = [{ ...BOSTON, _bridge: { port: 51827 }, name: 'Kitchen' }]
+  await submit('10, 20')
+
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      ...BOSTON,
+      _bridge: { port: 51827 },
+      latitude: 10,
+      longitude: 20,
+      name: 'Kitchen',
+      place: undefined,
+      thresholds
+    }
+  ])
+})
+
+it('prefers a change event that arrives while the current form is being read', async () => {
+  const { homebridge, submit, update } = await open()
+  const read = Promise.withResolvers<PluginConfig[]>()
+  const data = [{ ...BOSTON, name: 'Kitchen' }]
+
+  vi.spyOn(homebridge, 'getPluginConfig').mockReturnValueOnce(read.promise)
+  await submit('10, 20')
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  read.resolve([{ ...BOSTON, _bridge: { port: 51827 }, name: 'Garden' }])
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    expect.objectContaining({ _bridge: { port: 51827 }, latitude: 10, longitude: 20, name: 'Kitchen' })
+  ])
+})
+
+it('serializes writes and takes edits reported while the previous save is pending', async () => {
+  const { homebridge, update, user } = await searched()
+  const first = Promise.withResolvers<PluginConfig[]>()
+  const edited = { ...BOSTON, _bridge: { port: 51827 }, name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+
+  update.mockReturnValueOnce(first.promise)
+  await user.click(option(PARIS))
+  await user.click(option(LOUVRE))
+  await user.click(option(ADDISON))
+  expect(update).toHaveBeenCalledOnce()
+  expect(kept().latitude).toBe('42.36')
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [edited] }))
+  first.resolve(update.mock.calls[0]![0])
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(update).toHaveBeenLastCalledWith([
+    {
+      ...edited,
+      latitude: 32.96,
+      longitude: -96.83,
+      place: { country: 'United States', name: 'Addison', region: 'Texas' }
+    }
+  ])
+  expect(kept().place).toBe(ADDISON)
+})
+
+it('keeps a form edit when the first save reports its own older settings before a queued save', async () => {
+  const { homebridge, update, user } = await searched()
+  const first = Promise.withResolvers<PluginConfig[]>()
+  const data = [{ ...BOSTON, name: 'Garden', thresholds: [{ name: 'Dusk' }] }]
+
+  update.mockReturnValueOnce(first.promise)
+  await user.click(option(PARIS))
+  await user.click(option(ADDISON))
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  homebridge.mockPluginConfig = update.mock.calls[0]![0]
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: homebridge.mockPluginConfig }))
+  first.resolve(homebridge.mockPluginConfig)
+  await setImmediate()
+
+  expect(update).toHaveBeenLastCalledWith([
+    expect.objectContaining({ latitude: 32.96, name: 'Garden', thresholds: [{ name: 'Dusk' }] })
+  ])
+})
+
+it('keeps queued edits when the first change arrives during the second form read', async () => {
+  const { homebridge, submit, update, user } = await open()
+  const first = Promise.withResolvers<PluginConfig[]>()
+  const read = Promise.withResolvers<PluginConfig[]>()
+
+  update.mockReturnValueOnce(first.promise)
+  await submit('1, 2')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('3, 4')
+
+  const data = update.mock.calls[0]![0]
+  const edits = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+  const getConfig = vi.spyOn(homebridge, 'getPluginConfig').mockReturnValueOnce(read.promise)
+
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [{ ...BOSTON, ...edits }] }))
+  first.resolve(data)
+  await setImmediate()
+  expect(getConfig).toHaveBeenCalledOnce()
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  read.resolve(data)
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(update).toHaveBeenLastCalledWith([expect.objectContaining({ ...edits, latitude: 3, longitude: 4 })])
+  expect(kept()).toEqual({ latitude: '3', longitude: '4', place: '' })
+})
+
+it.each(['during the second write', 'after the third write'])(
+  'keeps form edits when the first save reports its old settings %s',
+  async arrival => {
+    const { homebridge, submit, update, user } = await open()
+    const first = Promise.withResolvers<PluginConfig[]>()
+    const second = Promise.withResolvers<PluginConfig[]>()
+    const edits = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+    const changed = (data: PluginConfig[]) =>
+      homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+
+    update.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await submit('1, 2')
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('3, 4')
+    changed([{ ...BOSTON, ...edits }])
+
+    const one = update.mock.calls[0]![0]
+
+    homebridge.mockPluginConfig = one
+    first.resolve(one)
+    await setImmediate()
+
+    const two = update.mock.calls[1]![0]
+
+    expect(two).toEqual([expect.objectContaining({ ...edits, latitude: 3, longitude: 4 })])
+    if (arrival === 'during the second write') changed(one)
+    homebridge.mockPluginConfig = two
+    second.resolve(two)
+    await setImmediate()
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('5, 6')
+    await setImmediate()
+
+    const three = update.mock.calls[2]![0]
+
+    expect(three).toEqual([expect.objectContaining({ ...edits, latitude: 5, longitude: 6 })])
+    changed(three)
+    changed([{ ...three[0], name: 'Kitchen' }])
+    if (arrival === 'after the third write') changed(one)
+    changed([Object.fromEntries(Object.entries(two[0]!).toReversed())])
+    expect(kept()).toEqual({ latitude: '5', longitude: '6', place: '' })
+
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('7, 8')
+    await setImmediate()
+    expect(update).toHaveBeenLastCalledWith([
+      expect.objectContaining({ ...edits, latitude: 7, longitude: 8, name: 'Kitchen' })
+    ])
+  }
+)
+
+it.each(['while a save is in flight', 'after a save that sent no notification'])(
+  'writes back no form edit the user undid %s',
+  async moment => {
+    const { homebridge, submit, update, user } = await open()
+    const changed = (data: PluginConfig[]) =>
+      homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+    const saved = Promise.withResolvers<PluginConfig[]>()
+
+    update.mockReturnValueOnce(saved.promise)
+    await submit('1, 2')
+    await setImmediate()
+
+    const one = update.mock.calls[0]![0]
+
+    homebridge.mockPluginConfig = one
+    if (moment.startsWith('after')) saved.resolve(one)
+    await setImmediate()
+
+    changed([{ ...one[0], name: 'Edited' }])
+    changed(one)
+    saved.resolve(one)
+    await setImmediate()
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('3, 4')
+    await setImmediate()
+
+    expect(update).toHaveBeenLastCalledWith([
+      expect.objectContaining({ latitude: 3, longitude: 4, name: BOSTON.name })
+    ])
+  }
+)
+
+it('cancels a pending location check as soon as a new search starts', async () => {
+  const { homebridge, submit, update, user } = await searched()
+  const pending = Promise.withResolvers<{}>()
+
+  vi.spyOn(homebridge, 'request').mockReturnValueOnce(pending.promise)
+  await user.click(option(PARIS))
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('75001')
+  pending.resolve({ latitude: 48.85, longitude: 2.35 })
+  await setImmediate()
+
+  expect(update).not.toHaveBeenCalled()
+  expect(kept().latitude).toBe('42.36')
+})
+
+it('shows the saved location after a newer choice fails validation', async () => {
+  const { homebridge, submit, toast, update, user } = await open()
+  const first = Promise.withResolvers<PluginConfig[]>()
+
+  update.mockReturnValueOnce(first.promise)
+  await submit('1, 2')
+  await user.clear(screen.getByRole('searchbox'))
+  await submit('91, 4')
+  expect(toast).toHaveBeenCalledOnce()
+
+  homebridge.mockPluginConfig = update.mock.calls[0]![0]
+  first.resolve(homebridge.mockPluginConfig)
+  await setImmediate()
+
+  expect(update).toHaveBeenCalledOnce()
+  expect(kept()).toEqual({ latitude: '1', longitude: '2', place: '' })
+})
+
+it('keeps the previous location after a failed save and allows the next one', async () => {
+  const { toast, update, user } = await searched()
+  const original = kept()
+
+  update.mockRejectedValueOnce(new Error('Save failed'))
+  await user.click(option(PARIS))
+  await setImmediate()
+  expect(kept()).toEqual(original)
+  expect(toast).toHaveBeenCalledExactlyOnceWith('Save failed')
+
+  await user.click(option(ADDISON))
+  await setImmediate()
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(kept().place).toBe(ADDISON)
+})
+
+it('runs the queued write even when the first one fails', async () => {
+  const { toast, update, user } = await searched()
+  const first = Promise.withResolvers<PluginConfig[]>()
+
+  update.mockReturnValueOnce(first.promise)
+  await user.click(option(PARIS))
+  await user.click(option(ADDISON))
+  expect(update).toHaveBeenCalledOnce()
+  first.reject(new Error('Save failed'))
+  await setImmediate()
+
+  expect(toast).not.toHaveBeenCalled()
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(kept().place).toBe(ADDISON)
+})
+
+it('reflects external coordinates, names and removal, ignoring malformed messages', async () => {
+  const { homebridge, update } = await open()
+  const changed = (data: unknown) => homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+
+  changed([{ ...BOSTON, latitude: 1, longitude: -2, place: { name: 'New' } }])
+  homebridge.dispatchEvent(new Event('configChanged'))
+  for (const invalid of [null, BOSTON, [null], [42], [{ ...BOSTON, latitude: 120 }], [{ latitude: 1 }]]) {
+    changed(invalid)
+  }
+  expect(kept()).toEqual({ latitude: '1', longitude: '−2', place: 'New' })
+  changed([])
+  expect(kept()).toEqual({ latitude: '', longitude: '', place: '' })
+  expect(screen.getByText('No place kept yet').hidden).toBe(false)
+  expect(update).not.toHaveBeenCalled()
+})
+
+it('reflects an external return to the saved location when the save sent no notification', async () => {
+  const { homebridge, submit } = await open()
+
+  await submit('1, 2')
+  await setImmediate()
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [BOSTON] }))
+  expect(kept().latitude).toBe('42.36')
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data: homebridge.mockPluginConfig }))
+  expect(kept().latitude).toBe('1')
+})
+
+it('keeps a new external location when a pending save finishes', async () => {
+  const { homebridge, update, user } = await searched()
+  const first = Promise.withResolvers<PluginConfig[]>()
+  const data = [{ ...BOSTON, latitude: 1, longitude: 2, place: undefined }]
+
+  update.mockReturnValueOnce(first.promise)
+  await user.click(option(PARIS))
+  homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+  first.resolve(update.mock.calls[0]![0])
+  await setImmediate()
+
+  expect(kept()).toEqual({ latitude: '1', longitude: '2', place: '' })
 })
 
 it('writes back a change the form below reported while the check answered', async () => {

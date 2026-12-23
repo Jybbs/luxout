@@ -1,5 +1,5 @@
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, rename, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 
 import { expect, vi } from 'vitest'
 
@@ -13,7 +13,11 @@ import forecast from './fixtures/forecast.json' with { type: 'json' }
 vi.mock(import('node:fs/promises'), async original => {
   const fs = await original()
 
-  return { ...fs, writeFile: vi.fn<typeof fs.writeFile>(fs.writeFile) }
+  return {
+    ...fs,
+    rename: vi.fn<typeof fs.rename>(fs.rename),
+    writeFile: vi.fn<typeof fs.writeFile>(fs.writeFile)
+  }
 })
 
 const FILE = 'luxout-forecast.json'
@@ -34,12 +38,37 @@ test('writes one file under the storage directory and nothing beside it', async 
   await expect(readdir(scratch)).resolves.toEqual([FILE])
 })
 
-test('flushes the window to a temporary file before moving it into place', async ({ scratch }) => {
-  await new WindowStore(scratch).write(window)
+test('flushes concurrent writes to distinct files beside the destination', async ({ scratch }) => {
+  const store = new WindowStore(scratch)
+  const windows = [window, parsed(forecast, other)]
 
-  expect(writeFile).toHaveBeenLastCalledWith(join(scratch, `${FILE}.tmp`), JSON.stringify(window), {
-    flush: true
-  })
+  await Promise.all(windows.map(value => store.write(value)))
+
+  const writes = vi.mocked(writeFile).mock.calls.slice(-2)
+
+  expect(new Set(writes.map(([file]) => file)).size).toBe(2)
+  for (const [file, contents, options] of writes) {
+    expect(typeof file === 'string' && dirname(file)).toBe(scratch)
+    expect(file).not.toBe(join(scratch, FILE))
+    expect(windows.map(value => JSON.stringify(value))).toContain(contents)
+    expect(options).toMatchObject({ flush: true })
+    expect(rename).toHaveBeenCalledWith(file, join(scratch, FILE))
+  }
+  await expect(readdir(scratch)).resolves.toEqual([FILE])
+  expect([await store.read(boston), await store.read(other)]).toEqual(
+    expect.arrayContaining([expect.anything(), undefined])
+  )
+})
+
+test('cleans up a failed rename and preserves the previous file', async ({ scratch }) => {
+  const store = new WindowStore(scratch)
+
+  await store.write(window)
+  vi.mocked(rename).mockRejectedValueOnce(new Error('rename failed'))
+
+  await expect(store.write(parsed(forecast, other))).rejects.toThrow('rename failed')
+  await expect(store.read(boston)).resolves.toEqual(window)
+  await expect(readdir(scratch)).resolves.toEqual([FILE])
 })
 
 test('keeps the previous window when a write stops partway', async ({ scratch }) => {
@@ -55,6 +84,7 @@ test('keeps the previous window when a write stops partway', async ({ scratch })
 
   await expect(store.write(parsed(forecast, other))).rejects.toThrow('ENOSPC')
   await expect(store.read(boston)).resolves.toEqual(window)
+  await expect(readdir(scratch)).resolves.toEqual([FILE])
 })
 
 test('reads no window from a storage directory holding none', async ({ scratch }) => {

@@ -13,9 +13,9 @@ export const PEREZ_FLOOR = 5
  */
 interface Sky {
   altitude: number
-  dewPoint: number // Degrees Celsius
-  diffuse: number // Watts per square meter, on a horizontal surface
-  direct: number // Watts per square meter, normal to the sun's rays
+  dewPoint: number | null // Degrees Celsius
+  diffuse: number | null // Watts per square meter, on a horizontal surface
+  direct: number | null // Watts per square meter, normal to the sun's rays
   time: number
 }
 
@@ -52,12 +52,13 @@ const BINS = [
  * the coefficients of the clearness bin `ε` falls in.
  *
  * Returns:
- *   The efficacy, or `undefined` where the step holds no diffuse sunlight or
- *   the sun stands at or below the horizon, since the sky's clearness has no
- *   value there.
+ *   The efficacy, or `undefined` where a measurement is missing, the step
+ *   holds no diffuse sunlight or the sun stands at or below the horizon.
  */
 export function perezEfficacy({ altitude, dewPoint, diffuse, direct, time }: Sky): number | undefined {
-  if (diffuse <= 0 || altitude <= 0) return undefined
+  if (dewPoint === null || diffuse === null || direct === null || diffuse <= 0 || altitude <= 0) {
+    return undefined
+  }
 
   const zenith = (90 - altitude) * DEG2RAD
   const cubed = KAPPA * zenith ** 3

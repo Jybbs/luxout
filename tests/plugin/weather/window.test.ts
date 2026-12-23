@@ -2,7 +2,7 @@ import { fc, test } from '@fast-check/vitest'
 import { expect, it } from 'vitest'
 
 import { Place } from '../../../src/config/place.js'
-import { ForecastWindow } from '../../../src/weather/window.js'
+import { FORECAST_FIELDS, ForecastWindow } from '../../../src/weather/window.js'
 import { parsed, spaced } from '../common/window.js'
 import forecast from './fixtures/forecast.json' with { type: 'json' }
 
@@ -79,9 +79,9 @@ it.each([
     steps: { ...steps, time: steps.time.map((seconds, index) => (index === 5 ? seconds + 1 : seconds)) }
   },
   {
-    message: 'invalid_type at .minutely_15.shortwave_radiation_instant.5 (expected number)',
-    name: 'an irradiance that is null',
-    steps: { ...steps, shortwave_radiation_instant: nulled(steps.shortwave_radiation_instant, 5) }
+    message: 'invalid_type at .minutely_15.time.5 (expected number)',
+    name: 'a timestamp that is null',
+    steps: { ...steps, time: nulled(steps.time, 5) }
   },
   {
     message: 'invalid_type at .minutely_15.time.0 (expected number) (+ 27 other issues)',
@@ -90,6 +90,37 @@ it.each([
   }
 ])('fails $name', ({ message, steps }) => {
   expect(ForecastWindow.parse({ minutely_15: steps }, place)).toMatchObject({ message, ok: false })
+})
+
+it.each(FORECAST_FIELDS)('keeps a null %s in place across a stored round trip', field => {
+  const minutely_15 = { ...steps, [field]: nulled(steps[field], 5) }
+  const gapped = parsed({ minutely_15 }, place)
+
+  expect(gapped.times).toEqual(window.times)
+  expect(gapped.toJSON().minutely_15).toEqual(minutely_15)
+  expect(ForecastWindow.restore(gapped.toJSON())).toEqual({ ok: true, value: gapped })
+})
+
+it.each(['0', NaN, Infinity])('rejects an irradiance of %j', value => {
+  const short = [value, ...steps.shortwave_radiation_instant.slice(1)]
+  const minutely_15 = { ...steps, shortwave_radiation_instant: short }
+
+  expect(ForecastWindow.parse({ minutely_15 }, place).ok).toBe(false)
+})
+
+it.each([
+  { bracket: [0, 1], minutes: 15 },
+  { bracket: undefined, minutes: 16 },
+  { bracket: undefined, minutes: 30 },
+  { bracket: undefined, minutes: 44 },
+  { bracket: [3, 4], minutes: 45 },
+  { bracket: [3, 4], minutes: 60 }
+])('requires adjacent shortwave readings at minute $minutes around a gap', ({ bracket, minutes }) => {
+  const gapped = spaced([0, 1, null, 3, 4], place, FIRST)
+  const instant = new Date(FIRST + minutes * 60_000)
+
+  expect(gapped.bracket(instant)).toEqual(bracket)
+  expect(gapped.covers(instant)).toBe(bracket !== undefined)
 })
 
 it.each([
@@ -132,6 +163,20 @@ test.prop([starts, readings])('restores every window from the shape it stores', 
   const stored = spaced(irradiances, place, start * 1000)
 
   expect(ForecastWindow.restore(stored.toJSON())).toEqual({ ok: true, value: stored })
+})
+
+it('fills each gap with the value another window holds for the same step', () => {
+  const held = spaced([100, null], place, '2026-10-04T10:15:00Z')
+  const next = spaced([null, null, null, 200], place, '2026-10-04T10:00:00Z')
+
+  expect(next.filledFrom(held)).toEqual(spaced([null, 100, null, 200], place, '2026-10-04T10:00:00Z'))
+})
+
+it.each(FORECAST_FIELDS)('fills a %s missing alone, keeping every value it holds', field => {
+  const gapped = parsed({ minutely_15: { ...steps, [field]: nulled(steps[field], 1) } }, place)
+
+  expect(gapped.filledFrom(window)).toEqual(window)
+  expect(window.filledFrom(gapped)).toEqual(window)
 })
 
 it('fails a stored window missing the coordinates of its place', () => {

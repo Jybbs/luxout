@@ -45,12 +45,20 @@
         "type": "array",
         "items": {
           "type": "object",
+          "required": ["name"],
           "properties": {
             "name": {
               "title": "Name",
               "description": "The name the sensor takes in the Home app, where a new name adds a new sensor in place of the old one. It starts and ends on a letter or a number, and holds only letters, numbers, spaces, apostrophes, and & ! . _ : ; ( ) / , -",
               "type": "string",
-              "maxLength": 47
+              "minLength": 1,
+              "maxLength": 47,
+              "pattern": "^(?![\\s’'&!._:;()/,-])(?![\\s\\S]*[\\s’'&!._:;()/,-]$)(?![\\s\\S]*(?:[\\x00-\\x1F\\x22#$%*+<=>?@\\[-\\^`{-\\x9F\\xA1-\\xA9\\xAB-\\xB1\\xB4\\xB6-\\xB8\\xBB\\xBF\\xD7\\xF7\\u0300-\\u036F\\u200B-\\u2018\\u201A-\\u202E\\u2030-\\u205E\\u2060-\\u206F\\u20A0-\\u20CF\\u2190-\\u245F\\u2500-\\u2775\\u2794-\\u2BFF\\u3001-\\u3004\\uE000-\\uF8FF\\uFE00-\\uFE6F\\uFEFF\\uFF01-\\uFF0F\\uFF1A-\\uFF20\\uFF3B-\\uFF40\\uFF5B-\\uFF65\\uFFE0-\\uFFFF]|\\uD83C[\\uDD0D-\\uDFFF]|\\uD83D|\\uD83E[\\uDC00-\\uDFEF]|(?=[^\\x00-\\uFFFF])(?![\\x00-\\uD83C\\uDD0C])[\\x00-\\uD83E\\uDFEF]))[\\s\\S]+$",
+              "validationMessages": {
+                "maxLength": "Must be {{maximumLength}} characters or shorter (current length: {{currentLength}})",
+                "pattern": "A name starts and ends on a letter or a number, and holds only letters, numbers, spaces, apostrophes, and & ! . _ : ; ( ) / , -",
+                "required": "This field is required."
+              }
             },
             "onLux": {
               "title": "On Level",

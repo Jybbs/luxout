@@ -3,15 +3,12 @@ import * as v from '@badrap/valita'
 import schema from '../../config.schema.json' with { type: 'json' }
 import { bounded, keysAtFault } from './fields.js'
 
-/**
- * Matches a name that passes the check HAP-NodeJS runs on every accessory and
- * service name, which takes a lone letter or number, or a run starting and
- * ending on one with only letters, numbers, spaces, apostrophes, and the marks
- * `&!._:;()/,-` between them.
- */
-const HOMEKIT_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{Zs}\u2019'&!._:;()/,-]*[\p{L}\p{N}])?$/u
 const fields = schema.schema.properties.thresholds.items.properties
-const named = v.string().assert(name => name.length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
+// HAP-NodeJS's name rule. The form's pattern compiles without the `u` flag too, so it admits more.
+const HOMEKIT_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{Zs}’'&!._:;()/,-]*[\p{L}\p{N}])?$/u
+const named = v
+  .string()
+  .assert(name => Array.from(name).length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
 const entry = v.object({
   name: named,
   offLux: bounded(fields.offLux).optional(() => fields.offLux.placeholder),
@@ -107,6 +104,13 @@ export class ThresholdFault {
   }
 }
 
+/**
+ * Keeps the original serial wherever it fits. The name's limit counts code
+ * points, but SerialNumber counts UTF-16 units. A longer encoding takes a
+ * stable 64-character serial, computed only when Homebridge requests it.
+ */
 function serial(name: string): string {
+  if (name.length > fields.name.maxLength) return process.getBuiltinModule('node:crypto').hash('sha256', name)
+
   return `luxout-threshold-${name}`
 }

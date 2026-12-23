@@ -21,6 +21,9 @@ hint        = "Run `mise install` from the repository root."
 run         = 'test -z "$(mise ls --missing --no-global --no-header)"'
 
 [env]
+AUDIT_ACCEPT = """
+GHSA-r9w7-75q6-r884 cron-parser tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and no UI release leaves `cron-parser` 4
+"""
 AUDIT_IGNORE = ""
 
 COVERAGE_FLOOR            = "95"

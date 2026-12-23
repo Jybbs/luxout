@@ -8,6 +8,7 @@ import type { Reading } from '../sensor/reading.js'
 import type { ForecastClient } from './client.js'
 import { FetchFailure } from './failure.js'
 import type { WindowStore } from './store.js'
+import type { ForecastWindow } from './window.js'
 
 type Tuning = typeof SCHEDULE_TUNING
 
@@ -17,11 +18,13 @@ export const SCHEDULE_TUNING = { retry: 60_000 } // The milliseconds before a fa
  * Fetches the forecast for a place each hour, at a second and a minute drawn
  * once. It retries a failed fetch after a wait that starts at the tuning's
  * `retry` and doubles, scheduling no retry at or past the next hourly fetch.
- * Each window that arrives replaces the one the reading and the store hold.
+ * Only a window covering the present replaces the one the reading and the
+ * store hold, filling its gaps from that one.
  */
 export class FetchSchedule {
   readonly #client: ForecastClient
   readonly #fail: (error: unknown) => void
+  #held: ForecastWindow | undefined
   readonly #hourly: Cron
   readonly #log: Logging
   readonly #place: Place
@@ -54,12 +57,12 @@ export class FetchSchedule {
   }
 
   /**
-   * Hands the reading the window the store holds and fetches at once unless
-   * that window covers the present through the first hourly fetch, settling
-   * once that fetch settles. It then fetches each hour until `signal` aborts,
-   * which stops every job and aborts the request in flight.
+   * Uses a stored window that covers the present, calls `restored`, and fetches
+   * at once unless that window covers every minute through the first hourly
+   * fetch. It then fetches each hour until `signal` aborts, which stops every
+   * job and aborts the request in flight.
    */
-  async start(signal: AbortSignal): Promise<void> {
+  async start(signal: AbortSignal, restored?: () => void): Promise<void> {
     const window = await this.#store.read(this.#place).catch((error: unknown) => {
       this.#log.warn('Outside reads no stored forecast, since reading it failed: %s', error)
     })
@@ -69,26 +72,35 @@ export class FetchSchedule {
 
     signal.addEventListener('abort', () => this.#stop(), { once: true })
 
-    if (window) this.#reading.use(window)
+    const now = new Date()
 
-    const held = [new Date(), ...this.#hourly.nextRuns(1)].every(instant => window?.covers(instant))
+    if (window?.covers(now)) this.#use(window)
+    restored?.()
 
-    if (!held) await this.#fetch(signal, first).catch(this.#fail)
+    if (!window?.covers(now, this.#hourly.nextRun() ?? now)) {
+      await this.#fetch(signal, first).catch(this.#fail)
+    }
 
+    if (signal.aborted) return
     this.#hourly.schedule(() => (this.#retry?.isBusy() ? undefined : this.#fetch(signal, first)))
   }
 
   async #fetch(signal: AbortSignal, wait: number): Promise<void> {
     const outcome = await this.#client.fetch(this.#place, signal)
 
-    if (outcome === undefined) return
+    if (signal.aborted || outcome === undefined) return
 
     this.#retry?.stop()
 
-    if (outcome instanceof FetchFailure) {
-      this.#log.warn(outcome.line)
+    if (outcome instanceof FetchFailure || !outcome.covers(new Date())) {
+      const failure =
+        outcome instanceof FetchFailure
+          ? outcome
+          : new FetchFailure('body', 'no adjacent irradiances cover the present')
 
-      if (wait < (this.#hourly.msToNext() ?? 0)) {
+      this.#log.warn(failure.line)
+
+      if (!signal.aborted && wait < (this.#hourly.msToNext() ?? 0)) {
         this.#retry = new Cron(new Date(Date.now() + wait), { catch: this.#fail, utcOffset: 0 }, () =>
           this.#fetch(signal, 2 * wait)
         )
@@ -97,9 +109,11 @@ export class FetchSchedule {
       return
     }
 
-    this.#reading.use(outcome)
+    const window = this.#held ? outcome.filledFrom(this.#held) : outcome
 
-    await this.#store.write(outcome).catch((error: unknown) => {
+    this.#use(window)
+
+    await this.#store.write(window).catch((error: unknown) => {
       this.#log.warn(
         'Outside keeps the forecast it fetched in memory alone, since storing it failed: %s',
         error
@@ -110,5 +124,10 @@ export class FetchSchedule {
   #stop(): void {
     this.#hourly.stop()
     this.#retry?.stop()
+  }
+
+  #use(window: ForecastWindow): void {
+    this.#held = window
+    this.#reading.use(window)
   }
 }
