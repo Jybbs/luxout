@@ -1,11 +1,11 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getByRole } from '@testing-library/dom'
-import { expect, vi }           from 'vitest'
-import { nextTick }             from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { DURATIONS, PAUSES }               from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { DURATIONS, PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { TheGap } from '../../../../../site/.vitepress/theme/components/daylight/the-gap.tsx'
-import { data }                            from '../../../common/data/daylight.ts'
+import { data } from '../../../common/data/daylight.ts'
 import { keyOn, pointed, pressable, test } from '../../../common/mount.ts'
 
 vi.mock(
@@ -14,7 +14,7 @@ vi.mock(
 )
 
 const { gap } = data
-const wide    = gap.layouts.at(-1)!
+const wide = gap.layouts.at(-1)!
 
 function frames(): void {
   vi.advanceTimersByTime(DURATIONS.move + 32)
@@ -38,17 +38,18 @@ function sliderOverPlot(host: HTMLElement): HTMLElement {
 }
 
 function transforms(host: HTMLElement, selector: string): (string | null)[] {
-  return [...host.querySelectorAll(selector)].map((element) => element.getAttribute('transform'))
+  return [...host.querySelectorAll(selector)].map(element => element.getAttribute('transform'))
 }
 
 test('draws one plot per layout, each with its cursor at the resting minute', ({ mount }) => {
-  expect(transforms(mount(TheGap), '.the-gap-cursor'))
-    .toEqual(gap.layouts.map(({ x }) => `translate(${x[gap.rest]} 0)`))
+  expect(transforms(mount(TheGap), '.the-gap-cursor')).toEqual(
+    gap.layouts.map(({ x }) => `translate(${x[gap.rest]} 0)`)
+  )
 })
 
 test('opens on the two sensors’ levels and their whole counts', ({ mount }) => {
   const table = mount(TheGap).querySelector('table')!
-  const rows  = [...table.querySelectorAll('tbody tr')].map((row) =>
+  const rows = [...table.querySelectorAll('tbody tr')].map(row =>
     [...row.querySelectorAll('td')].map(({ textContent }) => textContent)
   )
 
@@ -69,9 +70,9 @@ test('names the resting minute on the slider', ({ mount }) => {
 })
 
 test('moves the cursors and the slider’s value on a key', async ({ mount }) => {
-  const host   = mount(TheGap)
+  const host = mount(TheGap)
   const slider = await pointTo(host)
-  const moves  = gap.layouts.map(({ x }) => `translate(${x[0]} 0)`)
+  const moves = gap.layouts.map(({ x }) => `translate(${x[0]} 0)`)
 
   expect(slider.getAttribute('aria-valuenow')).toBe('0')
   expect(slider.getAttribute('aria-valuetext')).toBe(gap.minutes[0]!.reading)
@@ -87,7 +88,7 @@ test('moves each cursor’s dot and thumb to the reading at the pointed minute',
 })
 
 test('steps once per key while a motion is still under way', async ({ mount }) => {
-  const host   = mount(TheGap)
+  const host = mount(TheGap)
   const slider = await pointTo(host)
 
   for (const _ of [1, 2, 3]) {
@@ -106,13 +107,14 @@ test('sets out the pointed minute in the table once the motion ends', async ({ m
   await nextTick()
 
   const { cells, clock, lux } = gap.minutes[0]!
-  const table                 = host.querySelector('table')!
+  const table = host.querySelector('table')!
 
   expect(table.querySelector('caption')!.textContent).toBe(`${clock} · ${lux} lux`)
   expect(table.textContent).toContain(cells[0]!.word)
   expect(table.textContent).toContain(cells[1]!.count)
-  expect([...table.querySelectorAll('.the-gap-swatch > *')].map((mark) => mark.getAttribute('class')))
-    .toEqual(cells.map(({ mark }) => `the-gap-${mark}`))
+  expect([...table.querySelectorAll('.the-gap-swatch > *')].map(mark => mark.getAttribute('class'))).toEqual(
+    cells.map(({ mark }) => `the-gap-${mark}`)
+  )
 })
 
 test('speaks the pointed minute once the speech pause has passed', async ({ mount }) => {
@@ -126,7 +128,7 @@ test('speaks the pointed minute once the speech pause has passed', async ({ moun
 })
 
 test('returns to the resting minute when the slider loses focus', async ({ mount }) => {
-  const host   = mount(TheGap)
+  const host = mount(TheGap)
   const slider = await pointTo(host)
 
   expect(host.querySelector('.the-gap')!.hasAttribute('data-pointing')).toBe(true)
@@ -140,7 +142,7 @@ test('returns to the resting minute when the slider loses focus', async ({ mount
 })
 
 test('speaks nothing of a minute the reader left inside the speech pause', async ({ mount }) => {
-  const host   = mount(TheGap)
+  const host = mount(TheGap)
   const slider = await pointTo(host)
 
   slider.blur()
@@ -192,7 +194,7 @@ test('returns to the resting minute once a pointer has left for the leave pause'
 
 test('leaves no frame and no timer running once unmounted', async ({ mount, unmount }) => {
   const slider = await pointTo(mount(TheGap))
-  const idle   = vi.getTimerCount()
+  const idle = vi.getTimerCount()
 
   fireEvent.keyDown(slider, { key: 'ArrowRight' })
   expect(vi.getTimerCount()).toBeGreaterThan(idle)

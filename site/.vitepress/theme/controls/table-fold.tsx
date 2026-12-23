@@ -5,8 +5,8 @@ import { defineComponent } from 'vue'
  * table in the page for search and for a reader without scripts.
  */
 export const TableFold = defineComponent({
-  name  : 'TableFold',
-  props : { summary: { required: true, type: String } },
+  name: 'TableFold',
+  props: { summary: { required: true, type: String } },
   setup(props, { slots }) {
     return () => (
       <details class="mt-3 text-[0.875rem] text-muted">

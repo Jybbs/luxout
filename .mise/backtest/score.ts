@@ -6,19 +6,19 @@ import type { Pair } from './replay.ts'
  * A stretch of one measure, from `from` up to but not including `to`.
  */
 export interface Band {
-  from  : number
-  label : string
-  to    : number
+  from: number
+  label: string
+  to: number
 }
 
 /**
  * The scores of the minutes one band holds.
  */
 interface Score {
-  bias    : number  // The median of the reading over the measured lux
-  error   : number  // The median of the absolute natural logarithm of that ratio
-  label   : string
-  minutes : number
+  bias: number // The median of the reading over the measured lux
+  error: number // The median of the absolute natural logarithm of that ratio
+  label: string
+  minutes: number
 }
 
 /**
@@ -26,15 +26,15 @@ interface Score {
  * clear-sky reading's error across the days the band holds.
  */
 interface Comparison {
-  clearSky      : number  // The clear-sky efficacy's median absolute log ratio
-  days          : number
-  label         : string
-  minutes       : number
-  perez         : number  // The Perez efficacy's median absolute log ratio
-  standardError : number  // Of the clear-sky error's median over each day with at least `MIN_DAY` minutes
+  clearSky: number // The clear-sky efficacy's median absolute log ratio
+  days: number
+  label: string
+  minutes: number
+  perez: number // The Perez efficacy's median absolute log ratio
+  standardError: number // Of the clear-sky error's median over each day with at least `MIN_DAY` minutes
 }
 
-const MIN_DAY = 10  // The minutes a day holds in a band before its median counts
+const MIN_DAY = 10 // The minutes a day holds in a band before its median counts
 
 /**
  * The sun's geometric altitude in degrees at civil twilight's end, below which
@@ -74,22 +74,24 @@ export function within({ from, to }: Band, value: number | undefined): boolean {
  * leaving out a band no pair falls in.
  */
 export function score(
-  pairs   : readonly Pair[],
-  bands   : readonly Band[],
-  measure : (pair: Pair) => number | undefined,
-  read    : (pair: Pair) => number = ({ reading }) => reading
+  pairs: readonly Pair[],
+  bands: readonly Band[],
+  measure: (pair: Pair) => number | undefined,
+  read: (pair: Pair) => number = ({ reading }) => reading
 ): Score[] {
-  return bands.flatMap((band) => {
-    const held = pairs.filter((pair) => within(band, measure(pair)))
+  return bands.flatMap(band => {
+    const held = pairs.filter(pair => within(band, measure(pair)))
 
     if (held.length === 0) return []
 
-    return [{
-      bias    : median(held, (pair) => read(pair) / pair.lux) ?? NaN,
-      error   : median(held, (pair) => Math.abs(Math.log(read(pair) / pair.lux))) ?? NaN,
-      label   : band.label,
-      minutes : held.length
-    }]
+    return [
+      {
+        bias: median(held, pair => read(pair) / pair.lux) ?? NaN,
+        error: median(held, pair => Math.abs(Math.log(read(pair) / pair.lux))) ?? NaN,
+        label: band.label,
+        minutes: held.length
+      }
+    ]
   })
 }
 
@@ -98,29 +100,37 @@ export function score(
  * out a band no pair falls in.
  */
 export function compare(
-  pairs   : readonly Pair[],
-  bands   : readonly Band[],
-  measure : (pair: Pair) => number | undefined
+  pairs: readonly Pair[],
+  bands: readonly Band[],
+  measure: (pair: Pair) => number | undefined
 ): Comparison[] {
-  const error = (read: (pair: Pair) => number) =>
-    (pair: Pair): number => Math.abs(Math.log(read(pair) / pair.lux))
+  const error =
+    (read: (pair: Pair) => number) =>
+    (pair: Pair): number =>
+      Math.abs(Math.log(read(pair) / pair.lux))
   const clear = error(({ clearSky }) => clearSky)
 
-  return bands.flatMap((band) => {
-    const held = pairs.filter((pair) => within(band, measure(pair)))
+  return bands.flatMap(band => {
+    const held = pairs.filter(pair => within(band, measure(pair)))
 
     if (held.length === 0) return []
 
     const days = [...Map.groupBy(held, ({ day }) => day).values()].filter(({ length }) => length >= MIN_DAY)
 
-    return [{
-      clearSky      : median(held, clear) ?? NaN,
-      days          : days.length,
-      label         : band.label,
-      minutes       : held.length,
-      perez         : median(held, error(({ reading }) => reading)) ?? NaN,
-      standardError : (deviation(days, (day) => median(day, clear)) ?? NaN) / Math.sqrt(days.length)
-    }]
+    return [
+      {
+        clearSky: median(held, clear) ?? NaN,
+        days: days.length,
+        label: band.label,
+        minutes: held.length,
+        perez:
+          median(
+            held,
+            error(({ reading }) => reading)
+          ) ?? NaN,
+        standardError: (deviation(days, day => median(day, clear)) ?? NaN) / Math.sqrt(days.length)
+      }
+    ]
   })
 }
 

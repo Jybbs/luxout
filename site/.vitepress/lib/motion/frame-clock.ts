@@ -10,28 +10,28 @@ import { useMotion } from './motion.ts'
  * every span the site spent paused, so a drawing resumes where it stood.
  */
 export class FrameClock {
-  #frame           = 0
-  #held            = 0
-  #heldAt          = 0
+  #frame = 0
+  #held = 0
+  #heldAt = 0
   readonly #paused = useMotion().paused
-  #running         = false
+  #running = false
 
   readonly #step = (now: number): void => {
-    this.#frame   = 0
+    this.#frame = 0
     this.#running = this.#tick(now - this.#held)
     this.#request()
   }
 
-  readonly #tick    : (now: number) => boolean
-  readonly #visible : ShallowRef<boolean>
+  readonly #tick: (now: number) => boolean
+  readonly #visible: ShallowRef<boolean>
 
   constructor(watched: MaybeComputedElementRef, tick: (now: number) => boolean) {
-    this.#heldAt  = performance.now()
-    this.#tick    = tick
+    this.#heldAt = performance.now()
+    this.#tick = tick
     this.#visible = useElementVisibility(watched, { initialValue: true })
 
     whenever(this.#visible, () => this.#request())
-    watch(this.#paused, (paused) => paused ? this.#hold() : this.#resume())
+    watch(this.#paused, paused => (paused ? this.#hold() : this.#resume()))
     tryOnScopeDispose(() => this.stop())
   }
 

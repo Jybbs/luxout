@@ -3,10 +3,10 @@ type Kind = keyof typeof LINES
 const OFF_GRID = 'No data is available for this location'
 
 const LINES = {
-  body    : 'Open-Meteo sent an answer that fails validation',
-  network : 'Open-Meteo could not be reached',
-  status  : 'Open-Meteo answered with an error',
-  timeout : 'Open-Meteo sent no answer before the request timed out'
+  body: 'Open-Meteo sent an answer that fails validation',
+  network: 'Open-Meteo could not be reached',
+  status: 'Open-Meteo answered with an error',
+  timeout: 'Open-Meteo sent no answer before the request timed out'
 }
 
 /**
@@ -15,9 +15,9 @@ const LINES = {
  * address and the coordinates or search it carried.
  */
 export class FetchFailure {
-  readonly kind    : Kind
-  readonly #detail : string | undefined
-  readonly #reason : string | undefined  // The reason an error body gave, if it gave one
+  readonly kind: Kind
+  readonly #detail: string | undefined
+  readonly #reason: string | undefined // The reason an error body gave, if it gave one
 
   /**
    * Builds the failure a rejected `fetch` or body read stands for, reading a
@@ -32,7 +32,7 @@ export class FetchFailure {
   }
 
   constructor(kind: Kind, detail?: string, reason?: string) {
-    this.kind    = kind
+    this.kind = kind
     this.#detail = detail
     this.#reason = reason
   }

@@ -1,12 +1,12 @@
 /** @vitest-environment happy-dom */
 import { fireEvent } from '@testing-library/dom'
 import { expect, vi } from 'vitest'
-import { nextTick }   from 'vue'
+import { nextTick } from 'vue'
 
-import { PAUSES }         from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { WordsCaptioned } from '../../../../../site/.vitepress/theme/components/identity/words.tsx'
-import { data }           from '../../../common/data/identity.ts'
-import { test }           from '../../../common/mount.ts'
+import { data } from '../../../common/data/identity.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/identity/identity.data.ts',
@@ -61,7 +61,13 @@ test('lights a line once a mouse dwells on it, and both once it leaves', async (
 })
 
 test('sets both lines in the base face, the tagline alone in its italic', ({ mount }) => {
-  expect(lines(mount(WordsCaptioned)).map((line) =>
-    [line.classList.contains('font-base'), line.querySelector('p')!.classList.contains('italic')]
-  )).toEqual([[true, true], [true, false]])
+  expect(
+    lines(mount(WordsCaptioned)).map(line => [
+      line.classList.contains('font-base'),
+      line.querySelector('p')!.classList.contains('italic')
+    ])
+  ).toEqual([
+    [true, true],
+    [true, false]
+  ])
 })

@@ -1,21 +1,21 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getByRole, getByText } from '@testing-library/dom'
-import { expect, vi }                     from 'vitest'
-import { createSSRApp, h, nextTick }      from 'vue'
-import { renderToString }                 from 'vue/server-renderer'
+import { expect, vi } from 'vitest'
+import { createSSRApp, h, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
 import { PauseSwitch } from '../../../../site/.vitepress/theme/controls/pause-switch.tsx'
-import { stubMedia }   from '../../common/media.ts'
-import { test }        from '../../common/mount.ts'
+import { stubMedia } from '../../common/media.ts'
+import { test } from '../../common/mount.ts'
 
-const HELD    = { checked: 'false', title: 'Play the moving drawings' }
+const HELD = { checked: 'false', title: 'Play the moving drawings' }
 const PLAYING = { checked: 'true', title: 'Pause the moving drawings' }
 
 /**
  * Reads the state the switch shows, its `aria-checked` and the hint its title
  * gives.
  */
-function shown(control: HTMLElement): { checked: string | null, title: string | null } {
+function shown(control: HTMLElement): { checked: string | null; title: string | null } {
   return { checked: control.getAttribute('aria-checked'), title: control.getAttribute('title') }
 }
 
@@ -40,9 +40,9 @@ test('shows a swell in its thumb while on and a level line while off', ({ mount 
 test('animates its thumb and glyphs only from the second frame after it mounts', async ({ mount }) => {
   stubMedia(() => false)
 
-  const thumb          = getByRole(mount(PauseSwitch), 'switch').firstElementChild!
+  const thumb = getByRole(mount(PauseSwitch), 'switch').firstElementChild!
   const [swell, level] = thumb.querySelectorAll('path')
-  const moving         = (): boolean[] => [
+  const moving = (): boolean[] => [
     thumb.classList.contains('motion-safe:transition-[translate,color]'),
     swell!.classList.contains('motion-safe:transition-opacity'),
     level!.classList.contains('motion-safe:transition-opacity')
@@ -112,6 +112,6 @@ test('hydrates its playing server render to the stored choice', async ({ onTestF
   })
   await nextTick()
 
-  expect(warn.mock.calls.flat().filter((line) => String(line).includes('Hydration'))).toEqual([])
+  expect(warn.mock.calls.flat().filter(line => String(line).includes('Hydration'))).toEqual([])
   expect(shown(getByRole(host, 'switch'))).toEqual(HELD)
 })

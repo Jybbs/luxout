@@ -5,5 +5,5 @@ import type { VNode } from 'vue'
  * words around it as text.
  */
 export function codeSpans(text: string): (VNode | string)[] {
-  return text.split('`').map((piece, index) => index % 2 ? <code>{piece}</code> : piece)
+  return text.split('`').map((piece, index) => (index % 2 ? <code>{piece}</code> : piece))
 }

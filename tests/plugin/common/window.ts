@@ -1,4 +1,4 @@
-import type { Place }     from '../../../src/config/place.js'
+import type { Place } from '../../../src/config/place.js'
 import { ForecastWindow } from '../../../src/weather/window.js'
 
 /**
@@ -18,19 +18,22 @@ export function parsed(body: unknown, place: Place): ForecastWindow {
  * seconds after the one before.
  */
 export function spaced(
-  irradiances : readonly (number | null)[],
-  place       : Place,
-  start       : number | string
+  irradiances: readonly (number | null)[],
+  place: Place,
+  start: number | string
 ): ForecastWindow {
   const time = irradiances.map((_, index) => new Date(start).getTime() / 1000 + index * 900)
 
-  return parsed({
-    minutely_15: {
-      dew_point_2m                     : irradiances.map(() => 5),
-      diffuse_radiation_instant        : irradiances.map((value) => value === null ? null : value * 0.3),
-      direct_normal_irradiance_instant : irradiances.map((value) => value === null ? null : value * 1.2),
-      shortwave_radiation_instant      : irradiances,
-      time
-    }
-  }, place)
+  return parsed(
+    {
+      minutely_15: {
+        dew_point_2m: irradiances.map(() => 5),
+        diffuse_radiation_instant: irradiances.map(value => (value === null ? null : value * 0.3)),
+        direct_normal_irradiance_instant: irradiances.map(value => (value === null ? null : value * 1.2)),
+        shortwave_radiation_instant: irradiances,
+        time
+      }
+    },
+    place
+  )
 }

@@ -1,10 +1,10 @@
 /** @module-tag spawns */
 import { cp, readFile } from 'node:fs/promises'
-import { join }         from 'node:path'
+import { join } from 'node:path'
 
 import { describe } from 'vitest'
 
-import { root }        from '../../../common/paths.js'
+import { root } from '../../../common/paths.js'
 import { plant, test } from '../../../common/scratch.js'
 import { info, mised } from '../../../common/sync.js'
 
@@ -15,7 +15,9 @@ interface Listed {
 const FILE = join('.mise', 'tasks', 'repo', 'verify.toml')
 const LAST = /\nThese checks failed: plugin:lint, site:typecheck\n\[repo:verify\] ERROR task failed\n$/
 
-const { run: [{ tasks: CHECKS }] } = await info('repo:verify:checks') as Listed
+const {
+  run: [{ tasks: CHECKS }]
+} = (await info('repo:verify:checks')) as Listed
 
 /**
  * Runs `mise run ci` in `scratch`, a checkout holding `verify.toml` beside a
@@ -28,8 +30,8 @@ async function ci(scratch: string, failing: string[], doctor = 'true') {
     `[tasks."${check}"]\nrun = "echo ${check} >> ran.log${failing.includes(check) ? ' && exit 1' : ''}"\n`
 
   await plant(scratch, {
-    '.mise/config.toml' : `[doctor.checks.ready]\nrun = "${doctor}"\n\n${CHECKS.map(stand).join('\n')}`,
-    'ran.log'           : ''
+    '.mise/config.toml': `[doctor.checks.ready]\nrun = "${doctor}"\n\n${CHECKS.map(stand).join('\n')}`,
+    'ran.log': ''
   })
   await cp(join(root, FILE), join(scratch, FILE))
 
@@ -59,9 +61,9 @@ describe.concurrent('repo:verify', () => {
     const failing = ['plugin:lint', 'site:typecheck']
 
     expect(await ci(scratch, failing)).toMatchObject({
-      ran    : CHECKS.toSorted(),
-      status : 1,
-      stderr : expect.stringMatching(LAST)
+      ran: CHECKS.toSorted(),
+      status: 1,
+      stderr: expect.stringMatching(LAST)
     })
   })
 

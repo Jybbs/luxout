@@ -1,13 +1,13 @@
 /** @vitest-environment happy-dom */
-import { fireEvent, getByRole }  from '@testing-library/dom'
+import { fireEvent, getByRole } from '@testing-library/dom'
 import { afterEach, expect, vi } from 'vitest'
-import { nextTick }              from 'vue'
+import { nextTick } from 'vue'
 
 import { useFrontFacts, useFrontMinute } from '../../../../../site/.vitepress/lib/front/minute.ts'
-import { PAUSES }                        from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { HeroReading } from '../../../../../site/.vitepress/theme/components/front/hero-reading.tsx'
-import { data }                          from '../../../common/data/front.ts'
-import { test }                          from '../../../common/mount.ts'
+import { data } from '../../../common/data/front.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/front/front.data.ts',
@@ -25,9 +25,9 @@ afterEach(() => {
 })
 
 test('shows the reading at noon on a button that controls the closed card', ({ mount }) => {
-  const host   = mount(HeroReading)
+  const host = mount(HeroReading)
   const button = getByRole(host, 'button')
-  const noon   = useFrontFacts()[day.noon]!
+  const noon = useFrontFacts()[day.noon]!
 
   expect(button.textContent).toBe(`The reading at ${noon.time}${noon.reading} lux`)
   expect(button.getAttribute('aria-controls')).toBe(card(host).id)
@@ -35,7 +35,7 @@ test('shows the reading at noon on a button that controls the closed card', ({ m
 })
 
 test('writes the figures of the minute the page moves to', async ({ mount }) => {
-  const host  = mount(HeroReading)
+  const host = mount(HeroReading)
   const facts = useFrontFacts()[day.rise]!
 
   useFrontMinute().value = day.rise
@@ -75,7 +75,7 @@ test('opens the card after a pointer rests the dwell pause and closes it the lea
 })
 
 test('pins the card open on a press, past the pointer leaving, until a second press', async ({ mount }) => {
-  const host   = mount(HeroReading)
+  const host = mount(HeroReading)
   const button = getByRole(host, 'button')
 
   fireEvent.click(button)
@@ -91,7 +91,7 @@ test('pins the card open on a press, past the pointer leaving, until a second pr
 })
 
 test('closes a pinned card on Escape and returns the focus to its button', async ({ mount }) => {
-  const host   = mount(HeroReading)
+  const host = mount(HeroReading)
   const button = getByRole(host, 'button')
 
   fireEvent.click(button)

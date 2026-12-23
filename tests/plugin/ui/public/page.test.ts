@@ -1,34 +1,34 @@
 /** @vitest-environment happy-dom */
-import { readFile }     from 'node:fs/promises'
-import { join }         from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 
-import { RequestError }               from '@homebridge/plugin-ui-utils'
-import type { PluginConfig }          from '@homebridge/plugin-ui-utils/ui.interface'
-import { MockHomebridgePluginUi }     from '@homebridge/plugin-ui-utils/ui.mock'
-import { screen }                     from '@testing-library/dom'
-import { userEvent }                  from '@testing-library/user-event'
+import { RequestError } from '@homebridge/plugin-ui-utils'
+import type { PluginConfig } from '@homebridge/plugin-ui-utils/ui.interface'
+import { MockHomebridgePluginUi } from '@homebridge/plugin-ui-utils/ui.mock'
+import { screen } from '@testing-library/dom'
+import { userEvent } from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import schema              from '../../../../config.schema.json' with { type: 'json' }
-import { Geocoder }        from '../../../../src/ui/geocoder.js'
+import schema from '../../../../config.schema.json' with { type: 'json' }
+import { Geocoder } from '../../../../src/ui/geocoder.js'
 import { LocationService } from '../../../../src/ui/location.js'
-import { LocationPage }    from '../../../../src/ui/public/page.js'
-import { answering }       from '../../common/fetch.js'
-import { boston }          from '../../common/places.js'
-import search              from '../fixtures/search.json' with { type: 'json' }
+import { LocationPage } from '../../../../src/ui/public/page.js'
+import { answering } from '../../common/fetch.js'
+import { boston } from '../../common/places.js'
+import search from '../fixtures/search.json' with { type: 'json' }
 
 const ADDISON = 'Addison, Texas, United States'
-const BOSTON  = {
-  latitude  : boston.latitude,
-  longitude : boston.longitude,
-  name      : 'Daylight',
-  place     : { country: 'United States', name: 'Boston', region: 'Massachusetts' },
-  platform  : 'Luxout'
+const BOSTON = {
+  latitude: boston.latitude,
+  longitude: boston.longitude,
+  name: 'Daylight',
+  place: { country: 'United States', name: 'Boston', region: 'Massachusetts' },
+  platform: 'Luxout'
 }
-const LOUVRE  = 'Paris 01 Louvre, Île-de-France Region, France'
-const PARIS   = 'Paris, Île-de-France Region, France'
-const markup  = join(import.meta.dirname, '../../../../src/ui/public/index.html')
+const LOUVRE = 'Paris 01 Louvre, Île-de-France Region, France'
+const PARIS = 'Paris, Île-de-France Region, France'
+const markup = join(import.meta.dirname, '../../../../src/ui/public/index.html')
 
 /**
  * Stands in for the `window.homebridge` the Homebridge UI injects, answering
@@ -37,13 +37,13 @@ const markup  = join(import.meta.dirname, '../../../../src/ui/public/index.html'
  * the page, or with `Not Found` for a path the server script never registers.
  */
 class Homebridge extends MockHomebridgePluginUi {
-  readonly #language : string
-  readonly #service  : LocationService
+  readonly #language: string
+  readonly #service: LocationService
 
   constructor(blocks: PluginConfig[], fetch: typeof globalThis.fetch, language: string) {
     super()
-    this.#language        = language
-    this.#service         = new LocationService(new Geocoder(fetch))
+    this.#language = language
+    this.#service = new LocationService(new Geocoder(fetch))
     this.mockPluginConfig = blocks
     this.mockPluginSchema = schema
   }
@@ -55,9 +55,12 @@ class Homebridge extends MockHomebridgePluginUi {
   override async request(path: string, body?: unknown): Promise<{}> {
     try {
       switch (path) {
-        case '/check'  : return structuredClone(this.#service.check(body))
-        case '/search' : return structuredClone(await this.#service.search(body))
-        default        : throw { message: 'Not Found', path }
+        case '/check':
+          return structuredClone(this.#service.check(body))
+        case '/search':
+          return structuredClone(await this.#service.search(body))
+        default:
+          throw { message: 'Not Found', path }
       }
     } catch (error) {
       throw error instanceof RequestError ? { error: error.requestError, message: error.message } : error
@@ -79,9 +82,9 @@ it('shows the coordinates and the place the block keeps as the page opens', asyn
   await open()
 
   expect(kept()).toStrictEqual({
-    latitude  : '42.36',
-    longitude : '−71.06',
-    place     : 'Boston, Massachusetts, United States'
+    latitude: '42.36',
+    longitude: '−71.06',
+    place: 'Boston, Massachusetts, United States'
   })
   expect(screen.getByText('No place kept yet').hidden).toBe(true)
 })
@@ -100,7 +103,7 @@ it('hands the UI nothing as it opens, so the block stands as the form holds it',
 })
 
 it('holds the UI’s spinner until a search answers, then lists each match by its label', async () => {
-  const pending                = Promise.withResolvers<Response>()
+  const pending = Promise.withResolvers<Response>()
   const { hide, show, submit } = await open({ fetch: vi.fn<typeof fetch>().mockReturnValue(pending.promise) })
 
   await submit('75001')
@@ -116,7 +119,7 @@ it('holds the UI’s spinner until a search answers, then lists each match by it
 })
 
 it('sends no search for an empty query', async () => {
-  const fetch             = answering(Response.json(search))
+  const fetch = answering(Response.json(search))
   const { submit, toast } = await open({ fetch })
 
   await submit(' ')
@@ -127,10 +130,11 @@ it('sends no search for an empty query', async () => {
 
 it.each(['answers', 'fails'])(
   'keeps the spinner and list with the new search while the previous one %s',
-  async (outcome) => {
-    const first  = Promise.withResolvers<Response>()
+  async outcome => {
+    const first = Promise.withResolvers<Response>()
     const second = Promise.withResolvers<Response>()
-    const fetch  = vi.fn<typeof globalThis.fetch>()
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
     const { hide, submit, toast, user } = await open({ fetch })
@@ -153,7 +157,8 @@ it.each(['answers', 'fails'])(
 
 it('ignores earlier matches arriving after the latest search has finished', async () => {
   const first = Promise.withResolvers<Response>()
-  const fetch = vi.fn<typeof globalThis.fetch>()
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
     .mockReturnValueOnce(first.promise)
     .mockResolvedValueOnce(Response.json({ results: [search.results[1]] }))
   const { hide, submit, user } = await open({ fetch })
@@ -171,7 +176,7 @@ it('ignores earlier matches arriving after the latest search has finished', asyn
 
 it('retires a pending search and its spinner as soon as coordinates are submitted', async () => {
   const pending = Promise.withResolvers<Response>()
-  const fetch   = vi.fn<typeof globalThis.fetch>().mockReturnValue(pending.promise)
+  const fetch = vi.fn<typeof globalThis.fetch>().mockReturnValue(pending.promise)
   const { hide, submit, user } = await open({ fetch })
 
   await submit('Old')
@@ -187,7 +192,7 @@ it('retires a pending search and its spinner as soon as coordinates are submitte
 })
 
 it('searches in the language the Homebridge UI runs in', async () => {
-  const fetch      = answering(Response.json(search))
+  const fetch = answering(Response.json(search))
   const { submit } = await open({ fetch, language: 'pt-BR' })
 
   await submit('Paris')
@@ -216,12 +221,14 @@ it('keeps the match the user clicks, through the check, in the whole block it ha
   await user.click(option(ADDISON))
 
   await setImmediate()
-  expect(update).toHaveBeenCalledExactlyOnceWith([{
-    ...BOSTON,
-    latitude  : 32.96,
-    longitude : -96.83,
-    place     : { country: 'United States', name: 'Addison', region: 'Texas' }
-  }])
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      ...BOSTON,
+      latitude: 32.96,
+      longitude: -96.83,
+      place: { country: 'United States', name: 'Addison', region: 'Texas' }
+    }
+  ])
   expect(option(ADDISON).getAttribute('aria-selected')).toBe('true')
   expect(kept()).toStrictEqual({ latitude: '32.96', longitude: '−96.83', place: ADDISON })
 })
@@ -236,7 +243,7 @@ it.each([
   { keys: '[Space]', selected: PARIS }
 ])('keeps the match $keys selects from the option the Tab key highlights', async ({ keys, selected }) => {
   const { update, user } = await searched()
-  const listbox          = screen.getByRole('listbox')
+  const listbox = screen.getByRole('listbox')
 
   await user.tab()
   await user.tab()
@@ -299,9 +306,9 @@ it('keeps the place the block holds in view while a new search lists its matches
   await searched()
 
   expect(kept()).toStrictEqual({
-    latitude  : '42.36',
-    longitude : '−71.06',
-    place     : 'Boston, Massachusetts, United States'
+    latitude: '42.36',
+    longitude: '−71.06',
+    place: 'Boston, Massachusetts, United States'
   })
 })
 
@@ -317,8 +324,8 @@ it('clears the matches a search listed once the user types coordinates', async (
 
 it.each(['42.35843, -71.05977', '42.35843 -71.05977', '42.35843,-71.05977', ' +42.35843 , −71.05977 '])(
   'keeps the typed coordinates %j without a search, clearing the kept place',
-  async (typed) => {
-    const fetch              = answering(Response.json(search))
+  async typed => {
+    const fetch = answering(Response.json(search))
     const { submit, update } = await open({ fetch })
 
     await submit(typed)
@@ -357,7 +364,7 @@ it('writes back each change the form below the page reported before the page’s
 
 it.each(['answers', 'fails'])(
   'discards an earlier match’s validation when it %s after a newer choice',
-  async (outcome) => {
+  async outcome => {
     const { homebridge, toast, update, user } = await searched()
     const pending = Promise.withResolvers<{}>()
 
@@ -381,24 +388,36 @@ it('checks the form again before writing a choice even without a change event', 
   homebridge.mockPluginConfig = [edited]
   await submit('10, 20')
 
-  expect(update).toHaveBeenCalledExactlyOnceWith([{
-    ...edited, latitude: 10, longitude: 20, place: undefined
-  }])
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      ...edited,
+      latitude: 10,
+      longitude: 20,
+      place: undefined
+    }
+  ])
 })
 
 it('keeps newer form values alongside edits reported only by a change event', async () => {
   const { homebridge, submit, update } = await open()
   const thresholds = [{ name: 'Hall' }]
-  const data       = [{ ...BOSTON, name: 'Garden', thresholds }]
+  const data = [{ ...BOSTON, name: 'Garden', thresholds }]
 
   homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
   homebridge.mockPluginConfig = [{ ...BOSTON, _bridge: { port: 51827 }, name: 'Kitchen' }]
   await submit('10, 20')
 
-  expect(update).toHaveBeenCalledExactlyOnceWith([{
-    ...BOSTON, _bridge: { port: 51827 }, latitude: 10, longitude: 20, name: 'Kitchen', place: undefined,
-    thresholds
-  }])
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      ...BOSTON,
+      _bridge: { port: 51827 },
+      latitude: 10,
+      longitude: 20,
+      name: 'Kitchen',
+      place: undefined,
+      thresholds
+    }
+  ])
 })
 
 it('prefers a change event that arrives while the current form is being read', async () => {
@@ -419,7 +438,7 @@ it('prefers a change event that arrives while the current form is being read', a
 
 it('serializes writes and takes edits reported while the previous save is pending', async () => {
   const { homebridge, update, user } = await searched()
-  const first  = Promise.withResolvers<PluginConfig[]>()
+  const first = Promise.withResolvers<PluginConfig[]>()
   const edited = { ...BOSTON, _bridge: { port: 51827 }, name: 'Garden', thresholds: [{ name: 'Dusk' }] }
 
   update.mockReturnValueOnce(first.promise)
@@ -433,19 +452,21 @@ it('serializes writes and takes edits reported while the previous save is pendin
   await setImmediate()
 
   expect(update).toHaveBeenCalledTimes(2)
-  expect(update).toHaveBeenLastCalledWith([{
-    ...edited,
-    latitude  : 32.96,
-    longitude : -96.83,
-    place     : { country: 'United States', name: 'Addison', region: 'Texas' }
-  }])
+  expect(update).toHaveBeenLastCalledWith([
+    {
+      ...edited,
+      latitude: 32.96,
+      longitude: -96.83,
+      place: { country: 'United States', name: 'Addison', region: 'Texas' }
+    }
+  ])
   expect(kept().place).toBe(ADDISON)
 })
 
 it('keeps a form edit when the first save reports its own older settings before a queued save', async () => {
   const { homebridge, update, user } = await searched()
   const first = Promise.withResolvers<PluginConfig[]>()
-  const data  = [{ ...BOSTON, name: 'Garden', thresholds: [{ name: 'Dusk' }] }]
+  const data = [{ ...BOSTON, name: 'Garden', thresholds: [{ name: 'Dusk' }] }]
 
   update.mockReturnValueOnce(first.promise)
   await user.click(option(PARIS))
@@ -464,15 +485,15 @@ it('keeps a form edit when the first save reports its own older settings before 
 it('keeps queued edits when the first change arrives during the second form read', async () => {
   const { homebridge, submit, update, user } = await open()
   const first = Promise.withResolvers<PluginConfig[]>()
-  const read  = Promise.withResolvers<PluginConfig[]>()
+  const read = Promise.withResolvers<PluginConfig[]>()
 
   update.mockReturnValueOnce(first.promise)
   await submit('1, 2')
   await user.clear(screen.getByRole('searchbox'))
   await submit('3, 4')
 
-  const data      = update.mock.calls[0]![0]
-  const edits     = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+  const data = update.mock.calls[0]![0]
+  const edits = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
   const getConfig = vi.spyOn(homebridge, 'getPluginConfig').mockReturnValueOnce(read.promise)
 
   homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [{ ...BOSTON, ...edits }] }))
@@ -490,11 +511,11 @@ it('keeps queued edits when the first change arrives during the second form read
 
 it.each(['during the second write', 'after the third write'])(
   'keeps form edits when the first save reports its old settings %s',
-  async (arrival) => {
+  async arrival => {
     const { homebridge, submit, update, user } = await open()
-    const first   = Promise.withResolvers<PluginConfig[]>()
-    const second  = Promise.withResolvers<PluginConfig[]>()
-    const edits   = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
+    const first = Promise.withResolvers<PluginConfig[]>()
+    const second = Promise.withResolvers<PluginConfig[]>()
+    const edits = { name: 'Garden', thresholds: [{ name: 'Dusk' }] }
     const changed = (data: PluginConfig[]) =>
       homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
 
@@ -539,37 +560,37 @@ it.each(['during the second write', 'after the third write'])(
   }
 )
 
-it.each([
-  'while a save is in flight',
-  'after a save that sent no notification'
-])('writes back no form edit the user undid %s', async (moment) => {
-  const { homebridge, submit, update, user } = await open()
-  const changed = (data: PluginConfig[]) =>
-    homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
-  const saved = Promise.withResolvers<PluginConfig[]>()
+it.each(['while a save is in flight', 'after a save that sent no notification'])(
+  'writes back no form edit the user undid %s',
+  async moment => {
+    const { homebridge, submit, update, user } = await open()
+    const changed = (data: PluginConfig[]) =>
+      homebridge.dispatchEvent(new MessageEvent('configChanged', { data }))
+    const saved = Promise.withResolvers<PluginConfig[]>()
 
-  update.mockReturnValueOnce(saved.promise)
-  await submit('1, 2')
-  await setImmediate()
+    update.mockReturnValueOnce(saved.promise)
+    await submit('1, 2')
+    await setImmediate()
 
-  const one = update.mock.calls[0]![0]
+    const one = update.mock.calls[0]![0]
 
-  homebridge.mockPluginConfig = one
-  if (moment.startsWith('after')) saved.resolve(one)
-  await setImmediate()
+    homebridge.mockPluginConfig = one
+    if (moment.startsWith('after')) saved.resolve(one)
+    await setImmediate()
 
-  changed([{ ...one[0], name: 'Edited' }])
-  changed(one)
-  saved.resolve(one)
-  await setImmediate()
-  await user.clear(screen.getByRole('searchbox'))
-  await submit('3, 4')
-  await setImmediate()
+    changed([{ ...one[0], name: 'Edited' }])
+    changed(one)
+    saved.resolve(one)
+    await setImmediate()
+    await user.clear(screen.getByRole('searchbox'))
+    await submit('3, 4')
+    await setImmediate()
 
-  expect(update).toHaveBeenLastCalledWith([
-    expect.objectContaining({ latitude: 3, longitude: 4, name: BOSTON.name })
-  ])
-})
+    expect(update).toHaveBeenLastCalledWith([
+      expect.objectContaining({ latitude: 3, longitude: 4, name: BOSTON.name })
+    ])
+  }
+)
 
 it('cancels a pending location check as soon as a new search starts', async () => {
   const { homebridge, submit, update, user } = await searched()
@@ -666,7 +687,7 @@ it('reflects an external return to the saved location when the save sent no noti
 it('keeps a new external location when a pending save finishes', async () => {
   const { homebridge, update, user } = await searched()
   const first = Promise.withResolvers<PluginConfig[]>()
-  const data  = [{ ...BOSTON, latitude: 1, longitude: 2, place: undefined }]
+  const data = [{ ...BOSTON, latitude: 1, longitude: 2, place: undefined }]
 
   update.mockReturnValueOnce(first.promise)
   await user.click(option(PARIS))
@@ -679,7 +700,7 @@ it('keeps a new external location when a pending save finishes', async () => {
 
 it('writes back a change the form below reported while the check answered', async () => {
   const { homebridge, update, user } = await searched()
-  const request                      = homebridge.request.bind(homebridge)
+  const request = homebridge.request.bind(homebridge)
 
   vi.spyOn(homebridge, 'request').mockImplementation(async (path, body) => {
     homebridge.dispatchEvent(new MessageEvent('configChanged', { data: [{ ...BOSTON, name: 'Outdoors' }] }))
@@ -700,12 +721,14 @@ it('builds a block on the platform the schema names where the plugin has none ye
   await user.click(option(ADDISON))
 
   await setImmediate()
-  expect(update).toHaveBeenCalledExactlyOnceWith([{
-    latitude  : 32.96,
-    longitude : -96.83,
-    place     : { country: 'United States', name: 'Addison', region: 'Texas' },
-    platform  : schema.pluginAlias
-  }])
+  expect(update).toHaveBeenCalledExactlyOnceWith([
+    {
+      latitude: 32.96,
+      longitude: -96.83,
+      place: { country: 'United States', name: 'Addison', region: 'Texas' },
+      platform: schema.pluginAlias
+    }
+  ])
 })
 
 it('sets the name of a match apart in semibold, in its option and in the place kept', async () => {
@@ -716,15 +739,16 @@ it('sets the name of a match apart in semibold, in its option and in the place k
   await setImmediate()
   expect(kept().place).toBe(ADDISON)
 
-  const names = [option(ADDISON), screen.getByRole('status', { name: 'Place' })]
-    .map((node) => node.querySelector('strong.fw-semibold')?.textContent)
+  const names = [option(ADDISON), screen.getByRole('status', { name: 'Place' })].map(
+    node => node.querySelector('strong.fw-semibold')?.textContent
+  )
 
   expect(names).toStrictEqual(['Addison', 'Addison'])
 })
 
 it('writes each name a search returns as text, whatever markup it holds', async () => {
-  const name       = '<img src=x onerror=alert(1)>'
-  const body       = { results: [{ ...search.results[0], name }] }
+  const name = '<img src=x onerror=alert(1)>'
+  const body = { results: [{ ...search.results[0], name }] }
   const { submit } = await open({ fetch: answering(Response.json(body)) })
 
   await submit('Paris')
@@ -741,8 +765,9 @@ it.each([
 ])('credits $credit with a link to $href opening apart from the settings', async ({ credit, href, name }) => {
   await open()
 
-  const links = screen.getAllByRole('link', { name })
-    .filter((link) => link.parentElement?.textContent.includes(credit))
+  const links = screen
+    .getAllByRole('link', { name })
+    .filter(link => link.parentElement?.textContent.includes(credit))
 
   expect(links).toMatchObject([{ href, rel: 'noopener', target: '_blank' }])
 })
@@ -772,7 +797,7 @@ function kept(): Record<'latitude' | 'longitude' | 'place', string> {
 async function labels(): Promise<string[]> {
   const options = await screen.findAllByRole('option')
 
-  return options.map((option) => option.textContent.trim())
+  return options.map(option => option.textContent.trim())
 }
 
 /**
@@ -780,17 +805,17 @@ async function labels(): Promise<string[]> {
  * `language`, with a spy on each call to the Homebridge UI a case reads.
  */
 async function open({
-  blocks   = [BOSTON] as PluginConfig[],
-  fetch    = answering(Response.json(search)),
+  blocks = [BOSTON] as PluginConfig[],
+  fetch = answering(Response.json(search)),
   language = 'en'
 } = {}) {
   const homebridge = new Homebridge(blocks, fetch, language)
-  const spies      = {
-    form   : vi.spyOn(homebridge, 'showSchemaForm'),
-    hide   : vi.spyOn(homebridge, 'hideSpinner'),
-    show   : vi.spyOn(homebridge, 'showSpinner'),
-    toast  : vi.spyOn(homebridge.toast, 'error'),
-    update : vi.spyOn(homebridge, 'updatePluginConfig')
+  const spies = {
+    form: vi.spyOn(homebridge, 'showSchemaForm'),
+    hide: vi.spyOn(homebridge, 'hideSpinner'),
+    show: vi.spyOn(homebridge, 'showSpinner'),
+    toast: vi.spyOn(homebridge.toast, 'error'),
+    update: vi.spyOn(homebridge, 'updatePluginConfig')
   }
 
   await LocationPage.open(document, homebridge)
@@ -799,9 +824,9 @@ async function open({
 
   return {
     ...spies,
-    homebridge : homebridge,
-    submit     : (text: string) => user.type(screen.getByRole('searchbox'), `${text}{Enter}`),
-    user       : user
+    homebridge: homebridge,
+    submit: (text: string) => user.type(screen.getByRole('searchbox'), `${text}{Enter}`),
+    user: user
   }
 }
 

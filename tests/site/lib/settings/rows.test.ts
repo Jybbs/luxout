@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest'
 
-import schema       from '../../../../config.schema.json' with { type: 'json' }
+import schema from '../../../../config.schema.json' with { type: 'json' }
 import { Settings } from '../../../../src/config/settings.ts'
-import * as rows    from '../../../../site/.vitepress/lib/settings/rows.ts'
+import * as rows from '../../../../site/.vitepress/lib/settings/rows.ts'
 
-const block     = await rows.exampleBlock()
-const listed    = await rows.settingRows()
+const block = await rows.exampleBlock()
+const listed = await rows.settingRows()
 const blockKeys = listed.filter(({ key }) => key !== 'platform' && !key.includes('[]'))
-const byKey     = new Map(listed.map((row) => [row.key, row]))
-const [entry]   = block.thresholds
+const byKey = new Map(listed.map(row => [row.key, row]))
+const [entry] = block.thresholds
 const entryKeys = listed.filter(({ key }) => key.startsWith('thresholds[].'))
 
 function entryWithout(name: string): ReturnType<typeof Settings.parse> {
@@ -34,8 +34,8 @@ it('reads each title and description from the schema', () => {
 
   expect(byKey.get('latitude')).toMatchObject({ does: latitude.description, title: latitude.title })
   expect(byKey.get('thresholds[].onLux')).toMatchObject({
-    does  : thresholds.items.properties.onLux.description,
-    title : thresholds.items.properties.onLux.title
+    does: thresholds.items.properties.onLux.description,
+    title: thresholds.items.properties.onLux.title
   })
 })
 
@@ -45,10 +45,14 @@ it('gives every key a description and a sentence on what happens without it', ()
 
 it('takes each default from the schema, the placeholder a level falls back to included', () => {
   const { offLux, onLux } = schema.schema.properties.thresholds.items.properties
-  const keys              = ['latitude', 'platform', 'thresholds[].offLux', 'thresholds[].onLux']
+  const keys = ['latitude', 'platform', 'thresholds[].offLux', 'thresholds[].onLux']
 
-  expect(keys.map((key) => byKey.get(key)!.fallback))
-    .toEqual(['None', `"${schema.pluginAlias}"`, String(offLux.placeholder), String(onLux.placeholder)])
+  expect(keys.map(key => byKey.get(key)!.fallback)).toEqual([
+    'None',
+    `"${schema.pluginAlias}"`,
+    String(offLux.placeholder),
+    String(onLux.placeholder)
+  ])
 })
 
 it('writes each row’s words as plain text, which the card renders without Markdown', () => {
@@ -75,9 +79,9 @@ it.each(entryKeys)('faults an entry without $key only where its row says needed'
   expect(settings.ok && settings.value.faults.length === 1).toBe(needed)
 })
 
-it.each(['offLux', 'onLux'] as const)('fills a left-out %s with the level its row names', (level) => {
+it.each(['offLux', 'onLux'] as const)('fills a left-out %s with the level its row names', level => {
   const settings = entryWithout(level)
-  const filled   = settings.ok ? settings.value.thresholds[0]![level] : undefined
+  const filled = settings.ok ? settings.value.thresholds[0]![level] : undefined
 
   expect(byKey.get(`thresholds[].${level}`)!.without).toContain(`${filled} lux`)
 })
@@ -98,7 +102,10 @@ it('splits a key’s line into runs that read back as the line', () => {
 })
 
 it('quotes one threshold entry on its one line', () => {
-  const line = byKey.get('thresholds')!.line.map(({ text }) => text).join('')
+  const line = byKey
+    .get('thresholds')!
+    .line.map(({ text }) => text)
+    .join('')
 
   expect(line).toBe('"thresholds": [{ "name": "Dark Outside", "offLux": 625, "onLux": 3.24 }]')
 })

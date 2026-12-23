@@ -1,8 +1,8 @@
 import type { MaybeComputedElementRef } from '@vueuse/core'
 
 import { FrameClock } from './frame-clock.ts'
-import { useMotion }  from './motion.ts'
-import * as timing    from './timing.ts'
+import { useMotion } from './motion.ts'
+import * as timing from './timing.ts'
 
 /**
  * Moves a value along smoothstep to each new goal over `duration`, starting
@@ -10,31 +10,31 @@ import * as timing    from './timing.ts'
  * frame and reporting once the motion ends.
  */
 export class Glide {
-  goal               : number
-  readonly #clock    : FrameClock
-  readonly #duration : number
-  #from              : number
-  readonly #paused   = useMotion().paused
-  readonly #settled  : () => void
-  #start             : number
-  #value             : number
-  readonly #write    : (value: number) => void
+  goal: number
+  readonly #clock: FrameClock
+  readonly #duration: number
+  #from: number
+  readonly #paused = useMotion().paused
+  readonly #settled: () => void
+  #start: number
+  #value: number
+  readonly #write: (value: number) => void
 
   constructor(
-    value    : number,
-    watched  : MaybeComputedElementRef,
-    settled  : () => void,
-    write    : (value: number) => void,
-    duration : number = timing.DURATIONS.move
+    value: number,
+    watched: MaybeComputedElementRef,
+    settled: () => void,
+    write: (value: number) => void,
+    duration: number = timing.DURATIONS.move
   ) {
-    this.goal      = value
-    this.#clock    = new FrameClock(watched, (now) => this.#advance(now))
+    this.goal = value
+    this.#clock = new FrameClock(watched, now => this.#advance(now))
     this.#duration = duration
-    this.#from     = value
-    this.#settled  = settled
-    this.#start    = 0
-    this.#value    = value
-    this.#write    = write
+    this.#from = value
+    this.#settled = settled
+    this.#start = 0
+    this.#value = value
+    this.#write = write
   }
 
   /**
@@ -48,8 +48,8 @@ export class Glide {
       return
     }
 
-    this.goal   = goal
-    this.#from  = this.#value
+    this.goal = goal
+    this.#from = this.#value
     this.#start = this.#clock.now()
     this.#clock.start()
   }
@@ -64,7 +64,7 @@ export class Glide {
 
   snap(goal: number): void {
     this.#clock.stop()
-    this.goal   = goal
+    this.goal = goal
     this.#value = goal
     this.#write(goal)
     this.#settled()

@@ -1,13 +1,13 @@
 import { extent, max, min } from 'd3-array'
-import { expect, it, vi }   from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { ThresholdEntry } from '../../../../src/config/threshold.ts'
-import { theGap }         from '../../../../site/.vitepress/lib/daylight/gap.ts'
-import { SampleDay }      from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { tenth }          from '../../../../site/.vitepress/lib/daylight/tenth.ts'
-import { data }           from '../../common/data/daylight.ts'
+import { theGap } from '../../../../site/.vitepress/lib/daylight/gap.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { tenth } from '../../../../site/.vitepress/lib/daylight/tenth.ts'
+import { data } from '../../common/data/daylight.ts'
 
-const { gap }           = data
+const { gap } = data
 const [without, within] = gap.sensors
 
 it('fails where the plugin rejects a level the drawing sets', () => {
@@ -38,7 +38,7 @@ it('reaches the count of each sensor at the last minute', () => {
 })
 
 it('names the switch a sensor makes at the minute it counts it', () => {
-  const cells = (clock: string) => gap.minutes.find((minute) => minute.clock === clock)!.cells
+  const cells = (clock: string) => gap.minutes.find(minute => minute.clock === clock)!.cells
 
   expect(cells('11:35')[1]).toEqual({ count: '1 of 1', mark: 'ring', word: 'Turns on' })
   expect(cells('11:55')[0]).toEqual({ count: '2 of 5', mark: 'ring', word: 'Turns off' })
@@ -52,7 +52,7 @@ it('sets the mark beside each word a sensor shows', () => {
   )
 })
 
-it.each(gap.layouts)('keeps the reading of the $width layout above its lanes', (layout) => {
+it.each(gap.layouts)('keeps the reading of the $width layout above its lanes', layout => {
   const { lanes, left, right, x, y } = layout
 
   expect(extent(x)).toEqual([left, right])
@@ -67,7 +67,7 @@ it('rounds every coordinate to a tenth', () => {
     ...path.matchAll(/-?\d+(\.\d+)?/g).map(([figure]) => Number(figure))
   ])
 
-  expect(figures.filter((figure) => tenth(figure) !== figure)).toEqual([])
+  expect(figures.filter(figure => tenth(figure) !== figure)).toEqual([])
 })
 
 it.each(gap.layouts)('draws one ring per switch and one tie per crossing at $width', ({ lanes, ties }) => {

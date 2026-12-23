@@ -1,4 +1,4 @@
-import * as collapsible               from '@zag-js/collapsible'
+import * as collapsible from '@zag-js/collapsible'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import { type ComputedRef, type ShallowRef, type VNode, computed, useId } from 'vue'
 
@@ -18,13 +18,16 @@ export class Disclosure {
   readonly #api: ComputedRef<collapsible.Api>
 
   constructor(region: string, open: Readonly<ShallowRef<boolean>>, toggle: () => void) {
-    const id      = useId()
-    const service = useMachine(collapsible.machine, computed(() => ({
-      id           : id,
-      ids          : { content: region },
-      onOpenChange : () => toggle(),
-      open         : open.value
-    })))
+    const id = useId()
+    const service = useMachine(
+      collapsible.machine,
+      computed(() => ({
+        id: id,
+        ids: { content: region },
+        onOpenChange: () => toggle(),
+        open: open.value
+      }))
+    )
 
     this.#api = computed(() => collapsible.connect(service, normalizeProps))
   }

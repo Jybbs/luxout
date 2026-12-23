@@ -9,8 +9,8 @@ import { LocationService } from './location.js'
 class LuxoutUiServer extends HomebridgePluginUiServer {
   constructor(service: LocationService = new LocationService()) {
     super()
-    this.onRequest('/check', (payload) => service.check(payload))
-    this.onRequest('/search', (payload) => service.search(payload))
+    this.onRequest('/check', payload => service.check(payload))
+    this.onRequest('/search', payload => service.search(payload))
     this.ready()
   }
 }

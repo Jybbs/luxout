@@ -1,17 +1,18 @@
-import * as v           from '@badrap/valita'
+import * as v from '@badrap/valita'
 import { RequestError } from '@homebridge/plugin-ui-utils'
 
-import schema           from '../../config.schema.json' with { type: 'json' }
-import type { Place }   from '../config/place.js'
-import { Settings }     from '../config/settings.js'
+import schema from '../../config.schema.json' with { type: 'json' }
+import type { Place } from '../config/place.js'
+import { Settings } from '../config/settings.js'
 import { FetchFailure } from '../weather/failure.js'
-import { Geocoder }     from './geocoder.js'
-import type { Match }   from './public/match.js'
+import { Geocoder } from './geocoder.js'
+import type { Match } from './public/match.js'
 
 const { latitude, longitude } = schema.schema.properties
-const searchRequest           = v.object({ language: v.string().chain(locale), query: v.string() })
-const bounds                  = `Coordinates take a latitude from ${latitude.minimum} to ${latitude.maximum} `
-                              + `and a longitude from ${longitude.minimum} to ${longitude.maximum}`
+const searchRequest = v.object({ language: v.string().chain(locale), query: v.string() })
+const bounds =
+  `Coordinates take a latitude from ${latitude.minimum} to ${latitude.maximum} ` +
+  `and a longitude from ${longitude.minimum} to ${longitude.maximum}`
 
 /**
  * Answers the settings page's requests, the search for a place and the check of
@@ -48,14 +49,11 @@ export class LocationService {
     if (!request.ok) throw new RequestError(request.message, request.issues)
 
     const { language, query } = request.value
-    const matches             = await this.#geocoder.search(language, query)
+    const matches = await this.#geocoder.search(language, query)
 
     if (matches instanceof FetchFailure) throw new RequestError(matches.line, matches)
     if (matches.length === 0) {
-      throw new RequestError(
-        `No place matches “${query}”, so search by the city’s name instead`,
-        { query }
-      )
+      throw new RequestError(`No place matches “${query}”, so search by the city’s name instead`, { query })
     }
 
     return matches

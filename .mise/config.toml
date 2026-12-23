@@ -57,7 +57,8 @@ repository = [
   "!site/.vitepress/.temp/**",
   "!site/.vitepress/dist/**"
 ]
-sources    = [
+
+sources = [
   ".mise/**",
   "bun.lock",
   "config.schema.json",
@@ -79,6 +80,7 @@ hk         = "1.58.1"
 jq         = "1.8.2"
 lychee     = "0.24.2"
 node       = "26.13.1"
+oxfmt      = "0.83.0"
 pinact     = "5.0.2"
 taplo      = "0.10.0"
 watchexec  = "2.8.0"

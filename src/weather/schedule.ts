@@ -1,18 +1,18 @@
 import { randomInt } from 'node:crypto'
 
-import { Cron }         from 'croner'
+import { Cron } from 'croner'
 import type { Logging } from 'homebridge'
 
-import type { Place }          from '../config/place.js'
-import type { Reading }        from '../sensor/reading.js'
+import type { Place } from '../config/place.js'
+import type { Reading } from '../sensor/reading.js'
 import type { ForecastClient } from './client.js'
-import { FetchFailure }        from './failure.js'
-import type { WindowStore }    from './store.js'
+import { FetchFailure } from './failure.js'
+import type { WindowStore } from './store.js'
 import type { ForecastWindow } from './window.js'
 
 type Tuning = typeof SCHEDULE_TUNING
 
-export const SCHEDULE_TUNING = { retry: 60_000 }  // The milliseconds before a failed fetch's first retry
+export const SCHEDULE_TUNING = { retry: 60_000 } // The milliseconds before a failed fetch's first retry
 
 /**
  * Fetches the forecast for a place each hour, at a second and a minute drawn
@@ -22,38 +22,38 @@ export const SCHEDULE_TUNING = { retry: 60_000 }  // The milliseconds before a f
  * store hold, filling its gaps from that one.
  */
 export class FetchSchedule {
-  readonly #client  : ForecastClient
-  readonly #fail    : (error: unknown) => void
-  #held             : ForecastWindow | undefined
-  readonly #hourly  : Cron
-  readonly #log     : Logging
-  readonly #place   : Place
-  readonly #reading : Pick<Reading, 'use'>
-  #retry            : Cron | undefined
-  readonly #store   : WindowStore
-  readonly #tuning  : Tuning
+  readonly #client: ForecastClient
+  readonly #fail: (error: unknown) => void
+  #held: ForecastWindow | undefined
+  readonly #hourly: Cron
+  readonly #log: Logging
+  readonly #place: Place
+  readonly #reading: Pick<Reading, 'use'>
+  #retry: Cron | undefined
+  readonly #store: WindowStore
+  readonly #tuning: Tuning
 
   constructor(
-    client  : ForecastClient,
-    log     : Logging,
-    place   : Place,
-    reading : Pick<Reading, 'use'>,
-    store   : WindowStore,
-    random  : (max: number) => number = randomInt,
-    tuning  : Tuning                  = SCHEDULE_TUNING
+    client: ForecastClient,
+    log: Logging,
+    place: Place,
+    reading: Pick<Reading, 'use'>,
+    store: WindowStore,
+    random: (max: number) => number = randomInt,
+    tuning: Tuning = SCHEDULE_TUNING
   ) {
     this.#client = client
-    this.#fail   = (error: unknown) => log.error('Outside could not refresh the forecast: %s', error)
+    this.#fail = (error: unknown) => log.error('Outside could not refresh the forecast: %s', error)
     this.#hourly = new Cron(`${random(60)} ${random(60)} * * * *`, {
-      catch     : this.#fail,
-      protect   : true,
-      utcOffset : 0
+      catch: this.#fail,
+      protect: true,
+      utcOffset: 0
     })
-    this.#log     = log
-    this.#place   = place
+    this.#log = log
+    this.#place = place
     this.#reading = reading
-    this.#store   = store
-    this.#tuning  = tuning
+    this.#store = store
+    this.#tuning = tuning
   }
 
   /**
@@ -82,7 +82,7 @@ export class FetchSchedule {
     }
 
     if (signal.aborted) return
-    this.#hourly.schedule(() => this.#retry?.isBusy() ? undefined : this.#fetch(signal, first))
+    this.#hourly.schedule(() => (this.#retry?.isBusy() ? undefined : this.#fetch(signal, first)))
   }
 
   async #fetch(signal: AbortSignal, wait: number): Promise<void> {
@@ -93,17 +93,16 @@ export class FetchSchedule {
     this.#retry?.stop()
 
     if (outcome instanceof FetchFailure || !outcome.covers(new Date())) {
-      const failure = outcome instanceof FetchFailure
-                    ? outcome
-                    : new FetchFailure('body', 'no adjacent irradiances cover the present')
+      const failure =
+        outcome instanceof FetchFailure
+          ? outcome
+          : new FetchFailure('body', 'no adjacent irradiances cover the present')
 
       this.#log.warn(failure.line)
 
       if (!signal.aborted && wait < (this.#hourly.msToNext() ?? 0)) {
-        this.#retry = new Cron(
-          new Date(Date.now() + wait),
-          { catch: this.#fail, utcOffset: 0 },
-          () => this.#fetch(signal, 2 * wait)
+        this.#retry = new Cron(new Date(Date.now() + wait), { catch: this.#fail, utcOffset: 0 }, () =>
+          this.#fetch(signal, 2 * wait)
         )
       }
 

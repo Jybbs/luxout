@@ -1,20 +1,20 @@
 export interface Spot {
-  file : string
-  line : number
+  file: string
+  line: number
 }
 
-const MESSAGE  = /[%\r\n]/g
+const MESSAGE = /[%\r\n]/g
 const PROPERTY = /[%\r\n:,]/g
 
 export class Finding {
-  readonly message : string
-  readonly spot    : Spot
-  readonly title   : string
+  readonly message: string
+  readonly spot: Spot
+  readonly title: string
 
   constructor(message: string, { file, line }: Spot, title: string) {
     this.message = message
-    this.spot    = { file, line }
-    this.title   = title
+    this.spot = { file, line }
+    this.title = title
   }
 
   /**
@@ -22,9 +22,9 @@ export class Finding {
    * percent-encoding each field as the `@actions/core` toolkit does.
    */
   get annotation(): string {
-    const file    = this.spot.file.replaceAll(PROPERTY, encodeURIComponent)
+    const file = this.spot.file.replaceAll(PROPERTY, encodeURIComponent)
     const message = this.message.replaceAll(MESSAGE, encodeURIComponent)
-    const title   = this.title.replaceAll(PROPERTY, encodeURIComponent)
+    const title = this.title.replaceAll(PROPERTY, encodeURIComponent)
 
     return `::error file=${file},line=${this.spot.line},title=${title}::${message}`
   }

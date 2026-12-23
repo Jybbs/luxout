@@ -1,15 +1,15 @@
-import { fc, test }   from '@fast-check/vitest'
+import { fc, test } from '@fast-check/vitest'
 import { expect, it } from 'vitest'
 
 import { Place } from '../../../src/config/place.js'
 
-const latitudes  = fc.double({ max: 90, min: -90, noNaN: true })
+const latitudes = fc.double({ max: 90, min: -90, noNaN: true })
 const longitudes = fc.double({ max: 180, min: -180, noNaN: true })
 
 it.each([
   { latitude: 42.35843, longitude: -71.05977, rounded: { latitude: 42.36, longitude: -71.06 } },
-  { latitude: -33.8688, longitude: 151.2093,  rounded: { latitude: -33.87, longitude: 151.21 } },
-  { latitude: 0.004,    longitude: -0.006,    rounded: { latitude: 0, longitude: -0.01 } }
+  { latitude: -33.8688, longitude: 151.2093, rounded: { latitude: -33.87, longitude: 151.21 } },
+  { latitude: 0.004, longitude: -0.006, rounded: { latitude: 0, longitude: -0.01 } }
 ])('rounds $latitude and $longitude to two decimals', ({ latitude, longitude, rounded }) => {
   expect(new Place(latitude, longitude)).toEqual(rounded)
 })

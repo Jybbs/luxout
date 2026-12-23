@@ -1,7 +1,8 @@
 ["repo:verify"]
 alias       = "ci"
 description = "Run `mise doctor project`, then every check `repo:verify:checks` lists on the Node release `.mise/config.toml` pins, carrying each to its end through `mise run --continue-on-error --report-file` and finishing on the list of each that failed"
-run         = '''
+
+run = '''
 #!/usr/bin/env -S bash -euo pipefail
 mise doctor project
 
@@ -20,7 +21,8 @@ exit 1
 ["repo:verify:checks"]
 description = "Run every check task a pull request runs in CI, which `repo:verify` carries each to its end"
 hide        = true
-run         = [
+
+run = [
   { tasks = [
     "lock:audit",
     "lock:check",
@@ -31,6 +33,7 @@ run         = [
     "plugin:typecheck",
     "plugin:vet",
     "repo:audit",
+    "repo:lint:format",
     "repo:lint:toml",
     "repo:lint:workflows",
     "repo:scour",

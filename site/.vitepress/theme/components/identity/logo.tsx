@@ -1,11 +1,11 @@
-import * as toggle                              from '@zag-js/toggle'
-import { normalizeProps, useMachine }           from '@zag-js/vue'
+import * as toggle from '@zag-js/toggle'
+import { normalizeProps, useMachine } from '@zag-js/vue'
 import { type VNode, computed, defineComponent, shallowRef, useId } from 'vue'
 
-import { data }              from '../../../lib/identity/identity.data.ts'
-import type { Scheme }       from '../../../lib/theme/tokens.ts'
-import { PlotSlider }        from '../../controls/plot-slider.tsx'
-import { GROUND, onGround }  from './grounds.tsx'
+import { data } from '../../../lib/identity/identity.data.ts'
+import type { Scheme } from '../../../lib/theme/tokens.ts'
+import { PlotSlider } from '../../controls/plot-slider.tsx'
+import { GROUND, onGround } from './grounds.tsx'
 
 const { construction, svgs } = data.logo
 /**
@@ -24,23 +24,24 @@ const SIZES = [16, 32, 48] as const
  * gradient, and the horizon's two stretches on either side of the break.
  */
 const TITLE = (() => {
-  const svg     = svgs.title.light
-  const numbers = (tag: string) => [...svg.matchAll(new RegExp(`<${tag} ([^>]*)>`, 'g'))].map(
-    ([, attributes]) => Object.fromEntries(
-      [...attributes!.matchAll(/([\w-]+)="(-?[\d.]+)"/g)].map(([, name, value]) => [name, Number(value)])
+  const svg = svgs.title.light
+  const numbers = (tag: string) =>
+    [...svg.matchAll(new RegExp(`<${tag} ([^>]*)>`, 'g'))].map(([, attributes]) =>
+      Object.fromEntries(
+        [...attributes!.matchAll(/([\w-]+)="(-?[\d.]+)"/g)].map(([, name, value]) => [name, Number(value)])
+      )
     )
-  )
   const [left, top, width, height] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number)
-  const glow                       = numbers('radialGradient')[0]!
-  const [before, after]            = numbers('rect').slice(-2)
+  const glow = numbers('radialGradient')[0]!
+  const [before, after] = numbers('rect').slice(-2)
 
   return {
-    box     : { height: height!, left: left!, top: top!, width: width! },
-    sun     : { cx: glow.cx!, cy: -glow.cy!, glow: glow.r!, r: glow.r! / construction.glow.radius },
-    horizon : {
-      from : before!.x!,
-      gap  : [before!.x! + before!.width!, after!.x!] as const,
-      to   : after!.x! + after!.width!
+    box: { height: height!, left: left!, top: top!, width: width! },
+    sun: { cx: glow.cx!, cy: -glow.cy!, glow: glow.r!, r: glow.r! / construction.glow.radius },
+    horizon: {
+      from: before!.x!,
+      gap: [before!.x! + before!.width!, after!.x!] as const,
+      to: after!.x! + after!.width!
     }
   }
 })()
@@ -51,30 +52,35 @@ const TITLE = (() => {
  * share out of 100, beside whether the last move came from a key and so eases.
  */
 class Grounds {
-  readonly eased   = shallowRef(false)
-  readonly id      = useId()
-  readonly laid    = shallowRef(false)
-  readonly layer   = computed(() => toggle.connect(this.#toggle, normalizeProps))
-  readonly slider  : PlotSlider
-  readonly toward  = shallowRef(50)
-  readonly #toggle : toggle.Service
+  readonly eased = shallowRef(false)
+  readonly id = useId()
+  readonly laid = shallowRef(false)
+  readonly layer = computed(() => toggle.connect(this.#toggle, normalizeProps))
+  readonly slider: PlotSlider
+  readonly toward = shallowRef(50)
+  readonly #toggle: toggle.Service
 
   constructor() {
-    this.#toggle = useMachine(toggle.machine, computed(() => ({
-      id              : this.id,
-      onPressedChange : (pressed: boolean) => { this.laid.value = pressed },
-      pressed         : this.laid.value
-    })))
+    this.#toggle = useMachine(
+      toggle.machine,
+      computed(() => ({
+        id: this.id,
+        onPressedChange: (pressed: boolean) => {
+          this.laid.value = pressed
+        },
+        pressed: this.laid.value
+      }))
+    )
     this.slider = new PlotSlider({
-      count : 101,
-      label : `From ${GROUND.light.name} to ${GROUND.dark.name}`,
-      page  : 25,
-      set   : (value, eased) => {
-        this.eased.value  = eased
+      count: 101,
+      label: `From ${GROUND.light.name} to ${GROUND.dark.name}`,
+      page: 25,
+      set: (value, eased) => {
+        this.eased.value = eased
         this.toward.value = value
       },
-      text  : (value) => `${100 - value}% ${GROUND.light.name}, ${value}% ${GROUND.dark.name}`,
-      value : () => this.toward.value
+      text: value => `${100 - value}% ${GROUND.light.name}, ${value}% ${GROUND.dark.name}`,
+      value: () => this.toward.value
     })
   }
 
@@ -137,9 +143,9 @@ export const LogoWipe = defineComponent({
               {specimen('dark', grounds.laid.value)}
             </div>
             {grounds.slider.render({
-              at      : `${at}%`,
-              control : 'absolute inset-0 cursor-ew-resize touch-pan-y',
-              thumb   : [
+              at: `${at}%`,
+              control: 'absolute inset-0 cursor-ew-resize touch-pan-y',
+              thumb: [
                 'absolute inset-y-0 w-0 border-l-2 border-l-(--luxout-accent-3) focus-visible:outline-none',
                 'after:absolute after:top-1/2 after:-left-2.25 after:size-4 after:-translate-y-1/2',
                 'after:rounded-full after:bg-(--luxout-accent-3) focus-visible:after:outline-2',
@@ -180,7 +186,9 @@ function key(): VNode {
           <svg aria-hidden class="h-1 w-3.5" viewBox="0 0 14 4">
             <path d="M0 2H14" stroke={GEOMETRY} stroke-width={2.5} />
           </svg>
-          <span>{name} {measure}</span>
+          <span>
+            {name} {measure}
+          </span>
         </li>
       ))}
     </ul>
@@ -212,7 +220,7 @@ function overlay(shown: boolean): VNode {
         stroke-width={1.5}
         vector-effect="non-scaling-stroke"
       />
-      {...horizon.gap.map((x) => (
+      {...horizon.gap.map(x => (
         <path
           d={`M${x} ${sun.cy - sun.r * 0.6}V${sun.cy + sun.r * 0.6}`}
           stroke-width={2}
@@ -266,7 +274,7 @@ function specimen(scheme: Scheme, shown: boolean): VNode {
         {overlay(shown)}
       </div>
       <div class="flex items-end gap-5 pb-2 @lg:flex-col @lg:items-center @lg:pb-0">
-        {...SIZES.map((size) => (
+        {...SIZES.map(size => (
           <img
             alt={`The mark at ${size} pixels`}
             height={size}

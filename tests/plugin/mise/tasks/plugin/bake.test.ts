@@ -4,7 +4,7 @@ import { readdir } from 'node:fs/promises'
 import { describe } from 'vitest'
 
 import { plant, test } from '../../../common/scratch.js'
-import { sync }        from '../../../common/sync.js'
+import { sync } from '../../../common/sync.js'
 
 const SCRIPTS = ['install', 'postinstall', 'preinstall', 'prepare', 'preprepare', 'postprepare']
 
@@ -13,13 +13,15 @@ describe.concurrent('plugin:bake', () => {
     expect,
     scratch
   }) => {
-    const scripts = Object.fromEntries(SCRIPTS.map((script) => [script, `touch ran-${script}`]))
+    const scripts = Object.fromEntries(SCRIPTS.map(script => [script, `touch ran-${script}`]))
 
     await plant(scratch, { 'package.json': JSON.stringify({ name: 'fixture', scripts, version: '1.0.0' }) })
 
     const { status } = await sync(scratch, 'plugin:bake', { env: { NPM_CONFIG_IGNORE_SCRIPTS: 'false' } })
 
-    expect({ ran: (await readdir(scratch)).filter((file) => file.startsWith('ran-')), status })
-      .toEqual({ ran: [], status: 0 })
+    expect({ ran: (await readdir(scratch)).filter(file => file.startsWith('ran-')), status }).toEqual({
+      ran: [],
+      status: 0
+    })
   })
 })

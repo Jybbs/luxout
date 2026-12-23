@@ -1,14 +1,14 @@
 /** @module-tag draws */
 import { readFile } from 'node:fs/promises'
-import { join }     from 'node:path'
+import { join } from 'node:path'
 
 import { expect, it } from 'vitest'
 
-import { Faces }           from '../../../../site/.vitepress/lib/cards/faces.ts'
-import { hillCard }        from '../../../../site/.vitepress/lib/cards/hill.ts'
-import { readPalette }     from '../../../../site/.vitepress/lib/cards/palette.ts'
-import { SampleDay }       from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { Logo }            from '../../../../site/.vitepress/lib/logo/logo.ts'
+import { Faces } from '../../../../site/.vitepress/lib/cards/faces.ts'
+import { hillCard } from '../../../../site/.vitepress/lib/cards/hill.ts'
+import { readPalette } from '../../../../site/.vitepress/lib/cards/palette.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { Logo } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { site, vitepress } from '../../common/paths.ts'
 
 const card = hillCard(

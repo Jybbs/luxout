@@ -20,8 +20,8 @@ expect.extend({
     const pass = (await readFile(path)).equals(received)
 
     return {
-      message : () => `${path.pathname} ${pass ? 'holds' : 'no longer holds'} the bytes the site writes`,
-      pass    : pass
+      message: () => `${path.pathname} ${pass ? 'holds' : 'no longer holds'} the bytes the site writes`,
+      pass: pass
     }
   }
 })

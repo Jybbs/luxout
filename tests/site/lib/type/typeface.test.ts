@@ -1,8 +1,8 @@
-import { readFile }             from 'node:fs/promises'
-import { basename, dirname }    from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { basename, dirname } from 'node:path'
 import { brotliDecompressSync } from 'node:zlib'
 
-import { sum }        from 'd3-array'
+import { sum } from 'd3-array'
 import { expect, it } from 'vitest'
 
 import * as typeface from '../../../../site/.vitepress/lib/type/typeface.ts'
@@ -13,12 +13,12 @@ import { vitepress } from '../../common/paths.ts'
  * than by tag, from the known table tags of the WOFF File Format 2.0
  * recommendation.
  */
-const KNOWN  = { glyf: 10, head: 1, loca: 11 }
-const UPEM   = 2000  // Bodoni Moda's font units to the em, at which a pixel is one unit
-const axes   = { opsz: 36, wght: 600 }
-const fonts  = new URL('fonts/', vitepress)
+const KNOWN = { glyf: 10, head: 1, loca: 11 }
+const UPEM = 2000 // Bodoni Moda's font units to the em, at which a pixel is one unit
+const axes = { opsz: 36, wght: 600 }
+const fonts = new URL('fonts/', vitepress)
 const bodoni = await readFile(new URL('bodoni-moda/bodoni-moda.ttf', fonts))
-const face   = new typeface.Typeface(bodoni)
+const face = new typeface.Typeface(bodoni)
 
 /**
  * Reads the `head` table out of a WOFF2 file, whose tables follow the 48-byte
@@ -27,7 +27,7 @@ const face   = new typeface.Typeface(bodoni)
  */
 function headOf(woff2: Uint8Array): Uint8Array {
   const view = new DataView(woff2.buffer, woff2.byteOffset)
-  let at     = 48
+  let at = 48
 
   const base128 = (value = 0): number => {
     const byte = woff2[at++]!
@@ -47,8 +47,8 @@ function headOf(woff2: Uint8Array): Uint8Array {
     return { known, length: glyphs === flags < 0x40 ? base128() : length }
   })
   const stream = brotliDecompressSync(woff2.subarray(at, at + view.getUint32(20)))
-  const head   = tables.findIndex(({ known }) => known === KNOWN.head)
-  const start  = sum(tables.slice(0, head), ({ length }) => length)
+  const head = tables.findIndex(({ known }) => known === KNOWN.head)
+  const start = sum(tables.slice(0, head), ({ length }) => length)
 
   return stream.subarray(start, start + tables[head]!.length)
 }
@@ -69,9 +69,9 @@ it('scales the measures with the size', () => {
   const small = face.set('Luxout', { axes, size: 40 })
   const large = face.set('Luxout', { axes, size: 80 })
 
-  expect([large.width, large.ink.top]).toStrictEqual([small.width, small.ink.top].map((v) =>
-    expect.closeTo(v * 2, 6)
-  ))
+  expect([large.width, large.ink.top]).toStrictEqual(
+    [small.width, small.ink.top].map(v => expect.closeTo(v * 2, 6))
+  )
 })
 
 it('holds the ink inside its pen and above its baseline for a letter with no descender', () => {
@@ -84,7 +84,7 @@ it('holds the ink inside its pen and above its baseline for a letter with no des
 })
 
 it('adds tracking between letters and none past the last', () => {
-  const plain   = face.set('Lux', { axes, size: 40 }).width
+  const plain = face.set('Lux', { axes, size: 40 }).width
   const tracked = face.set('Lux', { axes, size: 40, track: 5 }).width
 
   expect(tracked - plain).toBeCloseTo(10, 6)
@@ -92,7 +92,7 @@ it('adds tracking between letters and none past the last', () => {
 
 it('adds the kerning of a pair the font leaves out, and none to another pair', () => {
   const kerned = new typeface.Typeface(bodoni, { Wr: -160 })
-  const moved  = (text: string) =>
+  const moved = (text: string) =>
     face.set(text, { axes, size: UPEM }).width - kerned.set(text, { axes, size: UPEM }).width
 
   expect(moved('Wr')).toBeCloseTo(160, 0)
@@ -104,20 +104,21 @@ it('fails on a letter the font draws no glyph for', () => {
 })
 
 it('places the pen where the transform names, on a baseline whose y runs down', () => {
-  expect(face.set('H', { axes, size: 100 }).transformAt(10.04, 20.06))
-    .toMatch(/^translate\(10 20\.1\) scale\(0\.\d+ -0\.\d+\)$/)
+  expect(face.set('H', { axes, size: 100 }).transformAt(10.04, 20.06)).toMatch(
+    /^translate\(10 20\.1\) scale\(0\.\d+ -0\.\d+\)$/
+  )
 })
 
 it.each(Object.entries(typeface.FONT_FILES).map(([name, file]) => ({ file, name })))(
   'outlines the $name face at the font revision its Fontsource package ships',
   async ({ file }) => {
-    const id             = basename(dirname(file))
-    const style          = file.endsWith('-italic.ttf') ? 'italic' : 'normal'
+    const id = basename(dirname(file))
+    const style = file.endsWith('-italic.ttf') ? 'italic' : 'normal'
     const [kept, served] = await Promise.all([
       readFile(new URL(`../../../../site/.vitepress/${file}`, import.meta.url)),
-      readFile(new URL(import.meta.resolve(
-        `@fontsource-variable/${id}/files/${id}-latin-wght-${style}.woff2`
-      )))
+      readFile(
+        new URL(import.meta.resolve(`@fontsource-variable/${id}/files/${id}-latin-wght-${style}.woff2`))
+      )
     ])
 
     expect(revisionOf(typeface.fontOf(kept).face.referenceTable('head')!)).toBe(revisionOf(headOf(served)))

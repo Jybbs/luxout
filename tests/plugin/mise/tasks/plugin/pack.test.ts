@@ -1,30 +1,30 @@
 /** @module-tag spawns-many */
 import { mkdir, readFile, readdir, symlink } from 'node:fs/promises'
-import { delimiter, join }                   from 'node:path'
+import { delimiter, join } from 'node:path'
 
 import { describe } from 'vitest'
 
 import { plant, test } from '../../../common/scratch.js'
-import { spawned }     from '../../../common/sync.js'
-import { root }        from '../../../common/paths.js'
+import { spawned } from '../../../common/sync.js'
+import { root } from '../../../common/paths.js'
 
 const MANIFEST = {
-  files   : ['config.schema.json', 'dist/'],
-  license : 'MIT',
-  main    : 'dist/index.js',
-  name    : 'luxout-fixture',
-  type    : 'module',
-  version : '1.2.3'
+  files: ['config.schema.json', 'dist/'],
+  license: 'MIT',
+  main: 'dist/index.js',
+  name: 'luxout-fixture',
+  type: 'module',
+  version: '1.2.3'
 }
 const PACKAGE = {
-  '.github/README.md'         : '# Fixture\n',
-  'config.schema.json'        : JSON.stringify({ customUiPath: './dist/ui' }),
-  'dist/index.js'             : 'export default () => {}\n',
-  'dist/ui/public/index.css'  : '#query::placeholder { color: #666; }\n',
-  'dist/ui/public/index.html' : '<script src="index.js" type="module"></script>\n',
-  'dist/ui/public/index.js'   : "document.title = 'Fixture'\n",
-  'dist/ui/server.js'         : "process.send({ action: 'ready' })\n",
-  'package.json'              : JSON.stringify(MANIFEST)
+  '.github/README.md': '# Fixture\n',
+  'config.schema.json': JSON.stringify({ customUiPath: './dist/ui' }),
+  'dist/index.js': 'export default () => {}\n',
+  'dist/ui/public/index.css': '#query::placeholder { color: #666; }\n',
+  'dist/ui/public/index.html': '<script src="index.js" type="module"></script>\n',
+  'dist/ui/public/index.js': "document.title = 'Fixture'\n",
+  'dist/ui/server.js': "process.send({ action: 'ready' })\n",
+  'package.json': JSON.stringify(MANIFEST)
 }
 const task = join(root, '.mise', 'tasks', 'plugin', 'pack')
 
@@ -34,14 +34,14 @@ async function pack(files: Record<string, string>, scratch: string, env: NodeJS.
   const path = [join(scratch, 'bin'), join(root, '.mise', 'bin'), process.env.PATH].join(delimiter)
 
   return spawned(task, [], {
-    cwd : scratch,
-    env : {
+    cwd: scratch,
+    env: {
       ...process.env,
-      PATH                       : path,
-      TMPDIR                     : scratch,
-      npm_config_cache           : join(scratch, '.npm'),
-      npm_config_offline         : 'true',
-      npm_config_update_notifier : 'false',
+      PATH: path,
+      TMPDIR: scratch,
+      npm_config_cache: join(scratch, '.npm'),
+      npm_config_offline: 'true',
+      npm_config_update_notifier: 'false',
       ...env
     }
   })
@@ -55,9 +55,9 @@ describe.concurrent('plugin:pack', () => {
     const { status, stdout } = await pack(PACKAGE, scratch)
 
     expect({ readme: await readFile(join(scratch, 'README.md'), 'utf8'), status, stdout }).toEqual({
-      readme : '# Fixture\n',
-      status : 0,
-      stdout : expect.stringMatching(
+      readme: '# Fixture\n',
+      status: 0,
+      stdout: expect.stringMatching(
         /^README\.md\nconfig\.schema\.json\ndist\/index\.js\ndist\/ui\/public\/index\.css\ndist\/ui\/public\/index\.html\ndist\/ui\/public\/index\.js\ndist\/ui\/server\.js\npackage\.json\n/
       )
     })
@@ -74,7 +74,7 @@ describe.concurrent('plugin:pack', () => {
   test('removes the directory it installs the tarball into', async ({ expect, scratch }) => {
     await pack(PACKAGE, scratch)
 
-    expect((await readdir(scratch)).filter((entry) => entry.startsWith('tmp.'))).toEqual([])
+    expect((await readdir(scratch)).filter(entry => entry.startsWith('tmp.'))).toEqual([])
   })
 
   test('installs the tarball without running its install scripts', async ({ expect, scratch }) => {
@@ -89,9 +89,9 @@ describe.concurrent('plugin:pack', () => {
     expect,
     scratch
   }) => {
-    const scripts  = { prepack: 'touch dist/prepack.js', prepare: 'touch dist/prepare.js' }
+    const scripts = { prepack: 'touch dist/prepack.js', prepare: 'touch dist/prepare.js' }
     const manifest = JSON.stringify({ ...MANIFEST, scripts })
-    const env      = { NPM_CONFIG_IGNORE_SCRIPTS: 'false' }
+    const env = { NPM_CONFIG_IGNORE_SCRIPTS: 'false' }
 
     const { status, stdout } = await pack({ ...PACKAGE, 'package.json': manifest }, scratch, env)
 
@@ -101,8 +101,8 @@ describe.concurrent('plugin:pack', () => {
   test('fails a package whose main imports a file the tarball leaves out', async ({ expect, scratch }) => {
     const files = {
       ...PACKAGE,
-      'dist/index.js' : "export { default } from '../lib/plugin.js'\n",
-      'lib/plugin.js' : 'export default () => {}\n'
+      'dist/index.js': "export { default } from '../lib/plugin.js'\n",
+      'lib/plugin.js': 'export default () => {}\n'
     }
 
     const { status, stderr } = await pack(files, scratch)
@@ -126,9 +126,9 @@ describe.concurrent('plugin:pack', () => {
     await symlink(join(import.meta.dirname, '..', '..', 'fixtures', 'npm.sh'), join(scratch, 'bin', 'npm'))
 
     expect(await pack(PACKAGE, scratch)).toEqual({
-      status : 1,
-      stderr : 'The tarball holds no README.md, so npm shows no README for the package\n',
-      stdout : 'package.json\n'
+      status: 1,
+      stderr: 'The tarball holds no README.md, so npm shows no README for the package\n',
+      stdout: 'package.json\n'
     })
   })
 
@@ -136,8 +136,8 @@ describe.concurrent('plugin:pack', () => {
     { file: 'dist/ui/public/index.css', reason: 'the settings page has no stylesheet to load' },
     { file: 'dist/ui/public/index.html', reason: 'the Homebridge UI has no settings page to show' },
     {
-      file   : 'dist/ui/public/index.js',
-      reason : 'the settings page cannot search for a location or show the generated form below it'
+      file: 'dist/ui/public/index.js',
+      reason: 'the settings page cannot search for a location or show the generated form below it'
     },
     { file: 'dist/ui/server.js', reason: 'the settings page has no server script to answer it' }
   ])('fails a tarball leaving out $file', async ({ file, reason }, { expect, scratch }) => {
@@ -157,16 +157,18 @@ describe.concurrent('plugin:pack', () => {
     const { status, stderr } = await pack({ ...PACKAGE, 'config.schema.json': schema }, scratch)
 
     expect({ status, stderr }).toEqual({
-      status : 1,
-      stderr : 'The tarball holds no dist/page/public/index.html, '
-             + 'so the Homebridge UI has no settings page to show\n'
+      status: 1,
+      stderr:
+        'The tarball holds no dist/page/public/index.html, ' +
+        'so the Homebridge UI has no settings page to show\n'
     })
   })
 
   test('passes a settings page packed under another customUiPath', async ({ expect, scratch }) => {
-    const moved  = Object.entries(PACKAGE).map(([file, text]) =>
-      [file.replace('dist/ui/', 'dist/page/'), text]
-    )
+    const moved = Object.entries(PACKAGE).map(([file, text]) => [
+      file.replace('dist/ui/', 'dist/page/'),
+      text
+    ])
     const schema = JSON.stringify({ customUiPath: './dist/page' })
 
     const { status } = await pack({ ...Object.fromEntries(moved), 'config.schema.json': schema }, scratch)
@@ -177,18 +179,18 @@ describe.concurrent('plugin:pack', () => {
   test.for([
     { env: {}, script: '', seconds: '10', what: 'stops before it sends its ready message' },
     {
-      env     : { PACK_READY_SECONDS: '0.1' },
-      script  : 'setInterval(() => {}, 1000)\n',
-      seconds : '0.1',
-      what    : 'never sends its ready message'
+      env: { PACK_READY_SECONDS: '0.1' },
+      script: 'setInterval(() => {}, 1000)\n',
+      seconds: '0.1',
+      what: 'never sends its ready message'
     }
   ])('fails a server script that $what', async ({ env, script, seconds }, { expect, scratch }) => {
-    const files              = { ...PACKAGE, 'dist/ui/server.js': script }
+    const files = { ...PACKAGE, 'dist/ui/server.js': script }
     const { status, stderr } = await pack(files, scratch, env)
 
     expect({ status, stderr }).toEqual({
-      status : 1,
-      stderr : expect.stringContaining(`The server script sent no ready message within ${seconds} seconds\n`)
+      status: 1,
+      stderr: expect.stringContaining(`The server script sent no ready message within ${seconds} seconds\n`)
     })
   })
 })

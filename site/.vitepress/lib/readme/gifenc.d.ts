@@ -17,19 +17,19 @@ declare module 'gifenc/dist/gifenc.esm.js' {
    * How one frame is written, `delay` in milliseconds.
    */
   export interface FrameOptions {
-    delay?            : number
-    dispose?          : number
-    palette?          : readonly Color[]
-    repeat?           : number
-    transparent?      : boolean
-    transparentIndex? : number
+    delay?: number
+    dispose?: number
+    palette?: readonly Color[]
+    repeat?: number
+    transparent?: boolean
+    transparentIndex?: number
   }
 
   export function GIFEncoder(): Encoder
   export function applyPalette(rgba: Uint8Array, palette: readonly Color[]): Uint8Array
   export function quantize(
-    rgba      : Uint8Array,
-    maxColors : number,
-    options?  : { format?: 'rgb444' | 'rgb565' }
+    rgba: Uint8Array,
+    maxColors: number,
+    options?: { format?: 'rgb444' | 'rgb565' }
   ): Color[]
 }

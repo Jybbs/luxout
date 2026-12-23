@@ -1,16 +1,26 @@
 /** @module-tag spawns */
-import { appendFile, copyFile, cp, readFile, readdir, stat, symlink, unlink, utimes, writeFile }
-  from 'node:fs/promises'
+import {
+  appendFile,
+  copyFile,
+  cp,
+  readFile,
+  readdir,
+  stat,
+  symlink,
+  unlink,
+  utimes,
+  writeFile
+} from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { describe } from 'vitest'
 
-import { root }        from '../../../common/paths.js'
+import { root } from '../../../common/paths.js'
 import { plant, test } from '../../../common/scratch.js'
 import { mised, sync } from '../../../common/sync.js'
 
 const EARLIER = new Date('2020-01-01T00:00:00Z')
-const LATER   = new Date('2030-01-01T00:00:00Z')
+const LATER = new Date('2030-01-01T00:00:00Z')
 
 /**
  * Plants a checkout in `scratch` holding the repository's mise config, its
@@ -24,17 +34,18 @@ const LATER   = new Date('2030-01-01T00:00:00Z')
  */
 async function checkout(scratch: string): Promise<() => Promise<string>> {
   await plant(scratch, {
-    'bun.lock'                 : '{}',
-    'package.json'             : '{ "type": "module" }',
-    'src/index.ts'             : "export { reading } from './sensor/reading.js'\nexport const lux = 1\n",
-    'src/sensor/reading.ts'    : 'export const reading = 500\n',
-    'src/ui/public/index.css'  : '',
-    'src/ui/public/index.html' : '',
-    'src/ui/public/index.ts'   : "document.title = 'Fixture'\n"
+    'bun.lock': '{}',
+    'package.json': '{ "type": "module" }',
+    'src/index.ts': "export { reading } from './sensor/reading.js'\nexport const lux = 1\n",
+    'src/sensor/reading.ts': 'export const reading = 500\n',
+    'src/ui/public/index.css': '',
+    'src/ui/public/index.html': '',
+    'src/ui/public/index.ts': "document.title = 'Fixture'\n"
   })
   await Promise.all([
-    ...['bin', 'config.toml', 'mise.lock', 'tasks/plugin/build'].map((path) =>
-      cp(join(root, '.mise', path), join(scratch, '.mise', path), { recursive: true })),
+    ...['bin', 'config.toml', 'mise.lock', 'tasks/plugin/build'].map(path =>
+      cp(join(root, '.mise', path), join(scratch, '.mise', path), { recursive: true })
+    ),
     copyFile(join(root, 'src', 'tsconfig.json'), join(scratch, 'src', 'tsconfig.json')),
     symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
   ])
@@ -59,31 +70,32 @@ describe.concurrent('plugin:build', () => {
     scratch
   }) => {
     await plant(scratch, {
-      'package.json'             : '{ "type": "module" }',
-      'src/index.ts'             : 'export const lux = 1\n',
-      'src/ui/public/index.css'  : '',
-      'src/ui/public/index.html' : '',
-      'src/ui/public/index.ts'   : "import { collection } from '@zag-js/listbox'\n\n"
-                                 + 'document.title = String(collection.empty().size)\n'
+      'package.json': '{ "type": "module" }',
+      'src/index.ts': 'export const lux = 1\n',
+      'src/ui/public/index.css': '',
+      'src/ui/public/index.html': '',
+      'src/ui/public/index.ts':
+        "import { collection } from '@zag-js/listbox'\n\n" +
+        'document.title = String(collection.empty().size)\n'
     })
     await copyFile(join(root, 'src', 'tsconfig.json'), join(scratch, 'src', 'tsconfig.json'))
     await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
 
     const { status } = await sync(scratch, 'plugin:build')
-    const page       = join(scratch, 'dist', 'ui', 'public')
+    const page = join(scratch, 'dist', 'ui', 'public')
 
     expect({ files: (await readdir(page)).toSorted(), status }).toEqual({
-      files  : ['index.css', 'index.html', 'index.js'],
-      status : 0
+      files: ['index.css', 'index.html', 'index.js'],
+      status: 0
     })
     expect(await readFile(join(page, 'index.js'), 'utf8')).not.toMatch(/@zag-js\//)
   })
 
   test('leaves no dist behind a compile that fails', async ({ expect, scratch }) => {
     await plant(scratch, {
-      'dist/index.js' : '',
-      'package.json'  : '{ "type": "module" }',
-      'src/index.ts'  : 'export const lux: number = "dark"\n'
+      'dist/index.js': '',
+      'package.json': '{ "type": "module" }',
+      'src/index.ts': 'export const lux: number = "dark"\n'
     })
     await copyFile(join(root, 'src', 'tsconfig.json'), join(scratch, 'src', 'tsconfig.json'))
     await symlink(join(root, 'node_modules'), join(scratch, 'node_modules'))
@@ -91,8 +103,8 @@ describe.concurrent('plugin:build', () => {
     const { status } = await sync(scratch, 'plugin:build')
 
     expect({ files: await readdir(scratch), status }).toEqual({
-      files  : expect.not.arrayContaining(['dist']),
-      status : 1
+      files: expect.not.arrayContaining(['dist']),
+      status: 1
     })
   })
 
@@ -110,7 +122,7 @@ describe.concurrent('plugin:build', () => {
   })
 
   test('rebuilds where a source changes contents under the file time it had', async ({ expect, scratch }) => {
-    const build  = await checkout(scratch)
+    const build = await checkout(scratch)
     const source = join(scratch, 'src', 'index.ts')
 
     await writeFile(source, 'export const lux = 2\n')
@@ -136,8 +148,8 @@ describe.concurrent('plugin:build', () => {
   test.for(['sensor/reading.js', 'ui/public/index.css', 'ui/public/index.html', 'ui/public/index.js'])(
     'restores a missing dist/%s even when the sources have not changed',
     async (path, { expect, scratch }) => {
-      const build    = await checkout(scratch)
-      const output   = join(scratch, 'dist', path)
+      const build = await checkout(scratch)
+      const output = join(scratch, 'dist', path)
       const contents = await readFile(output)
 
       await unlink(output)

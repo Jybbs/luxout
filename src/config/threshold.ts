@@ -1,17 +1,18 @@
 import * as v from '@badrap/valita'
 
-import schema                   from '../../config.schema.json' with { type: 'json' }
+import schema from '../../config.schema.json' with { type: 'json' }
 import { bounded, keysAtFault } from './fields.js'
 
 const fields = schema.schema.properties.thresholds.items.properties
 // HAP-NodeJS's name rule. The form's pattern compiles without the `u` flag too, so it admits more.
 const HOMEKIT_NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{Zs}’'&!._:;()/,-]*[\p{L}\p{N}])?$/u
-const named        = v.string()
-  .assert((name) => Array.from(name).length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
+const named = v
+  .string()
+  .assert(name => Array.from(name).length <= fields.name.maxLength && HOMEKIT_NAME.test(name))
 const entry = v.object({
-  name   : named,
-  offLux : bounded(fields.offLux).optional(() => fields.offLux.placeholder),
-  onLux  : bounded(fields.onLux).optional(() => fields.onLux.placeholder)
+  name: named,
+  offLux: bounded(fields.offLux).optional(() => fields.offLux.placeholder),
+  onLux: bounded(fields.onLux).optional(() => fields.onLux.placeholder)
 })
 const identity = v.object({ name: named })
 
@@ -20,9 +21,9 @@ const identity = v.object({ name: named })
  * the readings in lux at which that sensor switches on and off.
  */
 export class ThresholdEntry {
-  readonly name   : string
-  readonly offLux : number
-  readonly onLux  : number
+  readonly name: string
+  readonly offLux: number
+  readonly onLux: number
 
   /**
    * Parses the entry at the zero-based `position` under `thresholds`, failing
@@ -39,24 +40,24 @@ export class ThresholdEntry {
       const { name, offLux, onLux } = parsed.value
 
       return offLux === onLux
-           ? new ThresholdFault(`${name} starts no sensor until its onLux and offLux differ`, name)
-           : new ThresholdEntry(name, offLux, onLux)
+        ? new ThresholdFault(`${name} starts no sensor until its onLux and offLux differ`, name)
+        : new ThresholdEntry(name, offLux, onLux)
     }
 
     const identified = identity.try(raw, { mode: 'strip' })
-    const name       = identified.ok ? identified.value.name : undefined
-    const label      = name ?? `Threshold ${position + 1}`
-    const line       = parsed.issues.some(({ path }) => path.length === 0)
-                     ? `${label} starts no sensor, since it holds no name and no levels`
-                     : `${label} starts no sensor until its settings hold a valid ${keysAtFault(parsed)}`
+    const name = identified.ok ? identified.value.name : undefined
+    const label = name ?? `Threshold ${position + 1}`
+    const line = parsed.issues.some(({ path }) => path.length === 0)
+      ? `${label} starts no sensor, since it holds no name and no levels`
+      : `${label} starts no sensor until its settings hold a valid ${keysAtFault(parsed)}`
 
     return new ThresholdFault(line, name)
   }
 
   private constructor(name: string, offLux: number, onLux: number) {
-    this.name   = name
+    this.name = name
     this.offLux = offLux
-    this.onLux  = onLux
+    this.onLux = onLux
   }
 
   /**
@@ -77,7 +78,7 @@ export class ThresholdEntry {
   detects(detected: boolean, lux: number): boolean {
     const sense = Math.sign(this.onLux - this.offLux)
 
-    return sense * lux >= sense * this.onLux || detected && sense * lux >= sense * this.offLux
+    return sense * lux >= sense * this.onLux || (detected && sense * lux >= sense * this.offLux)
   }
 }
 
@@ -86,8 +87,8 @@ export class ThresholdEntry {
  * platform logs, beside the name the entry holds where that name parses.
  */
 export class ThresholdFault {
-  readonly line : string
-  readonly name : string | undefined
+  readonly line: string
+  readonly name: string | undefined
 
   constructor(line: string, name?: string) {
     this.line = line

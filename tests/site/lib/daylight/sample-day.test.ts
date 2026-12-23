@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest'
 
-import { CLOUD_TUNING }                          from '../../../../src/daylight/cloud-factor.ts'
-import { ForecastWindow }                        from '../../../../src/weather/window.ts'
-import { MINUTE, STEP_MINUTES }                  from '../../../../site/.vitepress/lib/daylight/clock.ts'
-import { luxRange }                              from '../../../../site/.vitepress/lib/daylight/homekit.ts'
+import { CLOUD_TUNING } from '../../../../src/daylight/cloud-factor.ts'
+import { ForecastWindow } from '../../../../src/weather/window.ts'
+import { MINUTE, STEP_MINUTES } from '../../../../site/.vitepress/lib/daylight/clock.ts'
+import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
 import { SampleDay, crossings, instant, runsOf } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 
 const day = SampleDay.record()
@@ -13,7 +13,7 @@ it('reads every minute of the day and the midnight that closes it', () => {
 })
 
 it('clamps every reading into the range the characteristic accepts', () => {
-  expect(day.readings.filter((lux) => lux < luxRange.min || lux > luxRange.max)).toStrictEqual([])
+  expect(day.readings.filter(lux => lux < luxRange.min || lux > luxRange.max)).toStrictEqual([])
 })
 
 it('reads the sun in the east before its noon and in the west after it', () => {
@@ -21,8 +21,12 @@ it('reads the sun in the east before its noon and in the west after it', () => {
 })
 
 it('names the day and writes a 24-hour clock in the zone of the sample place', () => {
-  expect([day.date, day.clock(0), day.clock(675), day.clock(780)])
-    .toEqual(['October 4', '00:00', '11:15', '13:00'])
+  expect([day.date, day.clock(0), day.clock(675), day.clock(780)]).toEqual([
+    'October 4',
+    '00:00',
+    '11:15',
+    '13:00'
+  ])
 })
 
 it('reads the floor at midnight and a brighter reading at noon than at dawn', () => {
@@ -75,7 +79,14 @@ it.each([
   { expected: [], flags: [false, false], name: 'no run' },
   { expected: [[0, 2]], flags: [true, true], name: 'a run filling the span' },
   { expected: [[1, 2]], flags: [false, true, false], name: 'a run inside the span' },
-  { expected: [[0, 1], [2, 3]], flags: [true, false, true], name: 'a run at each end' }
+  {
+    expected: [
+      [0, 1],
+      [2, 3]
+    ],
+    flags: [true, false, true],
+    name: 'a run at each end'
+  }
 ])('finds $name, each end one past its last flag', ({ expected, flags }) => {
   expect(runsOf(flags)).toEqual(expected)
 })

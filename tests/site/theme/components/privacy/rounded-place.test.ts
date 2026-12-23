@@ -1,26 +1,30 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getAllByRole } from '@testing-library/dom'
-import { expect, vi }              from 'vitest'
-import { nextTick }                from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { PAUSES }       from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { RoundedPlace } from '../../../../../site/.vitepress/theme/components/privacy/rounded-place.tsx'
-import { data }         from '../../../common/data/privacy.ts'
-import { test }         from '../../../common/mount.ts'
+import { data } from '../../../common/data/privacy.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/privacy/privacy.data.ts',
   () => import('../../../common/data/privacy.ts')
 )
 
-const { place }      = data
+const { place } = data
 const [pairX, pairY] = place.pair
 
 function plotOf(host: HTMLElement): HTMLElement {
   const plot = host.querySelector<HTMLElement>('.rounded-place-plot')!
 
-  vi.spyOn(plot, 'getBoundingClientRect')
-    .mockReturnValue({ height: place.height, left: 0, top: 0, width: place.width } as DOMRect)
+  vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({
+    height: place.height,
+    left: 0,
+    top: 0,
+    width: place.width
+  } as DOMRect)
 
   return plot
 }
@@ -37,8 +41,9 @@ async function wait(milliseconds: number): Promise<void> {
 test('keys each mark as a row naming it beside its figure', ({ mount }) => {
   const rows = getAllByRole(mount(RoundedPlace), 'button')
 
-  expect(rows.map((row) => [...row.querySelectorAll('span')].map(({ textContent }) => textContent)))
-    .toEqual(place.marks.map(({ name, value }) => [name, value]))
+  expect(rows.map(row => [...row.querySelectorAll('span')].map(({ textContent }) => textContent))).toEqual(
+    place.marks.map(({ name, value }) => [name, value])
+  )
 })
 
 test('opens with no mark brought forward', ({ mount }) => {
@@ -46,7 +51,7 @@ test('opens with no mark brought forward', ({ mount }) => {
 })
 
 test('brings a row’s mark forward while the row holds focus and clears it on Escape', async ({ mount }) => {
-  const host       = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [, , area] = getAllByRole(host, 'button')
 
   fireEvent.focus(area!)
@@ -62,7 +67,7 @@ test('brings a row’s mark forward while the row holds focus and clears it on E
 })
 
 test('brings a clicked row’s mark forward at once and clears it on blur', async ({ mount }) => {
-  const host  = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [row] = getAllByRole(host, 'button')
 
   fireEvent.click(row!)
@@ -77,7 +82,7 @@ test('brings a clicked row’s mark forward at once and clears it on blur', asyn
 })
 
 test('keeps a focused row’s mark forward once a mouse leaves the row', async ({ mount }) => {
-  const host  = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [row] = getAllByRole(host, 'button')
 
   row!.focus()
@@ -88,7 +93,7 @@ test('keeps a focused row’s mark forward once a mouse leaves the row', async (
 })
 
 test('brings a row’s mark forward once a mouse rests on it past the dwell pause', async ({ mount }) => {
-  const host   = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [cell] = getAllByRole(host, 'button').slice(-1)
 
   fireEvent.pointerEnter(cell!)
@@ -107,7 +112,7 @@ test('brings a row’s mark forward once a mouse rests on it past the dwell paus
 })
 
 test('brings no mark forward where a mouse leaves a row ahead of the dwell pause', async ({ mount }) => {
-  const host   = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [cell] = getAllByRole(host, 'button').slice(-1)
 
   fireEvent.pointerEnter(cell!)
@@ -119,7 +124,7 @@ test('brings no mark forward where a mouse leaves a row ahead of the dwell pause
 })
 
 test('keeps a mark forward for a mouse returning to its row within the leave pause', async ({ mount }) => {
-  const host   = mount(RoundedPlace)
+  const host = mount(RoundedPlace)
   const [cell] = getAllByRole(host, 'button').slice(-1)
 
   fireEvent.pointerEnter(cell!)

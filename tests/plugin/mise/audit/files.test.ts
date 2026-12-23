@@ -43,15 +43,16 @@ describe('TomlFile', () => {
   })
 
   it('finds a value inside an inline table on the line it sits', () => {
-    expect(new TomlFile('.mise/config.toml', '[tasks]\nlint = { run = "x" }\n').at('tasks', 'lint', 'run'))
-      .toEqual({ file: '.mise/config.toml', line: 2, value: 'x' })
+    expect(
+      new TomlFile('.mise/config.toml', '[tasks]\nlint = { run = "x" }\n').at('tasks', 'lint', 'run')
+    ).toEqual({ file: '.mise/config.toml', line: 2, value: 'x' })
   })
 
   it('finds the whole file at an empty path', () => {
     expect(file.at()).toMatchObject({
-      file  : '.mise/config.toml',
-      line  : 1,
-      value : { tools: { node: '26.10.0' } }
+      file: '.mise/config.toml',
+      line: 1,
+      value: { tools: { node: '26.10.0' } }
     })
   })
 
@@ -111,7 +112,10 @@ describe('YamlFile', () => {
     const workflow = new YamlFile('ci.yml', 'jobs:\n  check:\n    steps: []\n  brief:\n    needs: [check]\n')
 
     expect([workflow.keys('jobs'), workflow.keys('jobs', 'brief', 'needs'), workflow.keys('on')]).toEqual([
-      [{ file: 'ci.yml', line: 2, value: 'check' }, { file: 'ci.yml', line: 4, value: 'brief' }],
+      [
+        { file: 'ci.yml', line: 2, value: 'check' },
+        { file: 'ci.yml', line: 4, value: 'brief' }
+      ],
       [],
       []
     ])
@@ -121,10 +125,10 @@ describe('YamlFile', () => {
     const action = new YamlFile('action.yml', 'runs:\n  uses: actions/checkout@abc  # v7.0.1\n')
 
     expect(action.at('runs', 'uses')).toEqual({
-      comment : ' v7.0.1',
-      file    : 'action.yml',
-      line    : 2,
-      value   : 'actions/checkout@abc'
+      comment: ' v7.0.1',
+      file: 'action.yml',
+      line: 2,
+      value: 'actions/checkout@abc'
     })
   })
 
@@ -132,7 +136,10 @@ describe('YamlFile', () => {
     const action = new YamlFile('action.yml', 'steps:\n  - &step\n    run: echo\n  - *step\n  - run: echo\n')
 
     expect([action.anchors, file.anchors]).toEqual([
-      [{ file: 'action.yml', line: 3, value: '&step' }, { file: 'action.yml', line: 4, value: '*step' }],
+      [
+        { file: 'action.yml', line: 3, value: '&step' },
+        { file: 'action.yml', line: 4, value: '*step' }
+      ],
       []
     ])
   })

@@ -1,12 +1,12 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getByRole } from '@testing-library/dom'
-import { expect, vi }           from 'vitest'
-import { nextTick }             from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { DURATIONS, PAUSES }               from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { DURATIONS, PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { dropAt } from '../../../../../site/.vitepress/theme/components/daylight/bridge-drawing.tsx'
 import { TwilightBridge } from '../../../../../site/.vitepress/theme/components/daylight/twilight-bridge.tsx'
-import { data }                            from '../../../common/data/twilight-bridge.ts'
+import { data } from '../../../common/data/twilight-bridge.ts'
 import { keyOn, pointed, pressable, test } from '../../../common/mount.ts'
 
 vi.mock(
@@ -31,8 +31,8 @@ async function press(host: HTMLElement, key: string): Promise<void> {
 }
 
 function reading(host: HTMLElement): (string | null)[] {
-  return ['degree', 'figure', 'phrase'].map((name) =>
-    host.querySelector(`.twilight-bridge-${name}`)!.textContent
+  return ['degree', 'figure', 'phrase'].map(
+    name => host.querySelector(`.twilight-bridge-${name}`)!.textContent
   )
 }
 
@@ -51,7 +51,7 @@ test('names the whole drawing through a group holding the slider', ({ mount }) =
 })
 
 test('opens on the resting stop', ({ mount }) => {
-  const host   = mount(TwilightBridge)
+  const host = mount(TwilightBridge)
   const slider = sliderOf(host)
 
   expect(reading(host)).toEqual([degrees[rest], figures[rest], phrases[0]])
@@ -69,8 +69,9 @@ test('sets the plot to the height its data lays the curve across', ({ mount }) =
 test('labels the minor ticks apart, and the span’s longer word apart from its short one', ({ mount }) => {
   const host = mount(TwilightBridge)
 
-  expect([...host.querySelectorAll('span.twilight-bridge-minor')].map(({ textContent }) => textContent))
-    .toEqual(ticks.filter(({ minor }) => minor).map(({ word }) => word))
+  expect(
+    [...host.querySelectorAll('span.twilight-bridge-minor')].map(({ textContent }) => textContent)
+  ).toEqual(ticks.filter(({ minor }) => minor).map(({ word }) => word))
   expect(host.querySelector('.twilight-bridge-caps')!.textContent).toBe('The bridge')
   expect(host.querySelector('.twilight-bridge-the')!.textContent).toBe('The ')
 })
@@ -92,11 +93,11 @@ test.for([
   { goal: paged(rest - 10), key: 'PageDown' }
 ])('moves the sun, its line, and the figures on $key', async ({ goal, key }, { mount }) => {
   const host = mount(TwilightBridge)
-  const sun  = host.querySelector<HTMLElement>('.twilight-bridge-sun')!
+  const sun = host.querySelector<HTMLElement>('.twilight-bridge-sun')!
 
   await press(host, key)
 
-  expect(sun.style.left).toBe(`${x[goal]! / width * 100}%`)
+  expect(sun.style.left).toBe(`${(x[goal]! / width) * 100}%`)
   expect(sun.style.top).toBe(`${y[goal]}px`)
   expect(host.querySelector('.twilight-bridge-drop')!.getAttribute('d')).toBe(dropAt(data, goal))
   expect(reading(host).slice(0, 2)).toEqual([degrees[goal], figures[goal]])
@@ -126,8 +127,9 @@ test('speaks the stop once the motion settles and the speech pause passes', asyn
   vi.advanceTimersByTime(PAUSES.speech)
   await nextTick()
 
-  expect(host.querySelector('[aria-live=polite]')!.textContent)
-    .toBe(`${degrees[0]}, ${figures[0]}. ${phrases[0]}.`)
+  expect(host.querySelector('[aria-live=polite]')!.textContent).toBe(
+    `${degrees[0]}, ${figures[0]}. ${phrases[0]}.`
+  )
 })
 
 test('leaves the sun where it stands when the focus leaves', async ({ mount }) => {
@@ -144,9 +146,9 @@ test.for([
   { along: 0, goal: 0, name: 'the left edge' },
   { along: 1, goal: LAST, name: 'the right edge' },
   { along: 1.5, goal: LAST, name: 'past the right edge' },
-  { along: 0.5, goal: x.findIndex((place) => place >= width / 2), name: 'the middle' }
+  { along: 0.5, goal: x.findIndex(place => place >= width / 2), name: 'the middle' }
 ])('finds the stop nearest a pointer at $name', async ({ along, goal }, { mount }) => {
-  const host   = mount(TwilightBridge)
+  const host = mount(TwilightBridge)
   const slider = sliderOf(host)
 
   pressable(slider, { left: 100, width: 300 })

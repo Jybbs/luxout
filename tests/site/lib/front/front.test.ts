@@ -1,8 +1,8 @@
 import { wcagContrast } from 'culori'
-import { expect, it }   from 'vitest'
+import { expect, it } from 'vitest'
 
 import { SCHEMES } from '../../../../site/.vitepress/lib/theme/tokens.ts'
-import { data }    from '../../common/data/front.ts'
+import { data } from '../../common/data/front.ts'
 
 const { date, day, hero, place, strip } = data
 
@@ -24,8 +24,9 @@ it('rises and sets the sun at the crossings of the sunset altitude', () => {
 it('leaves the cloud factor out wherever no forecast step covers the minute', () => {
   const [from, to] = day.window
 
-  expect([...day.factors.slice(0, from), ...day.factors.slice(to + 1)].filter((factor) => factor !== null))
-    .toEqual([])
+  expect(
+    [...day.factors.slice(0, from), ...day.factors.slice(to + 1)].filter(factor => factor !== null)
+  ).toEqual([])
   expect(day.factors.slice(from, to + 1)).not.toContain(null)
 })
 
@@ -42,13 +43,16 @@ it('runs the hero’s light down from noon to the first minute on HomeKit’s fl
   expect(hero.logs.filter((log, index) => log > (hero.logs[index - 1] ?? log))).toHaveLength(1)
 })
 
-it.each(SCHEMES)('inks the letters above the horizon for the most contrast in the %s scheme', (scheme) => {
+it.each(SCHEMES)('inks the letters above the horizon for the most contrast in the %s scheme', scheme => {
   const { dark, skies } = hero.schemes[scheme]
-  const inks            = ['#f2f1ee', '#1a1a1a']
+  const inks = ['#f2f1ee', '#1a1a1a']
 
-  expect(skies.filter((sky, step) =>
-    wcagContrast(sky, inks[Number(dark[step])]!) < wcagContrast(sky, inks[Number(!dark[step])]!)
-  )).toEqual([])
+  expect(
+    skies.filter(
+      (sky, step) =>
+        wcagContrast(sky, inks[Number(dark[step])]!) < wcagContrast(sky, inks[Number(!dark[step])]!)
+    )
+  ).toEqual([])
 })
 
 it('draws night with light letters and noon with dark ones on the light ground', () => {
@@ -57,11 +61,11 @@ it('draws night with light letters and noon with dark ones on the light ground',
   expect([dark[0], dark.at(-1)]).toEqual([false, true])
 })
 
-it.each(SCHEMES)('prefixes every id in the %s scheme’s title with the scheme', (scheme) => {
+it.each(SCHEMES)('prefixes every id in the %s scheme’s title with the scheme', scheme => {
   const ids = [...hero.schemes[scheme].title.matchAll(/id="([^"]+)"/g)].map(([, id]) => id)
 
   expect(ids.length).toBeGreaterThan(0)
-  expect(ids.filter((id) => !id!.startsWith(`${scheme}-`))).toEqual([])
+  expect(ids.filter(id => !id!.startsWith(`${scheme}-`))).toEqual([])
 })
 
 it('shades the strip every ten minutes from midnight to midnight', () => {
@@ -78,7 +82,7 @@ it('keeps every star where the clear sky is dark enough to show it', () => {
   expect(strip.stars.filter(({ shine }) => shine <= 0.02)).toEqual([])
 })
 
-it.each(hero.arcs)('draws arc %# of the sun’s path as dots in its box, the noon sun at the top', (path) => {
+it.each(hero.arcs)('draws arc %# of the sun’s path as dots in its box, the noon sun at the top', path => {
   const dots = [...path.matchAll(/M([\d.]+) ([\d.]+)h0/g)].map(([, x, y]) => [Number(x), Number(y)])
 
   expect(path.replaceAll(/M[\d.]+ [\d.]+h0/g, '')).toBe('')

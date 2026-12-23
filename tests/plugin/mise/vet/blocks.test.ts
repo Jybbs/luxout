@@ -18,14 +18,14 @@ function minimal(properties: PluginSchema['schema']['properties']): unknown {
 
 it('values the minimal block by the checks’ plainer rules, keeping each key required either way', () => {
   const plugin = {
-    pluginAlias : 'Luxout',
-    schema      : {
-      required   : ['missing', 'tags'],
-      properties : {
-        count   : { maximum: 5, required: true, type: 'number' },
-        enabled : { required: true, type: 'boolean' },
-        name    : { type: 'string' },
-        tags    : { items: { type: 'string' }, type: 'array' }
+    pluginAlias: 'Luxout',
+    schema: {
+      required: ['missing', 'tags'],
+      properties: {
+        count: { maximum: 5, required: true, type: 'number' },
+        enabled: { required: true, type: 'boolean' },
+        name: { type: 'string' },
+        tags: { items: { type: 'string' }, type: 'array' }
       }
     }
   }
@@ -36,8 +36,10 @@ it('values the minimal block by the checks’ plainer rules, keeping each key re
 it('keeps the platform alias in both blocks where the schema declares a platform key', () => {
   const platform = { required: true, type: 'string' }
 
-  expect(blocks({ pluginAlias: 'Luxout', schema: { properties: { platform } } }))
-    .toEqual({ full: { platform: 'Luxout' }, minimal: { platform: 'Luxout' } })
+  expect(blocks({ pluginAlias: 'Luxout', schema: { properties: { platform } } })).toEqual({
+    full: { platform: 'Luxout' },
+    minimal: { platform: 'Luxout' }
+  })
 })
 
 it.each([
@@ -95,17 +97,18 @@ it.each([
   { property: { format: 'email', type: 'string' }, value: 'test@example.com' },
   { property: {}, value: null },
   { property: { type: 'null' }, value: null }
-])('values a required $property as the checks value a key of the minimal block', ({
-  property,
-  value
-}) => {
-  expect(minimal({ setting: { ...property, required: true } }))
-    .toEqual({ platform: 'Luxout', setting: value })
+])('values a required $property as the checks value a key of the minimal block', ({ property, value }) => {
+  expect(minimal({ setting: { ...property, required: true } })).toEqual({
+    platform: 'Luxout',
+    setting: value
+  })
 })
 
 it('values an array’s item under the key `item`, as the checks do', () => {
-  expect(full({ ports: { items: { type: 'integer' }, type: 'array' } }))
-    .toEqual({ platform: 'Luxout', ports: [1] })
+  expect(full({ ports: { items: { type: 'integer' }, type: 'array' } })).toEqual({
+    platform: 'Luxout',
+    ports: [1]
+  })
 })
 
 it('values a date-time string at the instant the blocks are built', ({ onTestFinished }) => {
@@ -114,6 +117,8 @@ it('values a date-time string at the instant the blocks are built', ({ onTestFin
     vi.useRealTimers()
   })
 
-  expect(full({ setting: { format: 'date-time', type: 'string' } }))
-    .toEqual({ platform: 'Luxout', setting: '2026-06-21T12:00:00.000Z' })
+  expect(full({ setting: { format: 'date-time', type: 'string' } })).toEqual({
+    platform: 'Luxout',
+    setting: '2026-06-21T12:00:00.000Z'
+  })
 })

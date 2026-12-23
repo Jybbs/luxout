@@ -1,25 +1,25 @@
 import type { VNode } from 'vue'
 
 import type { SearchPage } from '../../../lib/search/replay.ts'
-import { data }            from '../../../lib/search/search.data.ts'
-import { layers }          from '../../controls/layers.tsx'
+import { data } from '../../../lib/search/search.data.ts'
+import { layers } from '../../controls/layers.tsx'
 
 const BUTTON = 'inline-flex flex-none items-center rounded-lg px-4'
-const CAPS   = 'font-mono text-[0.68rem]/[1.4] font-semibold tracking-widest uppercase'
-const LINE   = 'inset-ring inset-ring-page-line'
+const CAPS = 'font-mono text-[0.68rem]/[1.4] font-semibold tracking-widest uppercase'
+const LINE = 'inset-ring inset-ring-page-line'
 /**
  * Sets where each part of the settings page sits in its grid, and the rule
  * each draws once the page splits into two columns.
  */
 const PARTS = {
-  credit  : [
+  credit: [
     '[grid-area:credit] @md:grid-cols-[auto_minmax(0,1fr)] @md:items-baseline @md:gap-x-4',
     '@md:border-t @md:border-rule @md:pt-4'
   ],
-  kept    : 'location-search-kept [grid-area:kept]',
-  matches : '[grid-area:matches]',
-  query   : '[grid-area:query]',
-  stored  : 'location-search-stored [grid-area:stored] border-t border-rule pt-5 @md:border-t-0 @md:pt-0'
+  kept: 'location-search-kept [grid-area:kept]',
+  matches: '[grid-area:matches]',
+  query: '[grid-area:query]',
+  stored: 'location-search-stored [grid-area:stored] border-t border-rule pt-5 @md:border-t-0 @md:pt-0'
 }
 
 const { labels } = data
@@ -29,7 +29,13 @@ function caps(text: string): VNode {
 }
 
 function credit(source: string): VNode {
-  return <span>{link(source)}{` ${labels.under} `}{link(labels.license)}</span>
+  return (
+    <span>
+      {link(source)}
+      {` ${labels.under} `}
+      {link(labels.license)}
+    </span>
+  )
 }
 
 function figure(value: string): VNode {
@@ -73,7 +79,7 @@ function placeName(): VNode {
  * types it.
  */
 export function settingsPage({ activity, input, match }: SearchPage, typed?: number): VNode {
-  const kept  = match === 'chosen'
+  const kept = match === 'chosen'
   const shown = typed === undefined ? input : data.query.slice(0, typed)
 
   return (
@@ -111,9 +117,7 @@ export function settingsPage({ activity, input, match }: SearchPage, typed?: num
                 <span class="location-search-caret ml-px h-[1.1em] w-[1.5px] flex-none bg-ink" />
               )}
             </span>
-            <span class={[BUTTON, CAPS, 'h-10 text-ink inset-ring inset-ring-ink']}>
-              {labels.button}
-            </span>
+            <span class={[BUTTON, CAPS, 'h-10 text-ink inset-ring inset-ring-ink']}>{labels.button}</span>
           </span>
         ])}
         {part('matches', [
@@ -132,9 +136,7 @@ export function settingsPage({ activity, input, match }: SearchPage, typed?: num
                   <span
                     class={[
                       'mt-1 size-3.5 rounded-full transition-shadow duration-(--timing-fade)',
-                      kept
-                        ? 'inset-ring-4 inset-ring-accent'
-                        : 'inset-ring-[1.5px] inset-ring-muted'
+                      kept ? 'inset-ring-4 inset-ring-accent' : 'inset-ring-[1.5px] inset-ring-muted'
                     ]}
                   />
                   {placeName()}
@@ -145,7 +147,10 @@ export function settingsPage({ activity, input, match }: SearchPage, typed?: num
           </div>
         ])}
         {part('stored', [
-          <span class="grid grid-cols-2 gap-x-4">{caps(labels.latitude)}{caps(labels.longitude)}</span>,
+          <span class="grid grid-cols-2 gap-x-4">
+            {caps(labels.latitude)}
+            {caps(labels.longitude)}
+          </span>,
           layers(
             [
               <span class="leading-[40px] text-muted">{labels.none}</span>,

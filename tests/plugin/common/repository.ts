@@ -1,15 +1,15 @@
-import { execFileSync }   from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { appendFile, rm } from 'node:fs/promises'
-import { join }           from 'node:path'
+import { join } from 'node:path'
 
 const environment = {
-  GIT_AUTHOR_EMAIL    : 'luxout@example.com',
-  GIT_AUTHOR_NAME     : 'Luxout',
-  GIT_COMMITTER_EMAIL : 'luxout@example.com',
-  GIT_COMMITTER_NAME  : 'Luxout',
-  GIT_CONFIG_GLOBAL   : '/dev/null',
-  GIT_CONFIG_NOSYSTEM : '1',
-  PATH                : process.env.PATH
+  GIT_AUTHOR_EMAIL: 'luxout@example.com',
+  GIT_AUTHOR_NAME: 'Luxout',
+  GIT_COMMITTER_EMAIL: 'luxout@example.com',
+  GIT_COMMITTER_NAME: 'Luxout',
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  PATH: process.env.PATH
 }
 
 /**
@@ -31,11 +31,12 @@ export async function branch(changed: string, repo: string, deleted = false): Pr
  * system config and returns what it prints.
  */
 export function repository(root: string): (...args: string[]) => string {
-  const git = (...args: string[]): string => execFileSync('git', args, {
-    cwd      : root,
-    encoding : 'utf8',
-    env      : environment
-  })
+  const git = (...args: string[]): string =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      env: environment
+    })
 
   git('init', '--initial-branch', 'main', '--quiet')
 

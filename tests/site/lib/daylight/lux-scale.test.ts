@@ -1,12 +1,12 @@
 import { wcagLuminance } from 'culori'
-import { sort, sum }     from 'd3-array'
-import { expect, it }    from 'vitest'
+import { sort, sum } from 'd3-array'
+import { expect, it } from 'vitest'
 
-import { luxRange }  from '../../../../site/.vitepress/lib/daylight/homekit.ts'
-import { luxScale }  from '../../../../site/.vitepress/lib/daylight/lux-scale.ts'
+import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
+import { luxScale } from '../../../../site/.vitepress/lib/daylight/lux-scale.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 
-const day   = SampleDay.record()
+const day = SampleDay.record()
 const scale = luxScale(day)
 
 it('sets one tile per decade of the range the characteristic accepts', () => {
@@ -24,8 +24,8 @@ it('accounts for every minute of the day across the decades', () => {
 })
 
 it('opens on the decade the reading stands in at noon', () => {
-  const { range }   = scale.decades[scale.opening]!
-  const [low, high] = range.split(' to ').map((part) => Number.parseFloat(part.replaceAll(',', '')))
+  const { range } = scale.decades[scale.opening]!
+  const [low, high] = range.split(' to ').map(part => Number.parseFloat(part.replaceAll(',', '')))
 
   expect(day.readings[SampleDay.NOON]).toBeGreaterThanOrEqual(low!)
   expect(day.readings[SampleDay.NOON]).toBeLessThanOrEqual(high!)
@@ -49,9 +49,9 @@ it('sets the Illuminance table’s rows in the decade each one falls in', () => 
 })
 
 it('reaches each decade at a higher altitude than the one below it', () => {
-  const lows = scale.decades.slice(1).map(({ clearSky }) =>
-    Number.parseFloat(clearSky.replace('The sun from ', '').replace('−', '-'))
-  )
+  const lows = scale.decades
+    .slice(1)
+    .map(({ clearSky }) => Number.parseFloat(clearSky.replace('The sun from ', '').replace('−', '-')))
 
   expect(lows).toEqual(sort(lows))
 })

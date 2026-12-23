@@ -1,12 +1,12 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getAllByRole, getByRole } from '@testing-library/dom'
-import { expect, vi }                         from 'vitest'
-import { nextTick }                           from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { DURATIONS, PAUSES }               from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { DURATIONS, PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { ThreeFactors } from '../../../../../site/.vitepress/theme/components/daylight/three-factors.tsx'
-import { data }                            from '../../../common/data/factor-day.ts'
-import { stubMedia }                       from '../../../common/media.ts'
+import { data } from '../../../common/data/factor-day.ts'
+import { stubMedia } from '../../../common/media.ts'
 import { keyOn, pointed, pressable, test } from '../../../common/mount.ts'
 
 vi.mock(
@@ -28,24 +28,26 @@ async function press(host: HTMLElement, key: string): Promise<void> {
 }
 
 function reducedMotion(): void {
-  stubMedia((query) => query.includes('reduce'))
+  stubMedia(query => query.includes('reduce'))
 }
 
 test('opens on the resting minute’s three figures, a tab apiece', ({ mount }) => {
   const host = mount(ThreeFactors)
 
-  expect(getAllByRole(host, 'tab').map((tab) => tab.getAttribute('aria-label')))
-    .toEqual(terms.map(({ name }) => name))
-  expect(figures(host)).toEqual(terms.map((term) => term.figures[rest]))
+  expect(getAllByRole(host, 'tab').map(tab => tab.getAttribute('aria-label'))).toEqual(
+    terms.map(({ name }) => name)
+  )
+  expect(figures(host)).toEqual(terms.map(term => term.figures[rest]))
 })
 
 test('names the resting minute on the slider, with the sum spoken out', ({ mount }) => {
-  const slider                  = getByRole(mount(ThreeFactors), 'slider')
-  const [clear, share, reading] = terms.map((term) => term.figures[rest])
+  const slider = getByRole(mount(ThreeFactors), 'slider')
+  const [clear, share, reading] = terms.map(term => term.figures[rest])
 
   expect(slider.getAttribute('aria-valuenow')).toBe(String(rest))
-  expect(slider.getAttribute('aria-valuetext'))
-    .toBe(`${minutes[rest]}, ${clear} lux times ${share} gives ${reading} lux`)
+  expect(slider.getAttribute('aria-valuetext')).toBe(
+    `${minutes[rest]}, ${clear} lux times ${share} gives ${reading} lux`
+  )
 })
 
 test('opens each term’s plot through its tab', async ({ mount }) => {
@@ -67,29 +69,30 @@ test('writes every figure and source on a key, with no render', async ({ mount }
 
   await press(host, 'Home')
 
-  expect(figures(host)).toEqual(terms.map((term) => term.figures[0]))
-  expect([...host.querySelectorAll('.three-factors-source')].map(({ textContent }) => textContent))
-    .toEqual(terms.map((term) => term.sources[0]))
+  expect(figures(host)).toEqual(terms.map(term => term.figures[0]))
+  expect([...host.querySelectorAll('.three-factors-source')].map(({ textContent }) => textContent)).toEqual(
+    terms.map(term => term.sources[0])
+  )
   expect(getByRole(host, 'slider').getAttribute('aria-valuenow')).toBe('0')
 })
 
-test(
-  'moves the sun off the curve below the altitudes drawn, and the thumb along the track',
-  async ({ mount }) => {
-    const host = mount(ThreeFactors)
-    const sun  = host.querySelector<HTMLElement>('.three-factors-sun')!
+test('moves the sun off the curve below the altitudes drawn, and the thumb along the track', async ({
+  mount
+}) => {
+  const host = mount(ThreeFactors)
+  const sun = host.querySelector<HTMLElement>('.three-factors-sun')!
 
-    await press(host, 'Home')
+  await press(host, 'Home')
 
-    expect(sun.style.visibility).toBe('hidden')
-    expect(host.querySelector<HTMLElement>('.three-factors-thumb')!.style.left).toBe('0%')
+  expect(sun.style.visibility).toBe('hidden')
+  expect(host.querySelector<HTMLElement>('.three-factors-thumb')!.style.left).toBe('0%')
 
-    await press(host, 'End')
+  await press(host, 'End')
 
-    expect(host.querySelector<HTMLElement>('.three-factors-thumb')!.style.left)
-      .toBe(`${LAST / minutes.length * 100}%`)
-  }
-)
+  expect(host.querySelector<HTMLElement>('.three-factors-thumb')!.style.left).toBe(
+    `${(LAST / minutes.length) * 100}%`
+  )
+})
 
 test('marks the widget outside the window where no window covers the minute', async ({ mount }) => {
   const host = mount(ThreeFactors)
@@ -103,22 +106,19 @@ test('marks the widget outside the window where no window covers the minute', as
   expect(root.hasAttribute('data-outside')).toBe(true)
 })
 
-test(
-  'shows the clear sky’s word under the range where it sits below HomeKit’s floor',
-  async ({ mount }) => {
-    const host  = mount(ThreeFactors)
-    const under = host.querySelector<HTMLElement>('.three-factors-under')!
-    const clear = host.querySelector<HTMLElement>('.three-factors-clear')!
+test('shows the clear sky’s word under the range where it sits below HomeKit’s floor', async ({ mount }) => {
+  const host = mount(ThreeFactors)
+  const under = host.querySelector<HTMLElement>('.three-factors-under')!
+  const clear = host.querySelector<HTMLElement>('.three-factors-clear')!
 
-    await press(host, 'ArrowRight')
+  await press(host, 'ArrowRight')
 
-    expect([under.style.visibility, clear.style.visibility]).toEqual(['hidden', 'visible'])
+  expect([under.style.visibility, clear.style.visibility]).toEqual(['hidden', 'visible'])
 
-    await press(host, 'Home')
+  await press(host, 'Home')
 
-    expect([under.style.visibility, clear.style.visibility]).toEqual(['visible', 'hidden'])
-  }
-)
+  expect([under.style.visibility, clear.style.visibility]).toEqual(['visible', 'hidden'])
+})
 
 test('speaks the minute once a key’s motion settles', async ({ mount }) => {
   const host = mount(ThreeFactors)
@@ -130,26 +130,23 @@ test('speaks the minute once a key’s motion settles', async ({ mount }) => {
   expect(host.querySelector('[aria-live=polite]')!.textContent).toContain(minutes[0])
 })
 
-test(
-  'sets the minute under a pointer from the track’s rectangle, clamped to the day',
-  async ({ mount }) => {
-    const host   = mount(ThreeFactors)
-    const slider = getByRole(host, 'slider')
+test('sets the minute under a pointer from the track’s rectangle, clamped to the day', async ({ mount }) => {
+  const host = mount(ThreeFactors)
+  const slider = getByRole(host, 'slider')
 
-    pressable(slider, { left: 100, width: 1000 })
+  pressable(slider, { left: 100, width: 1000 })
 
-    fireEvent.pointerDown(slider.parentElement!, { button: 0, clientX: 600, pointerId: 1 })
-    await pointed()
-    expect(slider.getAttribute('aria-valuenow')).toBe(String(Math.round(0.5 * LAST)))
+  fireEvent.pointerDown(slider.parentElement!, { button: 0, clientX: 600, pointerId: 1 })
+  await pointed()
+  expect(slider.getAttribute('aria-valuenow')).toBe(String(Math.round(0.5 * LAST)))
 
-    fireEvent.pointerMove(document, { clientX: 5000, pointerId: 1 })
-    await pointed()
-    expect(slider.getAttribute('aria-valuenow')).toBe(String(LAST))
-  }
-)
+  fireEvent.pointerMove(document, { clientX: 5000, pointerId: 1 })
+  await pointed()
+  expect(slider.getAttribute('aria-valuenow')).toBe(String(LAST))
+})
 
 test('plays the morning from its start, then stops at its end', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
   const slider = getByRole(host, 'slider')
 
@@ -173,7 +170,7 @@ test('plays the morning from its start, then stops at its end', async ({ mount }
 })
 
 test('resumes from a minute already inside the morning', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
   const slider = getByRole(host, 'slider')
 
@@ -185,7 +182,7 @@ test('resumes from a minute already inside the morning', async ({ mount }) => {
 })
 
 test('speaks the minute the morning pauses on', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
 
   await press(host, 'Home')
@@ -202,7 +199,7 @@ test('speaks the minute the morning pauses on', async ({ mount }) => {
 })
 
 test('pauses on a second press, and on a key', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
 
   fireEvent.click(button)
@@ -220,7 +217,7 @@ test('pauses on a second press, and on a key', async ({ mount }) => {
 })
 
 test('steps a key from the minute the playing morning shows', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
   const slider = getByRole(host, 'slider')
 
@@ -242,7 +239,7 @@ test('steps a key from the minute the playing morning shows', async ({ mount }) 
 })
 
 test('writes the minute’s clock and reading on the slider as the morning plays', async ({ mount }) => {
-  const host   = mount(ThreeFactors)
+  const host = mount(ThreeFactors)
   const button = getByRole(host, 'button', { name: 'Play the morning' })
   const slider = getByRole(host, 'slider')
 

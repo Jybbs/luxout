@@ -1,22 +1,23 @@
 /** @module-tag draws */
 import { expect, it } from 'vitest'
 
-import { Faces }              from '../../../../site/.vitepress/lib/cards/faces.ts'
-import { readPalette }        from '../../../../site/.vitepress/lib/cards/palette.ts'
+import { Faces } from '../../../../site/.vitepress/lib/cards/faces.ts'
+import { readPalette } from '../../../../site/.vitepress/lib/cards/palette.ts'
 import { HOURS, sectionCard } from '../../../../site/.vitepress/lib/cards/section.ts'
-import { SECTIONS }           from '../../../../site/.vitepress/lib/config/sections.ts'
-import { SampleDay }          from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { vitepress }          from '../../common/paths.ts'
+import { SECTIONS } from '../../../../site/.vitepress/lib/config/sections.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { vitepress } from '../../common/paths.ts'
 
-const day     = SampleDay.record()
-const faces   = await Faces.read(vitepress)
+const day = SampleDay.record()
+const faces = await Faces.read(vitepress)
 const palette = await readPalette(vitepress)
-const card    = (index: number, title = 'The Outside Sensor in Home') => sectionCard(day, faces, palette, {
-  count : SECTIONS.length,
-  index : index,
-  label : 'Install',
-  title : title
-})
+const card = (index: number, title = 'The Outside Sensor in Home') =>
+  sectionCard(day, faces, palette, {
+    count: SECTIONS.length,
+    index: index,
+    label: 'Install',
+    title: title
+  })
 
 it('holds an hour and a pane of the window for every section', () => {
   expect(HOURS.length).toBeGreaterThanOrEqual(SECTIONS.length)

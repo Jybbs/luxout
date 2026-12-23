@@ -1,49 +1,49 @@
 import { access } from 'node:fs/promises'
-import { join }   from 'node:path'
+import { join } from 'node:path'
 
 import { expect, it } from 'vitest'
 
-import manifest          from '../../../../package.json' with { type: 'json' }
+import manifest from '../../../../package.json' with { type: 'json' }
 import { transformPage } from '../../../../site/.vitepress/lib/config/page-data.ts'
-import { SECTIONS }      from '../../../../site/.vitepress/lib/config/sections.ts'
-import { luxRange }      from '../../../../site/.vitepress/lib/daylight/homekit.ts'
-import { site }          from '../../common/paths.ts'
+import { SECTIONS } from '../../../../site/.vitepress/lib/config/sections.ts'
+import { luxRange } from '../../../../site/.vitepress/lib/daylight/homekit.ts'
+import { site } from '../../common/paths.ts'
 
 const context = { siteConfig: { srcDir: join(import.meta.dirname, 'fixtures') } }
-const front   = {
-  filePath     : 'index.md',
-  frontmatter  : {},
-  relativePath : 'index.md',
-  title        : 'Daybreak'
+const front = {
+  filePath: 'index.md',
+  frontmatter: {},
+  relativePath: 'index.md',
+  title: 'Daybreak'
 }
-const setup   = {
-  filePath     : 'setup.md',
-  frontmatter  : { title: 'Setup' },
-  relativePath : 'setup.md',
-  title        : 'Setup'
+const setup = {
+  filePath: 'setup.md',
+  frontmatter: { title: 'Setup' },
+  relativePath: 'setup.md',
+  title: 'Setup'
 }
 const transform = transformPage(manifest, luxRange, site, SECTIONS)
 
 it('sets the engines, the version, and the lux range on a page, beside its own keys', () => {
   expect(transform(setup, context)).toEqual({
     frontmatter: {
-      footer  : false,
-      homekit : luxRange,
-      package : { engines: manifest.engines, version: manifest.version },
-      title   : 'Setup'
+      footer: false,
+      homekit: luxRange,
+      package: { engines: manifest.engines, version: manifest.version },
+      title: 'Setup'
     }
   })
 })
 
 it('carries a bumped version to every page', () => {
   const bumped = transformPage({ engines: manifest.engines, version: '0.1.0' }, luxRange, site, SECTIONS)
-  const pages  = [setup, { ...setup, relativePath: 'b.md' }].map((page) => bumped(page, context))
+  const pages = [setup, { ...setup, relativePath: 'b.md' }].map(page => bumped(page, context))
 
   expect(pages.map(({ frontmatter }) => frontmatter.package.version)).toEqual(['0.1.0', '0.1.0'])
 })
 
 it('replaces a package key a page declares with the facts package.json declares', () => {
-  const declared        = { ...setup, frontmatter: { package: 'homebridge-luxout' } }
+  const declared = { ...setup, frontmatter: { package: 'homebridge-luxout' } }
   const { frontmatter } = transform(declared, context)
 
   expect(frontmatter.package).toEqual({ engines: manifest.engines, version: manifest.version })
@@ -74,8 +74,8 @@ it('gives the front page the home layout and a hero restating its title and open
   const { frontmatter } = transform(front, context)
 
   expect(frontmatter).toMatchObject({
-    hero   : { name: 'Daybreak', tagline: 'A tagline set in italics.' },
-    layout : 'home'
+    hero: { name: 'Daybreak', tagline: 'A tagline set in italics.' },
+    layout: 'home'
   })
 })
 
@@ -96,9 +96,7 @@ it('leads the hero into Install and then Estimate', () => {
 
 it('opens a page of the site on each hero action', async () => {
   const { frontmatter } = transform(front, context)
-  const pages           = frontmatter.hero.actions.map(({ link }: { link: string }) =>
-    join(site, link, 'index.md')
-  )
+  const pages = frontmatter.hero.actions.map(({ link }: { link: string }) => join(site, link, 'index.md'))
 
   await expect(Promise.all(pages.map((page: string) => access(page)))).resolves.toBeDefined()
 })
@@ -111,8 +109,9 @@ it('leaves the layout and the hero of every other page to the page', () => {
 })
 
 it('sets the footer on the front page alone', () => {
-  const pages = [front, setup, { ...setup, relativePath: 'identity.md' }]
-    .map((page) => transform(page, context))
+  const pages = [front, setup, { ...setup, relativePath: 'identity.md' }].map(page =>
+    transform(page, context)
+  )
 
   expect(pages.map(({ frontmatter }) => frontmatter.footer)).toEqual([undefined, false, false])
 })

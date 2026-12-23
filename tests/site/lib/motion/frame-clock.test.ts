@@ -1,34 +1,35 @@
 /** @vitest-environment happy-dom */
 import { type Mock, beforeEach, expect, vi } from 'vitest'
-import { effectScope, nextTick }             from 'vue'
+import { effectScope, nextTick } from 'vue'
 
 import { FrameClock } from '../../../../site/.vitepress/lib/motion/frame-clock.ts'
-import { useMotion }  from '../../../../site/.vitepress/lib/motion/motion.ts'
-import { test }       from '../../common/clock.ts'
-import { stubMedia }  from '../../common/media.ts'
+import { useMotion } from '../../../../site/.vitepress/lib/motion/motion.ts'
+import { test } from '../../common/clock.ts'
+import { stubMedia } from '../../common/media.ts'
 
-let disconnect : Mock<() => void>
-let report     : (isIntersecting: boolean) => void
+let disconnect: Mock<() => void>
+let report: (isIntersecting: boolean) => void
 
 beforeEach(() => {
   disconnect = vi.fn<() => void>()
   localStorage.clear()
   stubMedia(() => false)
-  vi.stubGlobal('IntersectionObserver', class {
-    disconnect = disconnect
-    observe    = vi.fn<() => void>()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      disconnect = disconnect
+      observe = vi.fn<() => void>()
 
-    constructor(callback: IntersectionObserverCallback) {
-      report = (isIntersecting) => callback(
-        [{ isIntersecting, time: 0 } as IntersectionObserverEntry],
-        this as never
-      )
+      constructor(callback: IntersectionObserverCallback) {
+        report = isIntersecting =>
+          callback([{ isIntersecting, time: 0 } as IntersectionObserverEntry], this as never)
+      }
     }
-  })
+  )
 })
 
 test('ticks once per frame while the tick returns true, and stops once it returns false', () => {
-  const tick  = vi.fn<() => boolean>(() => false).mockReturnValueOnce(true)
+  const tick = vi.fn<() => boolean>(() => false).mockReturnValueOnce(true)
   const clock = new FrameClock(undefined, tick)
 
   clock.start()
@@ -40,7 +41,7 @@ test('ticks once per frame while the tick returns true, and stops once it return
 })
 
 test('requests one frame however often it starts or the element returns to the screen', async () => {
-  const tick  = vi.fn<() => boolean>(() => true)
+  const tick = vi.fn<() => boolean>(() => true)
   const clock = new FrameClock(document.createElement('div'), tick)
 
   clock.start()
@@ -55,7 +56,7 @@ test('requests one frame however often it starts or the element returns to the s
 })
 
 test('requests no frame while the watched element is off screen, and resumes once it returns', async () => {
-  const tick  = vi.fn<() => boolean>(() => true)
+  const tick = vi.fn<() => boolean>(() => true)
   const clock = new FrameClock(document.createElement('div'), tick)
 
   report(false)
@@ -70,7 +71,7 @@ test('requests no frame while the watched element is off screen, and resumes onc
 })
 
 test('stops ticking and disconnects the observer once its scope stops', () => {
-  const tick  = vi.fn<() => boolean>(() => true)
+  const tick = vi.fn<() => boolean>(() => true)
   const scope = effectScope()
   const clock = scope.run(() => new FrameClock(document.createElement('div'), tick))!
 
@@ -83,7 +84,7 @@ test('stops ticking and disconnects the observer once its scope stops', () => {
 })
 
 test('cancels the frame it requested when stopped', () => {
-  const tick  = vi.fn<() => boolean>(() => true)
+  const tick = vi.fn<() => boolean>(() => true)
   const clock = new FrameClock(undefined, tick)
 
   clock.start()
@@ -94,7 +95,7 @@ test('cancels the frame it requested when stopped', () => {
 })
 
 test('requests no frame while the drawings are paused, and resumes once they run', async () => {
-  const tick  = vi.fn<() => boolean>(() => true)
+  const tick = vi.fn<() => boolean>(() => true)
   const clock = new FrameClock(undefined, tick)
 
   useMotion().set(true)
@@ -111,7 +112,7 @@ test('requests no frame while the drawings are paused, and resumes once they run
 
 test('leaves out of its time every span the drawings spent paused', async () => {
   const times: number[] = []
-  const clock           = new FrameClock(undefined, (now) => times.push(now) > 0)
+  const clock = new FrameClock(undefined, now => times.push(now) > 0)
 
   clock.start()
   vi.advanceTimersToNextFrame()

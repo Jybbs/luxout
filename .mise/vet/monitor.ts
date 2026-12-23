@@ -1,8 +1,8 @@
-import { writeSync }         from 'node:fs'
-import { isIP }              from 'node:net'
-import { tmpdir }            from 'node:os'
-import { resolve, sep }      from 'node:path'
-import { fileURLToPath }     from 'node:url'
+import { writeSync } from 'node:fs'
+import { isIP } from 'node:net'
+import { tmpdir } from 'node:os'
+import { resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { getSystemErrorMap } from 'node:util'
 
 type Report = (line: string) => void
@@ -11,24 +11,24 @@ type Report = (line: string) => void
  * The fields of `node:dns` a failed lookup replaces.
  */
 interface Resolver {
-  NOTFOUND : string
-  lookup   : (...args: never[]) => unknown
-  promises : { lookup: (...args: never[]) => unknown }
+  NOTFOUND: string
+  lookup: (...args: never[]) => unknown
+  promises: { lookup: (...args: never[]) => unknown }
 }
 
 /**
  * Opens the line a preload prints for each path `Writes` reports.
  */
 export const OUTSIDE = 'Writes outside the storage directory:'
-const WRITES         = {
-  appendFile        : 0,
-  copyFile          : 1,
-  cp                : 1,
-  createWriteStream : 0,
-  mkdir             : 0,
-  mkdtemp           : 0,
-  rename            : 1,
-  writeFile         : 0
+const WRITES = {
+  appendFile: 0,
+  copyFile: 1,
+  cp: 1,
+  createWriteStream: 0,
+  mkdir: 0,
+  mkdtemp: 0,
+  rename: 1,
+  writeFile: 0
 }
 
 /**
@@ -37,18 +37,18 @@ const WRITES         = {
  * `area`, the directory Homebridge runs from.
  */
 export class Writes {
-  readonly #area     : string
-  readonly #report   : Report
-  readonly #reported : Set<string>
-  readonly #storage  : string
-  readonly #temp     : string[]
+  readonly #area: string
+  readonly #report: Report
+  readonly #reported: Set<string>
+  readonly #storage: string
+  readonly #temp: string[]
 
   constructor(storage: string, area: string, report: Report = stderr) {
-    this.#area     = resolve(area)
-    this.#report   = report
+    this.#area = resolve(area)
+    this.#report = report
     this.#reported = new Set()
-    this.#storage  = resolve(storage)
-    this.#temp     = [tmpdir(), '/tmp'].map((root) => resolve(root))
+    this.#storage = resolve(storage)
+    this.#temp = [tmpdir(), '/tmp'].map(root => resolve(root))
   }
 
   /**
@@ -70,7 +70,7 @@ export class Writes {
     if (path === undefined) return
 
     const within = (root: string): boolean => path === root || path.startsWith(root + sep)
-    const kept   = within(this.#storage) || (!within(this.#area) && this.#temp.some(within))
+    const kept = within(this.#storage) || (!within(this.#area) && this.#temp.some(within))
 
     if (kept || this.#reported.has(path)) return
 
@@ -80,7 +80,7 @@ export class Writes {
 
   #wrap(owner: object, name: string, index: number): void {
     const method: unknown = Reflect.get(owner, name)
-    const check           = (target: unknown): void => this.#check(target)
+    const check = (target: unknown): void => this.#check(target)
 
     if (typeof method !== 'function') return
 
@@ -110,17 +110,19 @@ function stderr(line: string): void {
  */
 export function failLookups(resolver: Resolver, report: Report = stderr): void {
   const { lookup, promises } = resolver
-  const errno                = getSystemErrorMap().entries().find(([, [name]]) => name === 'EAI_NONAME')?.[0]
-  const promised             = promises.lookup
+  const errno = getSystemErrorMap()
+    .entries()
+    .find(([, [name]]) => name === 'EAI_NONAME')?.[0]
+  const promised = promises.lookup
 
   const failure = (hostname: string): Error => {
     report(`Fails the lookup of ${hostname} as ${resolver.NOTFOUND}`)
 
     return Object.assign(new Error(`getaddrinfo ${resolver.NOTFOUND} ${hostname}`), {
-      code     : resolver.NOTFOUND,
-      errno    : errno,
-      hostname : hostname,
-      syscall  : 'getaddrinfo'
+      code: resolver.NOTFOUND,
+      errno: errno,
+      hostname: hostname,
+      syscall: 'getaddrinfo'
     })
   }
   const local = (hostname: unknown): boolean => hostname === 'localhost' || isIP(String(hostname)) > 0

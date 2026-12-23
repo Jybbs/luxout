@@ -1,21 +1,27 @@
-import * as v                from '@badrap/valita'
+import * as v from '@badrap/valita'
 import type { PluginConfig } from '@homebridge/plugin-ui-utils/ui.interface'
 
-import schema                      from '../../../config.schema.json' with { type: 'json' }
-import { bounded }                 from '../../config/fields.js'
+import schema from '../../../config.schema.json' with { type: 'json' }
+import { bounded } from '../../config/fields.js'
 import { type Coordinates, Match } from './match.js'
 
 const { latitude, longitude } = schema.schema.properties
-const changes = v.array(v.object({
-  latitude  : bounded(latitude).optional(),
-  longitude : bounded(longitude).optional(),
-  place     : v.object({
-    country : v.string().optional(),
-    name    : v.string(),
-    region  : v.string().optional()
-  }).optional(),
-  platform : v.string().optional()
-}).assert((block) => (block.latitude === undefined) === (block.longitude === undefined)))
+const changes = v.array(
+  v
+    .object({
+      latitude: bounded(latitude).optional(),
+      longitude: bounded(longitude).optional(),
+      place: v
+        .object({
+          country: v.string().optional(),
+          name: v.string(),
+          region: v.string().optional()
+        })
+        .optional(),
+      platform: v.string().optional()
+    })
+    .assert(block => (block.latitude === undefined) === (block.longitude === undefined))
+)
 
 /**
  * Holds the plugin's block as the Homebridge UI last reported it, every key the
@@ -68,11 +74,11 @@ export class PluginBlock {
    */
   get match(): Match | undefined {
     const { coordinates } = this
-    const { place }       = this.#block
+    const { place } = this.#block
 
     return coordinates && typeof place?.name === 'string'
-         ? new Match(place.name, coordinates, place.country, place.region)
-         : undefined
+      ? new Match(place.name, coordinates, place.country, place.region)
+      : undefined
   }
 
   /** Matches the whole JSON form even if Homebridge reordered its keys. */
@@ -98,9 +104,11 @@ export class PluginBlock {
   }
 
   sameLocation(other: PluginBlock): boolean {
-    return this.coordinates?.latitude === other.coordinates?.latitude
-        && this.coordinates?.longitude === other.coordinates?.longitude
-        && this.match?.label === other.match?.label
+    return (
+      this.coordinates?.latitude === other.coordinates?.latitude &&
+      this.coordinates?.longitude === other.coordinates?.longitude &&
+      this.match?.label === other.match?.label
+    )
   }
 
   /**

@@ -1,11 +1,11 @@
 import { type PropType, type ShallowRef, type VNode, defineComponent, onMounted, shallowRef } from 'vue'
 
-import { data }                           from '../../../lib/daylight/daylight.data.ts'
-import type * as gap                      from '../../../lib/daylight/gap.ts'
-import { Glide }                          from '../../../lib/motion/glide.ts'
-import { Speech }                         from '../../../lib/motion/speech.ts'
+import { data } from '../../../lib/daylight/daylight.data.ts'
+import type * as gap from '../../../lib/daylight/gap.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
 import { OVERLAY, PlotSlider, plotSpans } from '../../controls/plot-slider.tsx'
-import { gapDrawing }                     from './gap-drawing.tsx'
+import { gapDrawing } from './gap-drawing.tsx'
 
 /**
  * The utilities the widget draws each mark of its drawings and of its swatches
@@ -62,9 +62,9 @@ const TABLE = [
   '[&_tbody_td]:text-ink [&_td[colspan]]:text-muted'
 ]
 const SWATCHES = {
-  off  : () => <path class="the-gap-off" d="M1 10H13" />,
-  on   : () => <rect class="the-gap-on" height={8} width={12} x={1} y={2} />,
-  ring : () => <circle class="the-gap-ring" cx={7} cy={6} r={4} />
+  off: () => <path class="the-gap-off" d="M1 10H13" />,
+  on: () => <rect class="the-gap-on" height={8} width={12} x={1} y={2} />,
+  ring: () => <circle class="the-gap-ring" cx={7} cy={6} r={4} />
 } satisfies Record<gap.GapCell['mark'], () => VNode>
 const THUMB = { height: 22, width: 8 }
 
@@ -73,16 +73,16 @@ const THUMB = { height: 22, width: 8 }
  * drawing mounts, so a glide allocates nothing as it moves.
  */
 class GapPlot {
-  readonly #cursor : SVGGElement
-  readonly #mark   : SVGGElement
-  readonly #moves  : readonly string[]
-  readonly #rises  : readonly string[]
+  readonly #cursor: SVGGElement
+  readonly #mark: SVGGElement
+  readonly #moves: readonly string[]
+  readonly #rises: readonly string[]
 
   constructor(layout: gap.GapLayout, svg: SVGSVGElement) {
     this.#cursor = svg.querySelector('.the-gap-cursor')!
-    this.#mark   = svg.querySelector('.the-gap-mark')!
-    this.#moves  = layout.x.map((x) => `translate(${x} 0)`)
-    this.#rises  = layout.y.map((y) => `translate(0 ${y})`)
+    this.#mark = svg.querySelector('.the-gap-mark')!
+    this.#moves = layout.x.map(x => `translate(${x} 0)`)
+    this.#rises = layout.y.map(y => `translate(0 ${y})`)
   }
 
   place(minute: number): void {
@@ -97,28 +97,28 @@ class GapPlot {
  */
 class Pointer {
   readonly minute = shallowRef<gap.GapMinute>()
-  readonly root   = shallowRef<HTMLElement>()
-  readonly slider : PlotSlider
+  readonly root = shallowRef<HTMLElement>()
+  readonly slider: PlotSlider
   readonly speech = new Speech(this.root)
-  #at             = data.gap.rest
-  readonly #glide : Glide
-  #plots          : readonly GapPlot[] = []
+  #at = data.gap.rest
+  readonly #glide: Glide
+  #plots: readonly GapPlot[] = []
 
   constructor() {
     this.#glide = new Glide(
       data.gap.rest,
       this.root,
       () => this.#settle(),
-      (value) => this.#write(Math.round(value))
+      value => this.#write(Math.round(value))
     )
     this.slider = new PlotSlider({
-      count : data.gap.minutes.length,
-      label : 'Minute of the late morning',
-      page  : 15,
-      rest  : () => this.#rest(),
-      text  : (value) => data.gap.minutes[value]!.reading,
-      value : () => this.#glide.goal,
-      set   : (value, eased) => {
+      count: data.gap.minutes.length,
+      label: 'Minute of the late morning',
+      page: 15,
+      rest: () => this.#rest(),
+      text: value => data.gap.minutes[value]!.reading,
+      value: () => this.#glide.goal,
+      set: (value, eased) => {
         this.root.value!.toggleAttribute('data-pointing', true)
         this.#glide.move(value, eased)
       }
@@ -164,8 +164,8 @@ class Pointer {
  * reader points to and how many switches it has made by then.
  */
 const GapTable = defineComponent({
-  name  : 'GapTable',
-  props : { minute: { required: true, type: Object as PropType<ShallowRef<gap.GapMinute | undefined>> } },
+  name: 'GapTable',
+  props: { minute: { required: true, type: Object as PropType<ShallowRef<gap.GapMinute | undefined>> } },
   setup(props) {
     return () => {
       const at = props.minute.value
@@ -173,9 +173,9 @@ const GapTable = defineComponent({
       return (
         <table class={TABLE}>
           <caption>
-            {...(at
+            {...at
               ? [numeral('span', `${at.clock} · ${at.lux} lux`)]
-              : ['From ', numeral('span', data.gap.span[0]), ' to ', numeral('span', data.gap.span[1])])}
+              : ['From ', numeral('span', data.gap.span[0]), ' to ', numeral('span', data.gap.span[1])]}
           </caption>
           <colgroup>
             <col class="w-22 @md:w-26" />
@@ -185,18 +185,39 @@ const GapTable = defineComponent({
           <thead>
             <tr>
               <td />
-              {data.gap.sensors.map(({ name }) => <th scope="col">{name}</th>)}
+              {data.gap.sensors.map(({ name }) => (
+                <th scope="col">{name}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {row('On at', data.gap.sensors.map(({ onAt }) => numeral('td', onAt)))}
-            {row('Off below', data.gap.sensors.map(({ offBelow }) => numeral('td', offBelow)))}
-            {row('Now', at
-              ? at.cells.map(({ mark, word }) => <td>{swatch(mark)}{word}</td>)
-              : <td colspan={2}>Point along the morning</td>)}
-            {row('Switches', at
-              ? at.cells.map(({ count }) => numeral('td', count))
-              : data.gap.sensors.map(({ switches }) => numeral('td', switches)))}
+            {row(
+              'On at',
+              data.gap.sensors.map(({ onAt }) => numeral('td', onAt))
+            )}
+            {row(
+              'Off below',
+              data.gap.sensors.map(({ offBelow }) => numeral('td', offBelow))
+            )}
+            {row(
+              'Now',
+              at ? (
+                at.cells.map(({ mark, word }) => (
+                  <td>
+                    {swatch(mark)}
+                    {word}
+                  </td>
+                ))
+              ) : (
+                <td colspan={2}>Point along the morning</td>
+              )
+            )}
+            {row(
+              'Switches',
+              at
+                ? at.cells.map(({ count }) => numeral('td', count))
+                : data.gap.sensors.map(({ switches }) => numeral('td', switches))
+            )}
           </tbody>
         </table>
       )
@@ -216,7 +237,7 @@ export const TheGap = defineComponent({
     return () => (
       <div class={['widget the-gap grid gap-4', ...MARKS]} ref={pointer.root}>
         <div class={PLOT} style={SPANS}>
-          {data.gap.layouts.map((layout) => gapDrawing(layout, data.gap, cursor(layout)))}
+          {data.gap.layouts.map(layout => gapDrawing(layout, data.gap, cursor(layout)))}
           {pointer.slider.render(OVERLAY)}
         </div>
         <div class="grid gap-3 border-t border-rule pt-3.5">

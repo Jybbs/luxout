@@ -1,4 +1,4 @@
-import * as slider                                from '@zag-js/slider'
+import * as slider from '@zag-js/slider'
 import { mergeProps, normalizeProps, useMachine } from '@zag-js/vue'
 import { type PropType, type VNode, computed, defineComponent, useId } from 'vue'
 
@@ -9,8 +9,8 @@ import { Pauses } from './pauses.ts'
  * a track starts.
  */
 interface Look {
-  readonly control : string | readonly string[]
-  readonly thumb   : string | readonly string[]
+  readonly control: string | readonly string[]
+  readonly thumb: string | readonly string[]
   /**
    * The thumb's `left` until a motion writes its own, held in the `--at`
    * custom property, since a render writes every key of an inline style again.
@@ -19,15 +19,15 @@ interface Look {
 }
 
 interface Options {
-  count : number
-  label : string
+  count: number
+  label: string
   /**
    * The step Page Up and Page Down take, and the Left and Right Arrows with
    * Shift held.
    */
-  page : number
-  set  : (value: number, eased: boolean) => void
-  text : (value: number) => string
+  page: number
+  set: (value: number, eased: boolean) => void
+  text: (value: number) => string
   /**
    * Reads the value a widget shows, which the slider takes up as its thumb
    * takes the focus and ahead of each key.
@@ -43,9 +43,9 @@ interface Options {
  * The stretch of a drawing's width a plot takes, in the units of its `viewBox`.
  */
 interface PlotSpan {
-  readonly left  : number
-  readonly right : number
-  readonly width : number
+  readonly left: number
+  readonly right: number
+  readonly width: number
 }
 
 /**
@@ -90,9 +90,9 @@ export class PlotSlider {
     }
   }
 
-  #holding          = false
-  #hovering         = false
-  readonly #options : Options
+  #holding = false
+  #hovering = false
+  readonly #options: Options
 
   readonly #pauses = new Pauses(
     (control: Element, clientX: number) => {
@@ -104,13 +104,13 @@ export class PlotSlider {
     }
   )
 
-  #pointing         = false
-  readonly #service : slider.Service
+  #pointing = false
+  readonly #service: slider.Service
 
   readonly #thumb = {
-    onFocusin  : () => this.hold(this.#options.value()),
-    onFocusout : () => this.#options.rest?.(),
-    onKeydown  : (event: KeyboardEvent) => {
+    onFocusin: () => this.hold(this.#options.value()),
+    onFocusout: () => this.#options.rest?.(),
+    onKeydown: (event: KeyboardEvent) => {
       this.hold(this.#options.value())
 
       const step = { ArrowDown: this.#api.value.decrement, ArrowUp: this.#api.value.increment }[event.key]
@@ -125,14 +125,14 @@ export class PlotSlider {
   constructor(options: Options) {
     this.#options = options
     this.#service = useMachine(slider.machine, {
-      'aria-label'     : [options.label],
-      defaultValue     : [options.value()],
-      getAriaValueText : ({ value }) => options.text(value),
-      id               : useId(),
-      largeStep        : options.page,
-      max              : options.count - 1,
-      onValueChange    : ({ value }) => this.#change(value[0]!),
-      thumbAlignment   : 'center'
+      'aria-label': [options.label],
+      defaultValue: [options.value()],
+      getAriaValueText: ({ value }) => options.text(value),
+      id: useId(),
+      largeStep: options.page,
+      max: options.count - 1,
+      onValueChange: ({ value }) => this.#change(value[0]!),
+      thumbAlignment: 'center'
     })
   }
 
@@ -160,7 +160,7 @@ export class PlotSlider {
   }
 
   #draw(look: Look, children: VNode[]): VNode {
-    const { style: _control, ...control }                         = this.#api.value.getControlProps()
+    const { style: _control, ...control } = this.#api.value.getControlProps()
     const { 'aria-labelledby': _label, style: _thumb, ...thumb } = this.#api.value.getThumbProps({ index: 0 })
 
     return (
@@ -189,8 +189,8 @@ export class PlotSlider {
  * inside this component alone.
  */
 const SliderView = defineComponent({
-  name  : 'SliderView',
-  props : { draw: { required: true, type: Function as PropType<() => VNode> } },
+  name: 'SliderView',
+  props: { draw: { required: true, type: Function as PropType<() => VNode> } },
   setup(props) {
     return () => props.draw()
   }
@@ -204,8 +204,10 @@ const SliderView = defineComponent({
  * `--plot-right`.
  */
 export function plotSpans(spans: readonly PlotSpan[]): Readonly<Record<string, string>> {
-  return Object.fromEntries(spans.flatMap(({ left, right, width }, index) => [
-    [`--plot-left-${index}`, String(left / width)],
-    [`--plot-right-${index}`, String(right / width)]
-  ]))
+  return Object.fromEntries(
+    spans.flatMap(({ left, right, width }, index) => [
+      [`--plot-left-${index}`, String(left / width)],
+      [`--plot-right-${index}`, String(right / width)]
+    ])
+  )
 }

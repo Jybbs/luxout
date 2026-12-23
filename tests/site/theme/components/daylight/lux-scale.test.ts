@@ -1,11 +1,11 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getAllByRole, getByRole } from '@testing-library/dom'
-import { expect, vi }                         from 'vitest'
-import { h, nextTick }                        from 'vue'
+import { expect, vi } from 'vitest'
+import { h, nextTick } from 'vue'
 
 import { LuxScale } from '../../../../../site/.vitepress/theme/components/daylight/lux-scale.tsx'
-import { data }     from '../../../common/data/daylight.ts'
-import { test }     from '../../../common/mount.ts'
+import { data } from '../../../common/data/daylight.ts'
+import { test } from '../../../common/mount.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/daylight/daylight.data.ts',
@@ -21,10 +21,11 @@ function chosen(host: HTMLElement): string | null {
 test('sets a tile per decade, shaded with its ink and naming the minutes in it', ({ mount }) => {
   const tiles = getAllByRole(mount(LuxScale), 'tab')
 
-  expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual(decades.map(({ label }) => label))
+  expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(decades.map(({ label }) => label))
   expect(tiles[0]!.querySelector('b')!.textContent).toBe(String(decades[0]!.minutes))
-  expect(tiles.map(({ style }) => [style.background, style.color]))
-    .toEqual(decades.map(({ fill, ink }) => [fill, ink]))
+  expect(tiles.map(({ style }) => [style.background, style.color])).toEqual(
+    decades.map(({ fill, ink }) => [fill, ink])
+  )
 })
 
 test('opens on the decade of the sample day’s noon', ({ mount }) => {
@@ -42,7 +43,7 @@ test('moves the panel to the tile a reader chooses', async ({ mount }) => {
 })
 
 test('lists the decade’s everyday light, the clear sky, and the day in the panel', ({ mount }) => {
-  const text                        = mount(LuxScale).querySelector('.layer.shown')!.textContent
+  const text = mount(LuxScale).querySelector('.layer.shown')!.textContent
   const { clearSky, day, everyday } = decades[opening]!
 
   expect(text).toContain(clearSky)

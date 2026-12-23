@@ -8,13 +8,13 @@ import type { Run } from '../../../.mise/audit/audit.ts'
  * A task as a case declares it, its `source` relative to the checkout.
  */
 interface Declared {
-  name     : string
-  source   : string
-  aliases? : string[]
-  depends? : string[]
-  file?    : boolean | string
-  run?     : (string | { tasks: string[] })[]
-  tools?   : Record<string, string>
+  name: string
+  source: string
+  aliases?: string[]
+  depends?: string[]
+  file?: boolean | string
+  run?: (string | { tasks: string[] })[]
+  tools?: Record<string, string>
 }
 
 /**
@@ -49,8 +49,8 @@ export const PACKAGES = ['.', 'tests/plugin/homebridge', 'tests/plugin/vet/floor
  * `bun_packages` lists those directories in a scratch checkout.
  */
 export const VET = {
-  'tests/plugin/vet/floor/package.json'  : '{}\n',
-  'tests/plugin/vet/pinned/package.json' : '{}\n'
+  'tests/plugin/vet/floor/package.json': '{}\n',
+  'tests/plugin/vet/pinned/package.json': '{}\n'
 }
 
 /**
@@ -60,13 +60,13 @@ export const VET = {
  */
 export const listing = (root: string, tasks: Declared[]): object[] =>
   tasks.map(({ aliases = [], depends = [], file = false, name, run = [], source, tools = {} }) => ({
-    aliases : aliases,
-    depends : depends,
-    file    : file === false ? null : join(root, file === true ? source : file),
-    name    : name,
-    run     : run,
-    source  : join(root, source),
-    tools   : tools
+    aliases: aliases,
+    depends: depends,
+    file: file === false ? null : join(root, file === true ? source : file),
+    name: name,
+    run: run,
+    source: join(root, source),
+    tools: tools
   }))
 
 /**
@@ -76,20 +76,24 @@ export const listing = (root: string, tasks: Declared[]): object[] =>
  * of `packages`, and printing nothing for any other mise call.
  */
 export const mise = (
-  listed   : object[],
-  issues   : object[] = [],
-  tracked  : string   = '',
-  packages : string[] = PACKAGES,
-  help     : string   = HELP
+  listed: object[],
+  issues: object[] = [],
+  tracked: string = '',
+  packages: string[] = PACKAGES,
+  help: string = HELP
 ): Run =>
   vi.fn<Run>((command, [first, verb]) => ({
-    stderr : '',
-    stdout : {
-      bash : packages.map((dir) => `${dir}\n`).join(''),
-      git  : tracked,
-      mise : first === '--help' ? help : {
-        ls       : JSON.stringify(listed),
-        validate : JSON.stringify({ issues })
-      }[verb ?? ''] ?? ''
-    }[command] ?? ''
+    stderr: '',
+    stdout:
+      {
+        bash: packages.map(dir => `${dir}\n`).join(''),
+        git: tracked,
+        mise:
+          first === '--help'
+            ? help
+            : ({
+                ls: JSON.stringify(listed),
+                validate: JSON.stringify({ issues })
+              }[verb ?? ''] ?? '')
+      }[command] ?? ''
   }))

@@ -1,27 +1,27 @@
 import { readFile } from 'node:fs/promises'
 
 import { formatHex, interpolate } from 'culori'
-import { parse }                  from 'postcss'
+import { parse } from 'postcss'
 
 export type Scheme = (typeof SCHEMES)[number]
-type Space         = keyof typeof SPACES
+type Space = keyof typeof SPACES
 
 /**
  * The media query a frame's stylesheet holds its dark scheme's rules under.
  */
-export const DARK    = '(prefers-color-scheme: dark)'
+export const DARK = '(prefers-color-scheme: dark)'
 /**
  * Matches a `color-mix()` of two colors, the first taking a share in percent.
  */
-const MIX            = /^color-mix\(in (oklab|srgb), (.+) ([\d.]+)%, (.+)\)$/
+const MIX = /^color-mix\(in (oklab|srgb), (.+) ([\d.]+)%, (.+)\)$/
 export const SCHEMES = ['dark', 'light'] as const
 /**
  * Lists the rules whose declarations reach each scheme, the later rule winning,
  * since VitePress sets the `dark` class on the root element in the dark scheme.
  */
 const SELECTORS = {
-  dark  : ['@theme', ':root', '.dark'],
-  light : ['@theme', ':root']
+  dark: ['@theme', ':root', '.dark'],
+  light: ['@theme', ':root']
 } as const satisfies Record<Scheme, string[]>
 /**
  * Names the culori mode each color space a `color-mix()` names mixes in.
@@ -37,15 +37,20 @@ export class Tokens {
 
   static parse(css: string): Tokens {
     const { nodes } = parse(css)
-    const declare   = (selector: string) => nodes
-      .flatMap((node) => node.type === 'rule' && node.selector === selector
-                      || node.type === 'atrule' && `@${node.name}` === selector ? node.nodes ?? [] : [])
-      .filter((node) => node.type === 'decl')
-      .map(({ prop, value }): [string, string] => [prop, value])
+    const declare = (selector: string) =>
+      nodes
+        .flatMap(node =>
+          (node.type === 'rule' && node.selector === selector) ||
+          (node.type === 'atrule' && `@${node.name}` === selector)
+            ? (node.nodes ?? [])
+            : []
+        )
+        .filter(node => node.type === 'decl')
+        .map(({ prop, value }): [string, string] => [prop, value])
 
     return new Tokens({
-      dark  : new Map(SELECTORS.dark.flatMap(declare)),
-      light : new Map(SELECTORS.light.flatMap(declare))
+      dark: new Map(SELECTORS.dark.flatMap(declare)),
+      light: new Map(SELECTORS.light.flatMap(declare))
     })
   }
 
@@ -88,12 +93,12 @@ export class Tokens {
   flatten(css: string, scheme: Scheme): string {
     const root = parse(css)
 
-    root.walkAtRules('media', (query) => {
+    root.walkAtRules('media', query => {
       if (query.params !== DARK) return
       if (scheme === 'dark') query.replaceWith(query.nodes ?? [])
       else query.remove()
     })
-    root.walkDecls((declaration) => {
+    root.walkDecls(declaration => {
       declaration.value = this.computed(declaration.value, scheme)
     })
 
@@ -131,7 +136,7 @@ export class Tokens {
   }
 
   #paint(value: string, scheme: Scheme): string {
-    const color                         = this.follow(value, scheme)
+    const color = this.follow(value, scheme)
     const [, space, ink, share, ground] = MIX.exec(color) ?? []
 
     if (space === undefined) return formatHex(color)!

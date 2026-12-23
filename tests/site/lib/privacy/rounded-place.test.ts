@@ -1,10 +1,10 @@
-import { sum }        from 'd3-array'
+import { sum } from 'd3-array'
 import { expect, it } from 'vitest'
 
 import { type RoundedPlace, markAt } from '../../../../site/.vitepress/lib/privacy/rounded-place.ts'
-import { data }                      from '../../common/data/privacy.ts'
+import { data } from '../../common/data/privacy.ts'
 
-const { place }      = data
+const { place } = data
 const { area, cell } = place
 
 it('counts about ten areas sharing a rounded pair in one cell at Boston', () => {
@@ -15,9 +15,9 @@ it('centers the rounded pair on the cell and the area that rounds to it', () => 
   const middle = cell.x + cell.width / 2
 
   expect(place.pair).toEqual([middle, middle])
-  expect([area.x + area.width / 2, area.y + area.height / 2]).toStrictEqual([middle, middle].map((v) =>
-    expect.closeTo(v, 0)
-  ))
+  expect([area.x + area.width / 2, area.y + area.height / 2]).toStrictEqual(
+    [middle, middle].map(v => expect.closeTo(v, 0))
+  )
 })
 
 it('rings the stored place on the pair, since the settings page stores the rounded figures', () => {
@@ -26,9 +26,12 @@ it('rings the stored place on the pair, since the settings page stores the round
 })
 
 it('keeps every tile inside the cell', () => {
-  expect(place.tiles.filter(({ height, width, x, y }) =>
-    x < cell.x || y < cell.y || x + width > cell.x + cell.width || y + height > cell.y + cell.height
-  )).toStrictEqual([])
+  expect(
+    place.tiles.filter(
+      ({ height, width, x, y }) =>
+        x < cell.x || y < cell.y || x + width > cell.x + cell.width || y + height > cell.y + cell.height
+    )
+  ).toStrictEqual([])
 })
 
 it('tiles the whole cell, with no gap and no overlap', () => {
@@ -42,7 +45,7 @@ it('fills one of the tiles as the area holding the place', () => {
 })
 
 it('draws an area as tall as a hundredth of a degree of latitude on the cell’s scale', () => {
-  expect(area.height / cell.height * 3).toBeCloseTo(1.11, 2)
+  expect((area.height / cell.height) * 3).toBeCloseTo(1.11, 2)
 })
 
 it.each([

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { readFile, writeFile }      from 'node:fs/promises'
-import { join }                     from 'node:path'
-import { aborted }                  from 'node:util'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { aborted } from 'node:util'
 
 import { OUTSIDE } from './monitor.ts'
 
@@ -20,40 +20,40 @@ export type Deadline = number | AbortSignal
  * What one start of Homebridge runs against.
  */
 export interface Launch {
-  port      : number
-  signal    : AbortSignal
-  storage   : string
-  block?    : Block
-  insecure? : boolean
-  offline?  : boolean
+  port: number
+  signal: AbortSignal
+  storage: string
+  block?: Block
+  insecure?: boolean
+  offline?: boolean
 }
 
-const CONFLICT   = /eaddrinuse|address already in use|port \d+ is already in use/i
-const ERRORS     = ['TypeError', 'ReferenceError', 'Cannot find module']
-const LISTENING  = /is running on port \d+/
+const CONFLICT = /eaddrinuse|address already in use|port \d+ is already in use/i
+const ERRORS = ['TypeError', 'ReferenceError', 'Cannot find module']
+const LISTENING = /is running on port \d+/
 export const PIN = '031-45-154'
-const bin        = join('node_modules', '.bin', 'homebridge')
-const preloads   = {
-  offline : import.meta.resolve('./offline.ts'),
-  writes  : import.meta.resolve('./writes.ts')
+const bin = join('node_modules', '.bin', 'homebridge')
+const preloads = {
+  offline: import.meta.resolve('./offline.ts'),
+  writes: import.meta.resolve('./writes.ts')
 }
 
 /**
  * Holds a release of Homebridge installed into a directory of its own.
  */
 export class Homebridge {
-  readonly dir     : string
-  readonly version : string
+  readonly dir: string
+  readonly version: string
 
   static async read(dir: string): Promise<Homebridge> {
-    const manifest    = join(dir, 'node_modules', 'homebridge', 'package.json')
+    const manifest = join(dir, 'node_modules', 'homebridge', 'package.json')
     const { version } = JSON.parse(await readFile(manifest, 'utf8'))
 
     return new Homebridge(dir, String(version))
   }
 
   constructor(dir: string, version: string) {
-    this.dir     = dir
+    this.dir = dir
     this.version = version
   }
 
@@ -66,29 +66,37 @@ export class Homebridge {
    */
   async start({ block, insecure = false, offline = false, port, signal, storage }: Launch): Promise<Run> {
     const imports = offline ? [preloads.writes, preloads.offline] : [preloads.writes]
-    const config  = {
-      accessories : [],
-      bridge      : { name: 'Test Bridge', pin: PIN, port, username: username(port) },
-      platforms   : block ? [block] : []
+    const config = {
+      accessories: [],
+      bridge: { name: 'Test Bridge', pin: PIN, port, username: username(port) },
+      platforms: block ? [block] : []
     }
 
     await writeFile(join(storage, 'config.json'), JSON.stringify(config, null, 2))
 
-    return new Run(spawn(
-      process.execPath,
-      [
-        ...imports.flatMap((preload) => ['--import', preload]),
-        bin, '-P', join(this.dir, 'node_modules'), '-Q', '-U', storage, '--strict-plugin-resolution',
-        ...insecure ? ['-I'] : []
-      ],
-      {
-        cwd        : this.dir,
-        env        : { ...process.env, HB_STORAGE_PATH: storage },
-        killSignal : 'SIGKILL',
-        signal     : signal,
-        stdio      : ['ignore', 'pipe', 'pipe']
-      }
-    ))
+    return new Run(
+      spawn(
+        process.execPath,
+        [
+          ...imports.flatMap(preload => ['--import', preload]),
+          bin,
+          '-P',
+          join(this.dir, 'node_modules'),
+          '-Q',
+          '-U',
+          storage,
+          '--strict-plugin-resolution',
+          ...(insecure ? ['-I'] : [])
+        ],
+        {
+          cwd: this.dir,
+          env: { ...process.env, HB_STORAGE_PATH: storage },
+          killSignal: 'SIGKILL',
+          signal: signal,
+          stdio: ['ignore', 'pipe', 'pipe']
+        }
+      )
+    )
   }
 }
 
@@ -97,19 +105,19 @@ export class Homebridge {
  * stderr.
  */
 export class Run {
-  readonly #child     : ChildProcess
-  readonly #exit      : Promise<unknown>
-  readonly #listening : PromiseWithResolvers<true>
-  #outlasted          : number | undefined
-  #output             : string
+  readonly #child: ChildProcess
+  readonly #exit: Promise<unknown>
+  readonly #listening: PromiseWithResolvers<true>
+  #outlasted: number | undefined
+  #output: string
 
   constructor(child: ChildProcess) {
-    this.#child     = child
-    this.#exit      = new Promise((resolve) => child.once('close', resolve))
+    this.#child = child
+    this.#exit = new Promise(resolve => child.once('close', resolve))
     this.#listening = Promise.withResolvers()
-    this.#output    = ''
+    this.#output = ''
 
-    child.on('error', (error) => this.#print(`${String(error)}\n`))
+    child.on('error', error => this.#print(`${String(error)}\n`))
 
     for (const stream of [child.stdout, child.stderr]) {
       stream?.setEncoding('utf8').on('data', (chunk: string) => this.#print(chunk))
@@ -125,7 +133,7 @@ export class Run {
    * output carries.
    */
   get errors(): string[] {
-    return ERRORS.filter((error) => this.#output.includes(error))
+    return ERRORS.filter(error => this.#output.includes(error))
   }
 
   get exited(): boolean {
@@ -139,11 +147,11 @@ export class Run {
    */
   get faults(): string[] {
     return [
-      ...this.errors.map((error) => `logs ${error}`),
-      ...this.writes.map((path) => `writes ${path} outside the storage directory`),
-      ...this.#outlasted === undefined
+      ...this.errors.map(error => `logs ${error}`),
+      ...this.writes.map(path => `writes ${path} outside the storage directory`),
+      ...(this.#outlasted === undefined
         ? []
-        : [`takes longer than ${this.#outlasted / 1000} seconds to exit after SIGTERM`]
+        : [`takes longer than ${this.#outlasted / 1000} seconds to exit after SIGTERM`])
     ]
   }
 
@@ -157,8 +165,8 @@ export class Run {
   get writes(): string[] {
     return this.#output
       .split('\n')
-      .filter((line) => line.startsWith(OUTSIDE))
-      .map((line) => line.slice(OUTSIDE.length).trim())
+      .filter(line => line.startsWith(OUTSIDE))
+      .map(line => line.slice(OUTSIDE.length).trim())
   }
 
   initialized(alias: string): boolean {

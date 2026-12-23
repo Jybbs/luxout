@@ -1,15 +1,15 @@
 /** @module-tag spawns */
-import { spawnSync }     from 'node:child_process'
-import { tmpdir }        from 'node:os'
-import { join }          from 'node:path'
-import { setImmediate }  from 'node:timers/promises'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 import { expect, it, vi } from 'vitest'
 
 import * as monitor from '../../../../.mise/vet/monitor.ts'
-import { test }     from '../../common/vet.js'
-import { root }     from '../../common/paths.js'
+import { test } from '../../common/vet.js'
+import { root } from '../../common/paths.js'
 
 const vet = join(root, '.mise', 'vet')
 
@@ -18,9 +18,9 @@ const vet = join(root, '.mise', 'vet')
  * and fails its lookups.
  */
 function failed() {
-  const report   = vi.fn<(line: string) => void>()
+  const report = vi.fn<(line: string) => void>()
   const promised = vi.fn<(host: string) => Promise<object>>(async () => ({ address: '127.0.0.1', family: 4 }))
-  const lookup   = vi.fn<(...args: unknown[]) => void>((...args) => {
+  const lookup = vi.fn<(...args: unknown[]) => void>((...args) => {
     const callback = args.at(-1)
 
     if (typeof callback === 'function') callback(null, '127.0.0.1', 4)
@@ -38,19 +38,19 @@ function failed() {
  * Homebridge runs from.
  */
 function watched(storage = '/storage', area = '/area') {
-  const report  = vi.fn<(line: string) => void>()
-  const call    = (name: string) => vi.fn<(...args: unknown[]) => string>(() => name)
+  const report = vi.fn<(line: string) => void>()
+  const call = (name: string) => vi.fn<(...args: unknown[]) => string>(() => name)
   const promise = (name: string) => vi.fn<(...args: unknown[]) => Promise<string>>(async () => name)
-  const fs      = {
-    copyFile          : call('copyFile'),
-    cp                : call('cp'),
-    createWriteStream : call('createWriteStream'),
-    mkdirSync         : call('mkdirSync'),
-    mkdtemp           : call('mkdtemp'),
-    readFile          : call('readFile'),
-    rename            : call('rename'),
-    writeFileSync     : call('writeFileSync'),
-    promises          : { appendFile: promise('appendFile'), writeFile: promise('writeFile') }
+  const fs = {
+    copyFile: call('copyFile'),
+    cp: call('cp'),
+    createWriteStream: call('createWriteStream'),
+    mkdirSync: call('mkdirSync'),
+    mkdtemp: call('mkdtemp'),
+    readFile: call('readFile'),
+    rename: call('rename'),
+    writeFileSync: call('writeFileSync'),
+    promises: { appendFile: promise('appendFile'), writeFile: promise('writeFile') }
   }
 
   new monitor.Writes(storage, area, report).watch(fs)
@@ -69,8 +69,9 @@ it.each([
 ])('reports $name reaching $path and passes the call on', ({ args, name, path }) => {
   const { fs, report } = watched()
 
-  expect({ answer: Reflect.apply(Reflect.get(fs, name), fs, args), lines: report.mock.calls.flat() })
-    .toEqual({ answer: name, lines: [`${monitor.OUTSIDE} ${path}`] })
+  expect({ answer: Reflect.apply(Reflect.get(fs, name), fs, args), lines: report.mock.calls.flat() }).toEqual(
+    { answer: name, lines: [`${monitor.OUTSIDE} ${path}`] }
+  )
 })
 
 it('reports a write through the promise form', async () => {
@@ -98,9 +99,10 @@ it.each([
 })
 
 it(
-  'reports a write into the directory Homebridge runs from lying in the temp directory, passing its storage',
+  'reports a write into the directory Homebridge runs from lying in the temp directory, passing ' +
+    'its storage',
   () => {
-    const area           = join(tmpdir(), 'area')
+    const area = join(tmpdir(), 'area')
     const { fs, report } = watched(join(area, 'storage'), area)
 
     fs.writeFileSync(join(area, 'node_modules', 'homebridge-luxout', 'cache.json'), '')
@@ -140,26 +142,26 @@ it('leaves a call that writes nothing as it was', () => {
 
 it('fails the lookup of a host as ENOTFOUND without resolving it', async () => {
   const { lookup, report, resolver } = failed()
-  const callback                     = vi.fn<(...args: unknown[]) => void>()
+  const callback = vi.fn<(...args: unknown[]) => void>()
 
   resolver.lookup('api.open-meteo.com', { all: false }, callback)
   await setImmediate()
   expect(callback).toHaveBeenCalled()
 
   expect({
-    error    : callback.mock.calls[0]?.[0],
-    lines    : report.mock.calls.flat(),
-    resolved : lookup.mock.calls
+    error: callback.mock.calls[0]?.[0],
+    lines: report.mock.calls.flat(),
+    resolved: lookup.mock.calls
   }).toEqual({
-    error    : expect.objectContaining({
-      code     : 'ENOTFOUND',
-      errno    : -3008,
-      hostname : 'api.open-meteo.com',
-      message  : 'getaddrinfo ENOTFOUND api.open-meteo.com',
-      syscall  : 'getaddrinfo'
+    error: expect.objectContaining({
+      code: 'ENOTFOUND',
+      errno: -3008,
+      hostname: 'api.open-meteo.com',
+      message: 'getaddrinfo ENOTFOUND api.open-meteo.com',
+      syscall: 'getaddrinfo'
     }),
-    lines    : ['Fails the lookup of api.open-meteo.com as ENOTFOUND'],
-    resolved : []
+    lines: ['Fails the lookup of api.open-meteo.com as ENOTFOUND'],
+    resolved: []
   })
 })
 
@@ -170,22 +172,22 @@ it('rejects the promised lookup of a host as ENOTFOUND', async () => {
   expect(promised).not.toHaveBeenCalled()
 })
 
-it.each(['localhost', '127.0.0.1', '::1'])('resolves %s as it would have', async (host) => {
+it.each(['localhost', '127.0.0.1', '::1'])('resolves %s as it would have', async host => {
   const { lookup, promised, report, resolver } = failed()
-  const callback                               = vi.fn<(...args: unknown[]) => void>()
+  const callback = vi.fn<(...args: unknown[]) => void>()
 
   resolver.lookup(host, callback)
 
   expect({
-    callback : callback.mock.calls,
-    promised : await resolver.promises.lookup(host),
-    reported : report.mock.calls,
-    resolved : [lookup.mock.calls.length, promised.mock.calls.length]
+    callback: callback.mock.calls,
+    promised: await resolver.promises.lookup(host),
+    reported: report.mock.calls,
+    resolved: [lookup.mock.calls.length, promised.mock.calls.length]
   }).toEqual({
-    callback : [[null, '127.0.0.1', 4]],
-    promised : { address: '127.0.0.1', family: 4 },
-    reported : [],
-    resolved : [1, 1]
+    callback: [[null, '127.0.0.1', 4]],
+    promised: { address: '127.0.0.1', family: 4 },
+    reported: [],
+    resolved: [1, 1]
   })
 })
 
@@ -193,9 +195,9 @@ test('reports a write the write preload sees from a module importing fs by name'
   outside,
   scratch
 }) => {
-  const file   = join(outside, 'outside.json')
-  const script = "import { writeFile } from 'node:fs/promises'\n"
-               + `await writeFile(${JSON.stringify(file)}, '')`
+  const file = join(outside, 'outside.json')
+  const script =
+    "import { writeFile } from 'node:fs/promises'\n" + `await writeFile(${JSON.stringify(file)}, '')`
 
   const { stderr } = spawnSync(
     process.execPath,
@@ -207,18 +209,19 @@ test('reports a write the write preload sees from a module importing fs by name'
 })
 
 test('reports a write the write preload sees inside the directory Homebridge runs from', ({ scratch }) => {
-  const script = "import { mkdirSync, writeFileSync } from 'node:fs'\n"
-               + "mkdirSync('storage')\n"
-               + "writeFileSync('storage/kept.json', '')\n"
-               + "writeFileSync('written.json', '')"
+  const script =
+    "import { mkdirSync, writeFileSync } from 'node:fs'\n" +
+    "mkdirSync('storage')\n" +
+    "writeFileSync('storage/kept.json', '')\n" +
+    "writeFileSync('written.json', '')"
 
   const { stderr } = spawnSync(
     process.execPath,
     ['--import', pathToFileURL(join(vet, 'writes.ts')).href, '--input-type=module', '--eval', script],
     {
-      cwd      : scratch,
-      encoding : 'utf8',
-      env      : { ...process.env, HB_STORAGE_PATH: join(scratch, 'storage'), TMPDIR: scratch }
+      cwd: scratch,
+      encoding: 'utf8',
+      env: { ...process.env, HB_STORAGE_PATH: join(scratch, 'storage'), TMPDIR: scratch }
     }
   )
 

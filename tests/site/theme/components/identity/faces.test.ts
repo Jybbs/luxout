@@ -1,10 +1,10 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getAllByRole, getByRole } from '@testing-library/dom'
-import { expect, vi }                        from 'vitest'
-import { nextTick }                          from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { FacesBar }        from '../../../../../site/.vitepress/theme/components/identity/faces.tsx'
-import { data }            from '../../../common/data/identity.ts'
+import { FacesBar } from '../../../../../site/.vitepress/theme/components/identity/faces.tsx'
+import { data } from '../../../common/data/identity.ts'
 import { pressable, test } from '../../../common/mount.ts'
 
 vi.mock(
@@ -13,7 +13,7 @@ vi.mock(
 )
 
 const [base, , mono] = data.faces
-const opsz           = base!.axes.opsz!
+const opsz = base!.axes.opsz!
 
 async function press(host: HTMLElement, key: string, shiftKey = false): Promise<string> {
   const puck = getByRole(host, 'slider')
@@ -27,21 +27,23 @@ async function press(host: HTMLElement, key: string, shiftKey = false): Promise<
 test('names a tab for each face the theme loads, in its own family', ({ mount }) => {
   const host = mount(FacesBar)
 
-  expect(getAllByRole(host, 'tab').map((tab) => [tab.getAttribute('aria-label'), tab.style.fontFamily]))
-    .toEqual(data.faces.map(({ family }) => [family, expect.stringContaining(`${family} Variable`)]))
+  expect(
+    getAllByRole(host, 'tab').map(tab => [tab.getAttribute('aria-label'), tab.style.fontFamily])
+  ).toEqual(data.faces.map(({ family }) => [family, expect.stringContaining(`${family} Variable`)]))
 })
 
 test('opens on the base face at its default setting, setting the tagline', ({ mount }) => {
   const host = mount(FacesBar)
 
-  expect(getByRole(host, 'slider').getAttribute('aria-valuetext'))
-    .toBe(`Weight ${base!.axes.wght!.default}, optical size ${base!.axes.opsz!.default}`)
+  expect(getByRole(host, 'slider').getAttribute('aria-valuetext')).toBe(
+    `Weight ${base!.axes.wght!.default}, optical size ${base!.axes.opsz!.default}`
+  )
   expect(getByRole(host, 'tabpanel').textContent).toContain(data.tagline)
 })
 
 test('sets the tagline in the picked face at the puck’s setting, under its readout', ({ mount }) => {
-  const panel                = getByRole(mount(FacesBar), 'tabpanel')
-  const proof                = panel.querySelector<HTMLElement>('span[style]')!
+  const panel = getByRole(mount(FacesBar), 'tabpanel')
+  const proof = panel.querySelector<HTMLElement>('span[style]')!
   const { opsz: size, wght } = base!.axes
 
   expect([proof.style.fontFamily, proof.style.fontVariationSettings]).toEqual([
@@ -63,7 +65,7 @@ test.for([
 })
 
 test('steps the weight a fiftieth of its span on an arrow and a tenth with Shift held', async ({ mount }) => {
-  const host  = mount(FacesBar)
+  const host = mount(FacesBar)
   const { max, min } = base!.axes.wght!
   const start = base!.axes.wght!.default
 
@@ -73,7 +75,7 @@ test('steps the weight a fiftieth of its span on an arrow and a tenth with Shift
 
 test('ignores a key that moves nothing', async ({ mount }) => {
   const host = mount(FacesBar)
-  const was  = getByRole(host, 'slider').getAttribute('aria-valuetext')
+  const was = getByRole(host, 'slider').getAttribute('aria-valuetext')
 
   expect(await press(host, 'a')).toBe(was)
 })
@@ -93,29 +95,31 @@ test('keeps the puck in place on a switch to the mono face, reading weight alone
 test('sets the puck where a press lands, weight across and optical size up', async ({ mount }) => {
   const host = mount(FacesBar)
   const puck = getByRole(host, 'slider')
-  const pad  = puck.parentElement!
+  const pad = puck.parentElement!
 
   pressable(puck, { height: 100, left: 0, top: 0, width: 200 })
   pad.setPointerCapture = vi.fn<(pointerId: number) => void>()
   fireEvent.pointerDown(pad, { clientX: 200, clientY: 0, pointerId: 1 })
   await nextTick()
 
-  expect(getByRole(host, 'slider').getAttribute('aria-valuetext'))
-    .toBe(`Weight ${base!.axes.wght!.max}, optical size ${base!.axes.opsz!.max}`)
+  expect(getByRole(host, 'slider').getAttribute('aria-valuetext')).toBe(
+    `Weight ${base!.axes.wght!.max}, optical size ${base!.axes.opsz!.max}`
+  )
 })
 
 test.for(data.faces.map((face, index) => ({ ...face, index })))(
   'sets the $family tab and proof in capitals only where the face is the mono',
   async ({ index, role }, { mount }) => {
     const host = mount(FacesBar)
-    const tab  = getAllByRole(host, 'tab')[index]!
+    const tab = getAllByRole(host, 'tab')[index]!
 
     fireEvent.click(tab)
     await nextTick()
 
     const proof = getByRole(host, 'tabpanel').querySelector<HTMLElement>('span[style]')!
 
-    expect([tab.firstElementChild!.classList.contains('uppercase'), proof.style.textTransform])
-      .toEqual(role === 'mono' ? [true, 'uppercase'] : [false, 'none'])
+    expect([tab.firstElementChild!.classList.contains('uppercase'), proof.style.textTransform]).toEqual(
+      role === 'mono' ? [true, 'uppercase'] : [false, 'none']
+    )
   }
 )

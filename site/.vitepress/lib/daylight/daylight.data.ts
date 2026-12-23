@@ -1,12 +1,12 @@
 import { defineLoader } from 'vitepress'
 
-import { type Gap, theGap }           from './gap.ts'
+import { type Gap, theGap } from './gap.ts'
 import { type DecadeScale, luxScale } from './lux-scale.ts'
-import { SampleDay }                  from './sample-day.ts'
+import { SampleDay } from './sample-day.ts'
 
 interface Daylight {
-  gap      : Gap
-  luxScale : DecadeScale
+  gap: Gap
+  luxScale: DecadeScale
 }
 
 declare const data: Daylight

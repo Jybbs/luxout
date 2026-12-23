@@ -1,4 +1,4 @@
-import { fc, test }   from '@fast-check/vitest'
+import { fc, test } from '@fast-check/vitest'
 import { expect, it } from 'vitest'
 
 import { LineBudget } from '../../../../.mise/audit/lines.ts'
@@ -30,7 +30,13 @@ it.each([
   { name: 'a glob', row: `  '${'src/**/'.repeat(20)}*.{ts,tsx}',` },
   { name: 'a glob in double quotes ending a call', row: `  "${'a?b/'.repeat(30)}c")` },
   { name: 'a glob in a template literal', row: `  \`${'a*/'.repeat(40)}\`,` },
-  { name: 'a glob of braces alone', row: `  '${'src/{a,b}/'.repeat(12)}index.ts',` }
+  { name: 'a glob of braces alone', row: `  '${'src/{a,b}/'.repeat(12)}index.ts',` },
+  { name: 'an import of one name', row: `import { Name } from '${'../'.repeat(40)}name.ts'` },
+  {
+    name: 'an import of one renamed name',
+    row: `import { Name as Other } from '${'../'.repeat(40)}name.ts'`
+  },
+  { name: 'an import of one type', row: `import type { Name } from '${'../'.repeat(40)}name.ts'` }
 ])('leaves out a row holding nothing but $name', ({ row }) => {
   expect(lines(row)).toEqual([])
 })
@@ -44,17 +50,19 @@ it.each([
   { name: 'a URL holding a query', row: `  'https://example.com/${'a'.repeat(100)}?b=c',` },
   { name: 'a template literal holding a substitution', row: `  \`\${root}/${'a/'.repeat(55)}*\`,` },
   { name: 'a path holding a placeholder in braces', row: `  'repos/{owner}/{repo}/${'a'.repeat(100)}',` },
-  { name: 'a string with no glob character', row: `'${'a/'.repeat(60)}'` }
+  { name: 'a string with no glob character', row: `'${'a/'.repeat(60)}'` },
+  { name: 'an import of two names', row: `import { A, B } from '${'../'.repeat(40)}name.ts'` },
+  { name: 'an import a comment follows', row: `import { A } from './a.ts' // ${'a'.repeat(100)}` }
 ])('reports a row holding $name past the budget', ({ row }) => {
   expect(lines(row)).toHaveLength(1)
 })
 
-test.prop([fc.string({ maxLength: 110, unit: 'binary' })])('passes any text within the budget', (text) => {
+test.prop([fc.string({ maxLength: 110, unit: 'binary' })])('passes any text within the budget', text => {
   expect(lines(text)).toEqual([])
 })
 
 it('reports each line under the file holding it', () => {
-  const long     = 'a'.repeat(111)
+  const long = 'a'.repeat(111)
   const findings = new LineBudget({ 'site/b.tsx': `\n${long}`, 'src/a.ts': long }).findings
 
   expect(findings.map(({ spot }) => spot)).toEqual([

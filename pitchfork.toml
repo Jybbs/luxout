@@ -8,7 +8,8 @@ proxy      = true
 ready_port = 8581
 retry      = false
 run        = "mise run plugin:run"
-watch      = [
+
+watch = [
   "config.schema.json",
   "package.json",
   "src/**/*.ts",

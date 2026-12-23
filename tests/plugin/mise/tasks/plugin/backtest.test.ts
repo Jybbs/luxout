@@ -1,6 +1,6 @@
 /** @module-tag spawns */
 import { mkdir, symlink } from 'node:fs/promises'
-import { join }           from 'node:path'
+import { join } from 'node:path'
 
 import { describe } from 'vitest'
 
@@ -14,7 +14,9 @@ describe.concurrent('plugin:backtest', () => {
 
     const { status, stdout } = await sync(scratch, 'plugin:backtest', { args: ['--from', '2025-01-01'] })
 
-    expect({ bun: stdout.split('\0').slice(1, -1), status })
-      .toEqual({ bun: ['.mise/backtest/index.ts', '--from', '2025-01-01'], status: 0 })
+    expect({ bun: stdout.split('\0').slice(1, -1), status }).toEqual({
+      bun: ['.mise/backtest/index.ts', '--from', '2025-01-01'],
+      status: 0
+    })
   })
 })

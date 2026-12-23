@@ -1,14 +1,14 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, getByRole } from '@testing-library/dom'
-import { expect, vi }           from 'vitest'
-import { nextTick }             from 'vue'
+import { expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 
-import { DAY_MINUTES }                     from '../../../../../site/.vitepress/lib/daylight/clock.ts'
-import { formatClock }                     from '../../../../../site/.vitepress/lib/daylight/format.ts'
-import * as curve                          from '../../../../../site/.vitepress/lib/daylight/sun-curve.ts'
-import { DURATIONS, PAUSES }               from '../../../../../site/.vitepress/lib/motion/timing.ts'
+import { DAY_MINUTES } from '../../../../../site/.vitepress/lib/daylight/clock.ts'
+import { formatClock } from '../../../../../site/.vitepress/lib/daylight/format.ts'
+import * as curve from '../../../../../site/.vitepress/lib/daylight/sun-curve.ts'
+import { DURATIONS, PAUSES } from '../../../../../site/.vitepress/lib/motion/timing.ts'
 import { SunPath } from '../../../../../site/.vitepress/theme/components/daylight/sun-path.tsx'
-import { data }                            from '../../../common/data/sun-year.ts'
+import { data } from '../../../common/data/sun-year.ts'
 import { keyOn, pointed, pressable, test } from '../../../common/mount.ts'
 
 vi.mock(
@@ -45,9 +45,9 @@ async function pressClock(slider: HTMLElement, minute: number): Promise<void> {
 
   pressable(slider, { left, width: right - left })
   fireEvent.pointerDown(slider.parentElement!, {
-    button    : 0,
-    clientX   : left + (right - left) * minute / (DAY_MINUTES - 1),
-    pointerId : 1
+    button: 0,
+    clientX: left + ((right - left) * minute) / (DAY_MINUTES - 1),
+    pointerId: 1
   })
   await pointed()
   settle()
@@ -58,12 +58,13 @@ function settle(): void {
 }
 
 function transforms(host: HTMLElement, selector: string): (string | null)[] {
-  return [...host.querySelectorAll(selector)].map((mark) => mark.getAttribute('transform'))
+  return [...host.querySelectorAll(selector)].map(mark => mark.getAttribute('transform'))
 }
 
 test('draws one drawing per layout, each sun at the resting minute', ({ mount }) => {
-  expect(transforms(mount(SunPath), '.sun-path-cursor'))
-    .toEqual(curve.SUN_LAYOUTS.map((layout) => layout.moveAcross(rest)))
+  expect(transforms(mount(SunPath), '.sun-path-cursor')).toEqual(
+    curve.SUN_LAYOUTS.map(layout => layout.moveAcross(rest))
+  )
 })
 
 test('sets the sentence the page gives it above the drawing', ({ mount }) => {
@@ -77,13 +78,14 @@ test('opens on the resting minute’s clock and phrase', ({ mount }) => {
 
   expect(host.querySelector('.sun-path-clock')!.textContent).toBe(formatClock(rest))
   expect(clockOf(host).getAttribute('aria-valuetext')).toContain(formatClock(rest))
-  expect(host.querySelector('.sun-path-phrase')!.textContent)
-    .toBe(curve.sunPhrase(days[sample]!, minutes[rest]!, rest))
+  expect(host.querySelector('.sun-path-phrase')!.textContent).toBe(
+    curve.sunPhrase(days[sample]!, minutes[rest]!, rest)
+  )
 })
 
 test('moves every sun and its grip on a key, and writes the phrase once it settles', async ({ mount }) => {
-  const host     = mount(SunPath)
-  const midnight = curve.SUN_LAYOUTS.map((layout) => layout.moveAcross(0))
+  const host = mount(SunPath)
+  const midnight = curve.SUN_LAYOUTS.map(layout => layout.moveAcross(0))
 
   await press(clockOf(host), 'Home')
 
@@ -106,10 +108,10 @@ test('marks the widget while the sun stands under the horizon', async ({ mount }
 })
 
 test('marks the widget from the first minute the sun stands under the horizon', async ({ mount }) => {
-  const host   = mount(SunPath)
+  const host = mount(SunPath)
   const slider = clockOf(host)
-  const root   = host.querySelector('.sun-path')!
-  const up     = minutes.findIndex((altitude) => altitude >= 0)
+  const root = host.querySelector('.sun-path')!
+  const up = minutes.findIndex(altitude => altitude >= 0)
 
   await pressClock(slider, up)
   expect(root.hasAttribute('data-down')).toBe(false)
@@ -146,7 +148,7 @@ test('finds the minute under a pointer across the plot', async ({ mount }) => {
 })
 
 test('opens the year on the sample day, with the year’s slider in the note’s place', async ({ mount }) => {
-  const host   = mount(SunPath)
+  const host = mount(SunPath)
   const button = getByRole(host, 'button', { name: 'The year' })
 
   expect(host.querySelector('.sun-path')!.classList.contains('year')).toBe(false)
@@ -170,13 +172,14 @@ test('names the chosen day over the top of its path while the year stands open',
 })
 
 test('sets the chosen day’s word over the drawing while the year stands open', async ({ mount }) => {
-  const host   = mount(SunPath)
+  const host = mount(SunPath)
   const layout = curve.SUN_LAYOUTS[0]
 
   await openYear(host)
 
-  expect(host.querySelector('.sun-path-peak')!.getAttribute('transform'))
-    .toBe(`translate(${layout.xOf(days[sample]!.peak.minute)} ${layout.yOf(90) + 17})`)
+  expect(host.querySelector('.sun-path-peak')!.getAttribute('transform')).toBe(
+    `translate(${layout.xOf(days[sample]!.peak.minute)} ${layout.yOf(90) + 17})`
+  )
 })
 
 test('marks each named day on the year’s track', async ({ mount }) => {
@@ -206,7 +209,7 @@ test('moves to another day on a key, redrawing its curve and its marks', async (
 test('steps Page Up and Page Down onto multiples of 28 days from the year’s first day', async ({ mount }) => {
   const host = mount(SunPath)
   const snap = (day: number) => 28 * Math.round(day / 28)
-  const up   = snap(sample + 28)
+  const up = snap(sample + 28)
 
   await openYear(host)
 
@@ -233,7 +236,7 @@ test('stops Page Up and Page Down at the year’s two ends', async ({ mount }) =
 })
 
 test('holds the day where it stands for a press on the thumb, then drags from there', async ({ mount }) => {
-  const host  = mount(SunPath)
+  const host = mount(SunPath)
   const track = dayOf(host)
   const thumb = host.querySelector<HTMLElement>('.sun-path-thumb')!
 
@@ -255,12 +258,13 @@ test('speaks the minute and the sun’s height on the time slider once a motion 
 
   await press(slider, 'Home')
 
-  expect(slider.getAttribute('aria-valuetext'))
-    .toBe(`00:00, ${curve.sunPhrase(days[sample]!, minutes[0]!, 0)}`)
+  expect(slider.getAttribute('aria-valuetext')).toBe(
+    `00:00, ${curve.sunPhrase(days[sample]!, minutes[0]!, 0)}`
+  )
 })
 
 test('moves the day to a press on the track', async ({ mount }) => {
-  const host  = mount(SunPath)
+  const host = mount(SunPath)
   const track = dayOf(host)
 
   await openYear(host)
@@ -311,7 +315,7 @@ test('keeps the sample day’s drawing across a second opening of the year', asy
 })
 
 test('places the sun once for a one-minute step across a motion’s frames', async ({ mount }) => {
-  const host  = mount(SunPath)
+  const host = mount(SunPath)
   const place = vi.spyOn(host.querySelector('.sun-path')!, 'toggleAttribute')
 
   await press(clockOf(host), 'ArrowRight')
@@ -320,7 +324,7 @@ test('places the sun once for a one-minute step across a motion’s frames', asy
 })
 
 test('builds the year’s moves once across two openings', async ({ mount }) => {
-  const host  = mount(SunPath)
+  const host = mount(SunPath)
   const moves = vi.spyOn(curve.SUN_LAYOUTS[0], 'moveOver')
 
   await openYear(host)
@@ -335,13 +339,13 @@ test('builds the year’s moves once across two openings', async ({ mount }) => 
 })
 
 test('reads a day’s altitude off its samples and the sample day’s off its minutes', async ({ mount }) => {
-  const host   = mount(SunPath)
+  const host = mount(SunPath)
   const slider = clockOf(host)
   const phrase = host.querySelector('.sun-path-phrase')!
-  const today  = days[sample]!
-  const said   = (at: number, altitude: number) => curve.sunPhrase(today, altitude, at)
-  const apart  = minutes.findIndex((altitude, minute) =>
-    said(minute, altitude) !== said(minute, curve.altitudeOn(today, minute))
+  const today = days[sample]!
+  const said = (at: number, altitude: number) => curve.sunPhrase(today, altitude, at)
+  const apart = minutes.findIndex(
+    (altitude, minute) => said(minute, altitude) !== said(minute, curve.altitudeOn(today, minute))
   )
 
   await pressClock(slider, apart)

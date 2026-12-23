@@ -1,48 +1,64 @@
 .day-preview-hand {
-  stroke         : var(--color-ink);
-  stroke-linecap : round;
-  stroke-width   : 1.2;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-width: 1.2;
 }
 
 .day-preview-dot {
-  fill         : var(--color-estimate);
-  stroke       : var(--color-ground);
-  stroke-width : 1.5;
+  fill: var(--color-estimate);
+  stroke: var(--color-ground);
+  stroke-width: 1.5;
 }
 
 .day-preview-chip {
-  fill         : none;
-  stroke       : var(--color-rule);
-  stroke-width : 1.2;
+  fill: none;
+  stroke: var(--color-rule);
+  stroke-width: 1.2;
 }
 
-.day-preview-chip-step { stroke: var(--color-estimate); }
-
-.day-preview-track { fill: var(--color-sunken); }
-
-.day-preview-on, .day-preview-chip-on {
-  fill   : var(--color-sensor);
-  stroke : var(--color-ink);
+.day-preview-chip-step {
+  stroke: var(--color-estimate);
 }
 
-.day-preview-on { stroke-width: 1; }
+.day-preview-track {
+  fill: var(--color-sunken);
+}
 
-.day-preview-step { fill: var(--color-rule); }
+.day-preview-on,
+.day-preview-chip-on {
+  fill: var(--color-sensor);
+  stroke: var(--color-ink);
+}
 
-.day-preview-step[data-past] { fill: var(--color-forecast); }
+.day-preview-on {
+  stroke-width: 1;
+}
 
-.day-preview-step[data-now] { fill: var(--color-estimate); }
+.day-preview-step {
+  fill: var(--color-rule);
+}
+
+.day-preview-step[data-past] {
+  fill: var(--color-forecast);
+}
+
+.day-preview-step[data-now] {
+  fill: var(--color-estimate);
+}
 
 .day-preview-cursor {
-  stroke       : var(--color-ink);
-  stroke-width : 1.5;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
 }
 
-.day-estimate-layer[data-peek] { opacity: 1; }
+.day-estimate-layer[data-peek] {
+  opacity: 1;
+}
 
 @media (prefers-color-scheme: dark) {
-  .day-preview-on, .day-preview-chip-on {
-    fill   : var(--color-gap-on);
-    stroke : var(--color-sensor);
+  .day-preview-on,
+  .day-preview-chip-on {
+    fill: var(--color-gap-on);
+    stroke: var(--color-sensor);
   }
 }

@@ -1,7 +1,7 @@
 import { formatHex, interpolate, wcagContrast } from 'culori'
-import { greatest }                             from 'd3-array'
+import { greatest } from 'd3-array'
 
-const INKS  = ['#1a1a1a', '#f2f1ee']
+const INKS = ['#1a1a1a', '#f2f1ee']
 const shade = interpolate(
   [
     ['#1b1d31', 0],
@@ -22,8 +22,8 @@ const shade = interpolate(
  * Returns:
  *   The fill as a hex color beside the ink that reads best on it.
  */
-export function skyShade(position: number): { fill: string, ink: string } {
+export function skyShade(position: number): { fill: string; ink: string } {
   const fill = formatHex(shade(position))
 
-  return { fill, ink: greatest(INKS, (ink) => wcagContrast(fill, ink))! }
+  return { fill, ink: greatest(INKS, ink => wcagContrast(fill, ink))! }
 }

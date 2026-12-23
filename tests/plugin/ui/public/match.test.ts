@@ -1,4 +1,4 @@
-import { fc, test }   from '@fast-check/vitest'
+import { fc, test } from '@fast-check/vitest'
 import { expect, it } from 'vitest'
 
 import { Place } from '../../../../src/config/place.js'
@@ -10,8 +10,8 @@ it('reaches the page as its name, its region, its country, and its rounded coord
   const match = new Match('Addison', new Place(32.96179, -96.82917), 'United States', 'Texas')
 
   expect(JSON.stringify(match)).toBe(
-      '{"country":"United States","name":"Addison",'
-    + '"place":{"latitude":32.96,"longitude":-96.83},"region":"Texas"}'
+    '{"country":"United States","name":"Addison",' +
+      '"place":{"latitude":32.96,"longitude":-96.83},"region":"Texas"}'
   )
 })
 

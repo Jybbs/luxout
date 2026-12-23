@@ -12,8 +12,10 @@ export function thresholds(floor = process.env.COVERAGE_FLOOR): Record<Metric, n
   const share = Number(floor)
 
   if (!floor?.trim() || !Number.isFinite(share)) {
-    throw new Error(`COVERAGE_FLOOR holds ${floor === undefined ? 'nothing' : `"${floor}"`}, whereas the `
-                  + 'coverage floor of both suites needs a number, so run the suite through mise')
+    throw new Error(
+      `COVERAGE_FLOOR holds ${floor === undefined ? 'nothing' : `"${floor}"`}, whereas the ` +
+        'coverage floor of both suites needs a number, so run the suite through mise'
+    )
   }
 
   return { branches: share, functions: share, lines: share, statements: share }

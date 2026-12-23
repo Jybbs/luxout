@@ -1,27 +1,27 @@
 import { range } from 'd3-array'
 import { type VNode, defineComponent, onMounted, shallowRef, useId } from 'vue'
 
-import { DAY_MINUTES }                    from '../../../lib/daylight/clock.ts'
-import { formatClock, formatDayOfYear }   from '../../../lib/daylight/format.ts'
-import * as curve                         from '../../../lib/daylight/sun-curve.ts'
-import { data }                           from '../../../lib/daylight/sun-year.data.ts'
-import { Glide }                          from '../../../lib/motion/glide.ts'
-import { Speech }                         from '../../../lib/motion/speech.ts'
-import { DURATIONS }                      from '../../../lib/motion/timing.ts'
-import { Disclosure }                     from '../../controls/disclosure.tsx'
-import { layers }                         from '../../controls/layers.tsx'
+import { DAY_MINUTES } from '../../../lib/daylight/clock.ts'
+import { formatClock, formatDayOfYear } from '../../../lib/daylight/format.ts'
+import * as curve from '../../../lib/daylight/sun-curve.ts'
+import { data } from '../../../lib/daylight/sun-year.data.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { DURATIONS } from '../../../lib/motion/timing.ts'
+import { Disclosure } from '../../controls/disclosure.tsx'
+import { layers } from '../../controls/layers.tsx'
 import { OVERLAY, PlotSlider, plotSpans } from '../../controls/plot-slider.tsx'
-import { sunDrawing }                     from './sun-drawing.tsx'
+import { sunDrawing } from './sun-drawing.tsx'
 
 /**
  * The moves one drawing writes for each day of the year.
  */
 interface DayMoves {
-  readonly closed : readonly string[]
-  readonly open   : readonly string[]
-  readonly rise   : readonly string[]
-  readonly set    : readonly string[]
-  readonly top    : readonly string[]
+  readonly closed: readonly string[]
+  readonly open: readonly string[]
+  readonly rise: readonly string[]
+  readonly set: readonly string[]
+  readonly top: readonly string[]
 }
 
 /**
@@ -63,43 +63,43 @@ const SPANS = plotSpans(curve.SUN_LAYOUTS)
 
 const { days, marks, minutes, months, rest, sample, year } = data
 
-const BAND     = 17  // The height under the 90° line of the word that names the chosen day
+const BAND = 17 // The height under the 90° line of the word that names the chosen day
 const LAST_DAY = days.length - 1
-const lefts    = days.map((_, index) => `${index / LAST_DAY * 100}%`)
+const lefts = days.map((_, index) => `${(index / LAST_DAY) * 100}%`)
 /**
  * The utilities the year track and its thumb take, beside where the thumb
  * starts.
  */
 const TRACK = {
-  at      : lefts[sample]!,
-  control : 'widget-track sun-path-track mx-2',
-  thumb   : 'widget-thumb sun-path-thumb'
+  at: lefts[sample]!,
+  control: 'widget-track sun-path-track mx-2',
+  thumb: 'widget-thumb sun-path-thumb'
 }
 
 /**
  * The strings one day of the year writes, whichever layout shows it.
  */
 class DayWords {
-  readonly closed : string
-  readonly curve  : string
-  readonly open   : string
-  readonly rise   : string
-  readonly set    : string
-  readonly text   : string
+  readonly closed: string
+  readonly curve: string
+  readonly open: string
+  readonly rise: string
+  readonly set: string
+  readonly text: string
 
   constructor(index: number) {
-    const day  = days[index]!
+    const day = days[index]!
     const name = dayName(index)
     const rise = formatClock(day.rise)
-    const set  = formatClock(day.set)
+    const set = formatClock(day.set)
     const peak = curve.peakWord(day)
 
     this.closed = peak
-    this.curve  = curve.sunCurve(day)
-    this.open   = `${name} · ${peak}`
-    this.rise   = `Sunrise ${rise}`
-    this.set    = `Sunset ${set}`
-    this.text   = `${name}, the sun up from ${rise} to ${set} and highest at ${peak}`
+    this.curve = curve.sunCurve(day)
+    this.open = `${name} · ${peak}`
+    this.rise = `Sunrise ${rise}`
+    this.set = `Sunset ${set}`
+    this.text = `${name}, the sun up from ${rise} to ${set} and highest at ${peak}`
   }
 }
 
@@ -109,39 +109,39 @@ class DayWords {
  * moves.
  */
 class SunPlot {
-  readonly #cursor : SVGGElement
-  readonly #curve  : SVGPathElement
-  #dayMoves        : DayMoves | undefined
-  readonly #grip   : SVGGElement
-  readonly #height : SVGGElement
-  readonly #layout : curve.SunLayout
-  readonly #moves  : readonly string[]
-  readonly #peak   : SVGGElement
-  readonly #peakAt : SVGTextElement
-  readonly #rise   : SVGGElement
-  readonly #riseAt : SVGTextElement
-  readonly #rises  : readonly string[]
-  readonly #set    : SVGGElement
-  readonly #setAt  : SVGTextElement
-  readonly #top    : SVGCircleElement
-  readonly #wash   : SVGPathElement
+  readonly #cursor: SVGGElement
+  readonly #curve: SVGPathElement
+  #dayMoves: DayMoves | undefined
+  readonly #grip: SVGGElement
+  readonly #height: SVGGElement
+  readonly #layout: curve.SunLayout
+  readonly #moves: readonly string[]
+  readonly #peak: SVGGElement
+  readonly #peakAt: SVGTextElement
+  readonly #rise: SVGGElement
+  readonly #riseAt: SVGTextElement
+  readonly #rises: readonly string[]
+  readonly #set: SVGGElement
+  readonly #setAt: SVGTextElement
+  readonly #top: SVGCircleElement
+  readonly #wash: SVGPathElement
 
   constructor(layout: curve.SunLayout, svg: SVGSVGElement) {
     this.#cursor = svg.querySelector('.sun-path-cursor')!
-    this.#curve  = svg.querySelector('.sun-path-curve')!
-    this.#grip   = svg.querySelector('.sun-path-grip')!
+    this.#curve = svg.querySelector('.sun-path-curve')!
+    this.#grip = svg.querySelector('.sun-path-grip')!
     this.#height = svg.querySelector('.sun-path-height')!
     this.#layout = layout
-    this.#moves  = range(DAY_MINUTES).map((minute) => layout.moveAcross(minute))
-    this.#peak   = svg.querySelector('.sun-path-peak')!
+    this.#moves = range(DAY_MINUTES).map(minute => layout.moveAcross(minute))
+    this.#peak = svg.querySelector('.sun-path-peak')!
     this.#peakAt = this.#peak.querySelector('text')!
-    this.#rise   = svg.querySelector('.sun-path-rise')!
+    this.#rise = svg.querySelector('.sun-path-rise')!
     this.#riseAt = this.#rise.querySelector('text')!
-    this.#rises  = range((layout.height + layout.glow) * 10).map((place) => `translate(0 ${place / 10})`)
-    this.#set    = svg.querySelector('.sun-path-set')!
-    this.#setAt  = this.#set.querySelector('text')!
-    this.#top    = svg.querySelector('.sun-path-top')!
-    this.#wash   = svg.querySelector('.sun-path-wash')!
+    this.#rises = range((layout.height + layout.glow) * 10).map(place => `translate(0 ${place / 10})`)
+    this.#set = svg.querySelector('.sun-path-set')!
+    this.#setAt = this.#set.querySelector('text')!
+    this.#top = svg.querySelector('.sun-path-top')!
+    this.#wash = svg.querySelector('.sun-path-wash')!
   }
 
   place(altitude: number, minute: number): void {
@@ -158,14 +158,14 @@ class SunPlot {
    */
   prepare(): void {
     const layout = this.#layout
-    const band   = layout.yOf(90) + BAND
+    const band = layout.yOf(90) + BAND
 
     this.#dayMoves = {
-      closed : days.map((day) => layout.moveOver(day)),
-      open   : days.map(({ peak }) => `translate(${layout.xOf(peak.minute)} ${band})`),
-      rise   : days.map(({ rise }) => layout.moveAcross(rise)),
-      set    : days.map(({ set }) => layout.moveAcross(set)),
-      top    : days.map((day) => layout.moveTo(day))
+      closed: days.map(day => layout.moveOver(day)),
+      open: days.map(({ peak }) => `translate(${layout.xOf(peak.minute)} ${band})`),
+      rise: days.map(({ rise }) => layout.moveAcross(rise)),
+      set: days.map(({ set }) => layout.moveAcross(set)),
+      top: days.map(day => layout.moveTo(day))
     }
   }
 
@@ -189,52 +189,52 @@ class SunPlot {
  * and writing the sentence beneath them once a motion ends.
  */
 class SunWatch {
-  readonly clock  : PlotSlider
-  readonly dates  : PlotSlider
-  readonly id     = useId()
-  readonly open   = shallowRef(false)
-  readonly root   = shallowRef<HTMLElement>()
+  readonly clock: PlotSlider
+  readonly dates: PlotSlider
+  readonly id = useId()
+  readonly open = shallowRef(false)
+  readonly root = shallowRef<HTMLElement>()
   readonly speech = new Speech(this.root)
-  readonly year   = new Disclosure(this.id, this.open, () => this.toggle())
+  readonly year = new Disclosure(this.id, this.open, () => this.toggle())
 
-  #day                  = sample
-  readonly #dayGlide    : Glide
-  #minute               = rest
-  readonly #minuteGlide : Glide
-  #plots                : readonly SunPlot[] = []
-  readonly #shown       = shallowRef(sample)
-  #thumb                : HTMLElement | undefined
-  #words                : readonly DayWords[] = []
+  #day = sample
+  readonly #dayGlide: Glide
+  #minute = rest
+  readonly #minuteGlide: Glide
+  #plots: readonly SunPlot[] = []
+  readonly #shown = shallowRef(sample)
+  #thumb: HTMLElement | undefined
+  #words: readonly DayWords[] = []
 
   constructor() {
     this.#dayGlide = new Glide(
       sample,
       this.root,
       () => this.#settle(),
-      (value) => this.#writeDay(Math.round(value)),
+      value => this.#writeDay(Math.round(value)),
       DURATIONS.settle
     )
     this.#minuteGlide = new Glide(
       rest,
       this.root,
       () => this.#settle(),
-      (value) => this.#writeMinute(Math.round(value))
+      value => this.#writeMinute(Math.round(value))
     )
     this.clock = new PlotSlider({
-      count : DAY_MINUTES,
-      label : 'Time of day',
-      page  : 60,
-      set   : (value, eased) => this.#minuteGlide.move(value, eased),
-      text  : (minute) => clockText(this.#shown.value, minute),
-      value : () => this.#minuteGlide.goal
+      count: DAY_MINUTES,
+      label: 'Time of day',
+      page: 60,
+      set: (value, eased) => this.#minuteGlide.move(value, eased),
+      text: minute => clockText(this.#shown.value, minute),
+      value: () => this.#minuteGlide.goal
     })
     this.dates = new PlotSlider({
-      count : days.length,
-      label : `Day of ${year}`,
-      page  : 28,
-      set   : (value, eased) => this.#dayGlide.move(value, eased),
-      text  : (index) => (this.#words[index] ?? new DayWords(index)).text,
-      value : () => this.#dayGlide.goal
+      count: days.length,
+      label: `Day of ${year}`,
+      page: 28,
+      set: (value, eased) => this.#dayGlide.move(value, eased),
+      text: index => (this.#words[index] ?? new DayWords(index)).text,
+      value: () => this.#dayGlide.goal
     })
 
     onMounted(() => this.#mount())
@@ -257,8 +257,9 @@ class SunWatch {
   #mount(): void {
     const root = this.root.value!
 
-    this.#plots = Array.from(root.querySelectorAll<SVGSVGElement>('.sun-path-drawing'), (svg, index) =>
-      new SunPlot(curve.SUN_LAYOUTS[index]!, svg)
+    this.#plots = Array.from(
+      root.querySelectorAll<SVGSVGElement>('.sun-path-drawing'),
+      (svg, index) => new SunPlot(curve.SUN_LAYOUTS[index]!, svg)
     )
     this.#thumb = root.querySelector('.sun-path-thumb')!
   }
@@ -281,13 +282,13 @@ class SunWatch {
 
   #settle(): void {
     const altitude = sunAltitude(this.#day, this.#minute)
-    const phrase   = curve.sunPhrase(days[this.#day]!, altitude, this.#minute)
-    const clock    = formatClock(this.#minute)
-    const root     = this.root.value!
+    const phrase = curve.sunPhrase(days[this.#day]!, altitude, this.#minute)
+    const clock = formatClock(this.#minute)
+    const root = this.root.value!
 
-    root.querySelector('.sun-path-clock')!.textContent  = clock
+    root.querySelector('.sun-path-clock')!.textContent = clock
     root.querySelector('.sun-path-phrase')!.textContent = phrase
-    this.#shown.value                                   = this.#day
+    this.#shown.value = this.#day
     this.dates.hold(this.#day)
 
     this.speech.say(`${clock}${this.open.value ? ` on ${dayName(this.#day)}` : ''}, ${phrase}`)
@@ -324,7 +325,7 @@ export const SunPath = defineComponent({
   name: 'SunPath',
   setup(_, { slots }) {
     const watch = new SunWatch()
-    const glow  = useId()
+    const glow = useId()
     const words = curve.sunPhrase(days[sample]!, sunAltitude(sample, rest), rest)
 
     return () => (
@@ -335,12 +336,12 @@ export const SunPath = defineComponent({
             '[&_strong]:whitespace-nowrap [&_strong]:lining-nums [&_strong]:tabular-nums'
           ]}
         >
-          {...(slots.default?.() ?? [])}
+          {...slots.default?.() ?? []}
         </div>
         <div class={PLOT} style={SPANS}>
-          {curve.SUN_LAYOUTS.map((layout, index) => (
+          {curve.SUN_LAYOUTS.map((layout, index) =>
             sunDrawing(layout, data, `${glow}-${index}`, grip(layout))
-          ))}
+          )}
           {watch.clock.render(OVERLAY)}
         </div>
         <div
@@ -362,9 +363,11 @@ export const SunPath = defineComponent({
                     <span class="widget-rail" />,
                     ...marks.map(({ day, named }) => (
                       <span
-                        class={named
-                          ? 'sun-path-named absolute top-4 h-1.75 w-0.5 -translate-x-1/2 bg-geometry'
-                          : 'widget-tick'}
+                        class={
+                          named
+                            ? 'sun-path-named absolute top-4 h-1.75 w-0.5 -translate-x-1/2 bg-geometry'
+                            : 'widget-tick'
+                        }
                         style={{ left: lefts[day] }}
                       />
                     ))

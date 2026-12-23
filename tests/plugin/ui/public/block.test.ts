@@ -1,23 +1,24 @@
 import { expect, it } from 'vitest'
 
-import schema          from '../../../../config.schema.json' with { type: 'json' }
+import schema from '../../../../config.schema.json' with { type: 'json' }
 import { PluginBlock } from '../../../../src/ui/public/block.js'
-import { Match }       from '../../../../src/ui/public/match.js'
-import { boston }      from '../../common/places.js'
+import { Match } from '../../../../src/ui/public/match.js'
+import { boston } from '../../common/places.js'
 
 const BOSTON = { latitude: boston.latitude, longitude: boston.longitude }
-const BLOCK  = {
+const BLOCK = {
   ...BOSTON,
-  _bridge  : { port: 51827, username: '0E:6A:2C:4B:1D:39' },
-  name     : 'Daylight',
-  place    : { country: 'United States', name: 'Boston', region: 'Massachusetts' },
-  platform : 'Luxout'
+  _bridge: { port: 51827, username: '0E:6A:2C:4B:1D:39' },
+  name: 'Daylight',
+  place: { country: 'United States', name: 'Boston', region: 'Massachusetts' },
+  platform: 'Luxout'
 }
 const written = Object.keys(
-  PluginBlock.from('Luxout', [])
-    .located(BOSTON, new Match('Boston', BOSTON, 'United States', 'Massachusetts'))
-    .blocks[0] ?? {}
-).filter((key) => key !== 'platform')
+  PluginBlock.from('Luxout', []).located(
+    BOSTON,
+    new Match('Boston', BOSTON, 'United States', 'Massachusetts')
+  ).blocks[0] ?? {}
+).filter(key => key !== 'platform')
 
 it('holds the first block the Homebridge UI reports, every key the form writes among them', () => {
   expect(PluginBlock.from('Luxout', [BLOCK, { platform: 'Luxout' }]).blocks).toStrictEqual([BLOCK])
@@ -37,8 +38,8 @@ it('reads the coordinates and the confirmed match the block keeps', () => {
 it.each([
   { block: { latitude: BOSTON.latitude, platform: 'Luxout' }, what: 'a missing longitude' },
   {
-    block : { latitude: '42.36', longitude: BOSTON.longitude, platform: 'Luxout' },
-    what  : 'a latitude that is not a number'
+    block: { latitude: '42.36', longitude: BOSTON.longitude, platform: 'Luxout' },
+    what: 'a latitude that is not a number'
   },
   { block: { platform: 'Luxout', place: BLOCK.place }, what: 'a place kept with no coordinates' }
 ])('reads no coordinates and no match from $what', ({ block }) => {
@@ -62,12 +63,14 @@ it('keeps the coordinates and the name, region, and country of a match beside ev
   const match = new Match('Addison', { latitude: 32.96, longitude: -96.83 }, 'United States', 'Texas')
   const block = PluginBlock.from('Luxout', [BLOCK]).located(match.place, match)
 
-  expect(block.blocks).toStrictEqual([{
-    ...BLOCK,
-    latitude  : 32.96,
-    longitude : -96.83,
-    place     : { country: 'United States', name: 'Addison', region: 'Texas' }
-  }])
+  expect(block.blocks).toStrictEqual([
+    {
+      ...BLOCK,
+      latitude: 32.96,
+      longitude: -96.83,
+      place: { country: 'United States', name: 'Addison', region: 'Texas' }
+    }
+  ])
   expect(block.match).toStrictEqual(match)
 })
 
@@ -86,6 +89,6 @@ it('leaves the block it was located from as it stood', () => {
   expect(block.blocks).toStrictEqual([BLOCK])
 })
 
-it.each(written)('keeps %s, a key it writes, out of view in the generated form', (key) => {
+it.each(written)('keeps %s, a key it writes, out of view in the generated form', key => {
   expect(schema.schema.properties).toMatchObject({ [key]: { condition: { functionBody: 'return false' } } })
 })

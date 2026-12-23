@@ -5,8 +5,8 @@ import {
   bridgeDrawing,
   dropAt
 } from '../../../../../site/.vitepress/theme/components/daylight/bridge-drawing.tsx'
-import { data }                  from '../../../common/data/twilight-bridge.ts'
-import { test }                  from '../../../common/mount.ts'
+import { data } from '../../../common/data/twilight-bridge.ts'
+import { test } from '../../../common/mount.ts'
 
 const { cut, height, rest, width, x, y } = data
 
@@ -25,8 +25,8 @@ test('washes the span from the left edge to the cutoff, and ends the cut on the 
 })
 
 test('draws the curve as a fill beneath an ink edge, the edge over the fill', ({ mount }) => {
-  const svg  = mount(() => bridgeDrawing(data)).querySelector('svg')!
-  const sky  = svg.querySelector('.twilight-bridge-sky')!
+  const svg = mount(() => bridgeDrawing(data)).querySelector('svg')!
+  const sky = svg.querySelector('.twilight-bridge-sky')!
   const edge = svg.querySelector('.twilight-bridge-edge')!
 
   expect(sky.getAttribute('d')).toBe(data.area)

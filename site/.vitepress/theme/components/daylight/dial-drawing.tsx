@@ -1,8 +1,8 @@
 import type { VNode } from 'vue'
 
 import type { DayDial } from '../../../lib/daylight/day-dial.ts'
-import { DIAL }         from '../../../lib/daylight/dial-lens.ts'
-import { plotDrawing }  from '../../controls/plot-marks.tsx'
+import { DIAL } from '../../../lib/daylight/dial-lens.ts'
+import { plotDrawing } from '../../controls/plot-marks.tsx'
 
 function pair(rest: readonly (readonly string[])[], name: string, place: number): VNode[] {
   return rest.map((paths, half) => (
@@ -17,14 +17,14 @@ function pair(rest: readonly (readonly string[])[], name: string, place: number)
  * drawn.
  */
 export function dialDrawing(
-  sample   : DayDial,
-  rest     : readonly (readonly string[])[],
-  selected : number,
-  peek     : number = -1
+  sample: DayDial,
+  rest: readonly (readonly string[])[],
+  selected: number,
+  peek: number = -1
 ): VNode {
   const { center, floor, height, rim, width } = DIAL
 
-  let place  = 0
+  let place = 0
   const next = (name: string) => pair(rest, name, place++)
 
   return plotDrawing('day-estimate-drawing', sample.label, width, height, [

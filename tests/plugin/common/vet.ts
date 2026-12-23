@@ -1,33 +1,33 @@
-import { watch }                        from 'node:fs'
+import { watch } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
-import { join }                         from 'node:path'
+import { join } from 'node:path'
 
 import getPort from 'get-port'
 
-import { Homebridge }                from '../../../.mise/vet/homebridge.ts'
+import { Homebridge } from '../../../.mise/vet/homebridge.ts'
 import type { Check, Stage, Tuning } from '../../../.mise/vet/scenario.ts'
-import { HELD }                      from '../../../.mise/vet/vet.ts'
-import schema                        from '../../../config.schema.json' with { type: 'json' }
-import config                        from '../homebridge/config.json' with { type: 'json' }
-import { plant, test as scratch }    from './scratch.js'
-import { root }                      from './paths.js'
+import { HELD } from '../../../.mise/vet/vet.ts'
+import schema from '../../../config.schema.json' with { type: 'json' }
+import config from '../homebridge/config.json' with { type: 'json' }
+import { plant, test as scratch } from './scratch.js'
+import { root } from './paths.js'
 
 /**
  * How the stand-in Homebridge acts, each act off where unset.
  */
 export interface Acts {
-  accessories?   : unknown[]
-  conflicts?     : boolean
-  conflictsLate? : boolean
-  exits?         : boolean
-  fetches?       : string
-  initializes?   : boolean
-  lingers?       : boolean
-  logs?          : string
-  mute?          : boolean
-  silent?        : boolean
-  trails?        : string
-  writes?        : string
+  accessories?: unknown[]
+  conflicts?: boolean
+  conflictsLate?: boolean
+  exits?: boolean
+  fetches?: string
+  initializes?: boolean
+  lingers?: boolean
+  logs?: string
+  mute?: boolean
+  silent?: boolean
+  trails?: string
+  writes?: string
 }
 
 /**
@@ -35,8 +35,8 @@ export interface Acts {
  * parser fails every block, so a bridge is expected to expose no accessory.
  */
 export const BUILT = {
-  'dist/config/settings.js' : 'export class Settings { static parse() { return { ok: false } } }\n',
-  'dist/sensor/outside.js'  : 'export const OUTSIDE = {}\n'
+  'dist/config/settings.js': 'export class Settings { static parse() { return { ok: false } } }\n',
+  'dist/sensor/outside.js': 'export const OUTSIDE = {}\n'
 }
 
 /**
@@ -47,8 +47,8 @@ export const BUILT = {
  * - `settle`, for a second start to run before it is stopped
  */
 export const TUNING = { grace: 3_000, observe: 200, settle: 100 }
-const cache         = join(root, '.cache')
-const standIn       = join(import.meta.dirname, '..', 'mise', 'fixtures', 'homebridge.js')
+const cache = join(root, '.cache')
+const standIn = join(import.meta.dirname, '..', 'mise', 'fixtures', 'homebridge.js')
 
 /**
  * Extends the scratch fixture with:
@@ -79,7 +79,7 @@ export const test = scratch
     if (!acts.mute) return tuning
 
     const printed = new AbortController()
-    const start   = AbortSignal.any([printed.signal, signal])
+    const start = AbortSignal.any([printed.signal, signal])
 
     watch(storage, { signal: start }, (_, file) => {
       if (file === 'started') printed.abort()
@@ -88,13 +88,16 @@ export const test = scratch
 
     return { ...tuning, start }
   })
-  .extend('verdict', ({ scratch, tuned }) =>
-    async (check: Check, acts: Acts = {}, waits?: Partial<Tuning>) => {
-      const homebridge = await install(join(scratch, 'release'))
-      const launch     = await stage(scratch, acts)
+  .extend(
+    'verdict',
+    ({ scratch, tuned }) =>
+      async (check: Check, acts: Acts = {}, waits?: Partial<Tuning>) => {
+        const homebridge = await install(join(scratch, 'release'))
+        const launch = await stage(scratch, acts)
 
-      return check.run(homebridge, launch, { ...tuned(launch.storage, acts), ...waits })
-    })
+        return check.run(homebridge, launch, { ...tuned(launch.storage, acts), ...waits })
+      }
+  )
 
 /**
  * Plants under `root` what `Vet.read` reads there beside the releases, meaning
@@ -104,9 +107,9 @@ export const test = scratch
 export async function checkout(root: string): Promise<void> {
   await plant(root, {
     ...BUILT,
-    'config.schema.json'                  : JSON.stringify(schema),
-    'package.json'                        : '{}',
-    'tests/plugin/homebridge/config.json' : JSON.stringify(config)
+    'config.schema.json': JSON.stringify(schema),
+    'package.json': '{}',
+    'tests/plugin/homebridge/config.json': JSON.stringify(config)
   })
 }
 
@@ -116,8 +119,8 @@ export async function checkout(root: string): Promise<void> {
  */
 export async function install(dir: string, version = '9.9.9'): Promise<Homebridge> {
   await plant(dir, {
-    'node_modules/.bin/homebridge'         : await readFile(standIn, 'utf8'),
-    'node_modules/homebridge/package.json' : JSON.stringify({ version })
+    'node_modules/.bin/homebridge': await readFile(standIn, 'utf8'),
+    'node_modules/homebridge/package.json': JSON.stringify({ version })
   })
 
   return Homebridge.read(dir)
@@ -129,11 +132,11 @@ export async function install(dir: string, version = '9.9.9'): Promise<Homebridg
  * stand-in how to act.
  */
 export async function stage(
-  scratch : string,
-  acts    : Acts        = {},
-  signal  : AbortSignal = new AbortController().signal
+  scratch: string,
+  acts: Acts = {},
+  signal: AbortSignal = new AbortController().signal
 ): Promise<Stage> {
-  const port    = await getPort({ exclude: HELD, reserve: true })
+  const port = await getPort({ exclude: HELD, reserve: true })
   const storage = join(scratch, 'storage')
 
   await plant(storage, { 'acts.json': JSON.stringify(acts) })

@@ -1,20 +1,20 @@
 @theme {
-  --edge   : color-mix(in oklab, var(--wash) 50%, var(--ink));
-  --ground : #ffffff;
-  --wash   : color-mix(in srgb, var(--ink) 25%, var(--ground));
+  --edge: color-mix(in oklab, var(--wash) 50%, var(--ink));
+  --ground: #ffffff;
+  --wash: color-mix(in srgb, var(--ink) 25%, var(--ground));
 }
 
 :root {
-  --ground : #f2f1ee;
-  --ink    : #1a1a1a;
-  --link   : var(--text);
-  --text   : var(--ink);
+  --ground: #f2f1ee;
+  --ink: #1a1a1a;
+  --link: var(--text);
+  --text: var(--ink);
 }
 
 .dark {
-  --ink : #f2f1ee;
+  --ink: #f2f1ee;
 }
 
 .VPHero {
-  --ground : #000000;
+  --ground: #000000;
 }

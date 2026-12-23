@@ -1,37 +1,37 @@
-import { fc, test }                        from '@fast-check/vitest'
+import { fc, test } from '@fast-check/vitest'
 import type { Logging, PlatformAccessory } from 'homebridge'
-import { expect, it }                      from 'vitest'
+import { expect, it } from 'vitest'
 
-import manifest                                    from '../../../package.json' with { type: 'json' }
-import { ThresholdSensor }                         from '../../../src/sensor/threshold.js'
+import manifest from '../../../package.json' with { type: 'json' }
+import { ThresholdSensor } from '../../../src/sensor/threshold.js'
 import { Bridge, NO_RESPONSE, detection, logging } from '../common/homebridge.js'
-import { thresholdEntry }                          from '../common/threshold.js'
+import { thresholdEntry } from '../common/threshold.js'
 
 const { Characteristic, Service } = new Bridge('').hap
-const DUSK                        = thresholdEntry({ name: 'Dusk', offLux: 662, onLux: 2.99 })
+const DUSK = thresholdEntry({ name: 'Dusk', offLux: 662, onLux: 2.99 })
 
 it('names Luxout, its version, and the serial of its entry in the Accessory Information', () => {
-  const bridge      = new Bridge('')
-  const accessory   = bridge.cached(DUSK.name, DUSK.serial)
+  const bridge = new Bridge('')
+  const accessory = bridge.cached(DUSK.name, DUSK.serial)
   const information = accessory.getService(Service.AccessoryInformation)
 
   new ThresholdSensor(accessory, bridge.api, DUSK, logging())
 
   expect({
-    firmware     : information?.getCharacteristic(Characteristic.FirmwareRevision).value,
-    manufacturer : information?.getCharacteristic(Characteristic.Manufacturer).value,
-    model        : information?.getCharacteristic(Characteristic.Model).value,
-    serial       : information?.getCharacteristic(Characteristic.SerialNumber).value
+    firmware: information?.getCharacteristic(Characteristic.FirmwareRevision).value,
+    manufacturer: information?.getCharacteristic(Characteristic.Manufacturer).value,
+    model: information?.getCharacteristic(Characteristic.Model).value,
+    serial: information?.getCharacteristic(Characteristic.SerialNumber).value
   }).toEqual({
-    firmware     : manifest.version,
-    manufacturer : 'Luxout',
-    model        : 'Luxout',
-    serial       : 'luxout-threshold-Dusk'
+    firmware: manifest.version,
+    manufacturer: 'Luxout',
+    model: 'Luxout',
+    serial: 'luxout-threshold-Dusk'
   })
 })
 
 it('adds one Occupancy Sensor named for its entry, and finds it again once the user renames it', () => {
-  const bridge    = new Bridge('')
+  const bridge = new Bridge('')
   const accessory = bridge.cached(DUSK.name, DUSK.serial)
 
   new ThresholdSensor(accessory, bridge.api, DUSK, logging())
@@ -42,8 +42,8 @@ it('adds one Occupancy Sensor named for its entry, and finds it again once the u
 })
 
 it.each([
-  { lux: 2.99,   shown: '2.99',  start: false, state: 'on' },
-  { lux: 662.48, shown: '662.5', start: true,  state: 'off' }
+  { lux: 2.99, shown: '2.99', start: false, state: 'on' },
+  { lux: 662.48, shown: '662.5', start: true, state: 'off' }
 ])(
   'switches $state at a reading of $lux lux, logging it as $shown and saving the accessory',
   ({ lux, shown, start, state }) => {
@@ -64,7 +64,7 @@ it.each([
 
 it.each([true, false])(
   'keeps the state %s a restart restored through a first reading inside the gap',
-  (start) => {
+  start => {
     const { accessory, bridge, log, sensor } = built(start)
 
     sensor.compare(300)
@@ -76,7 +76,7 @@ it.each([true, false])(
 )
 
 it('starts off on a new accessory whose first reading sits inside the gap', () => {
-  const bridge    = new Bridge('')
+  const bridge = new Bridge('')
   const accessory = bridge.cached(DUSK.name, DUSK.serial)
 
   new ThresholdSensor(accessory, bridge.api, DUSK, logging()).compare(300)
@@ -121,15 +121,15 @@ it('marks the sensor No Response until a switch replaces the error', () => {
  * as a restart restores it, beside the bridge and the log it reports through.
  */
 function built(start: boolean): {
-  accessory : PlatformAccessory
-  bridge    : Bridge
-  log       : Logging
-  sensor    : ThresholdSensor
+  accessory: PlatformAccessory
+  bridge: Bridge
+  log: Logging
+  sensor: ThresholdSensor
 } {
-  const bridge    = new Bridge('')
+  const bridge = new Bridge('')
   const accessory = bridge.cached(DUSK.name, DUSK.serial)
-  const log       = logging()
-  const sensor    = new ThresholdSensor(accessory, bridge.api, DUSK, log)
+  const log = logging()
+  const sensor = new ThresholdSensor(accessory, bridge.api, DUSK, log)
 
   detection(accessory).updateValue(Number(start))
 

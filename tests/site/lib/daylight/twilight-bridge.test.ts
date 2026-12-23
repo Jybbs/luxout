@@ -1,10 +1,10 @@
-import { pairs }      from 'd3-array'
+import { pairs } from 'd3-array'
 import { expect, it } from 'vitest'
 
 import { BRIDGE_SPAN, ClearSky } from '../../../../src/daylight/clear-sky.ts'
-import { SUNSET_WORD }           from '../../../../site/.vitepress/lib/daylight/sun-curve.ts'
-import { tenth }                 from '../../../../site/.vitepress/lib/daylight/tenth.ts'
-import { data }                  from '../../common/data/twilight-bridge.ts'
+import { SUNSET_WORD } from '../../../../site/.vitepress/lib/daylight/sun-curve.ts'
+import { tenth } from '../../../../site/.vitepress/lib/daylight/tenth.ts'
+import { data } from '../../common/data/twilight-bridge.ts'
 
 const { cut, decades, degrees, figures, height, high, label, low, phrases, rest, ticks, width, x, y } = data
 
@@ -40,14 +40,14 @@ it('lays the stops left to right across the drawing, each to a tenth', () => {
   expect(x[0]).toBe(0)
   expect(x.at(-1)).toBe(width)
   expect(pairs(x).filter(([left, right]) => left >= right)).toStrictEqual([])
-  expect([...x, ...y].filter((place) => tenth(place) !== place)).toStrictEqual([])
+  expect([...x, ...y].filter(place => tenth(place) !== place)).toStrictEqual([])
 })
 
 it('climbs at every stop but the one past 5°, where the correction ends', () => {
   const rises = pairs(y).map(([left, right]) => left - right)
-  const ends  = degrees.indexOf('5.0°')
+  const ends = degrees.indexOf('5.0°')
 
-  expect(rises.flatMap((rise, stop) => rise <= 0 ? [stop] : [])).toStrictEqual([ends])
+  expect(rises.flatMap((rise, stop) => (rise <= 0 ? [stop] : []))).toStrictEqual([ends])
 })
 
 it('sets the decades on the logarithmic scale, the lowest on the floor', () => {

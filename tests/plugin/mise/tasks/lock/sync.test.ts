@@ -1,16 +1,21 @@
 /** @module-tag spawns */
 import { describe } from 'vitest'
 
-import { PACKAGES, VET }      from '../../../common/mise.js'
-import { plant, test }        from '../../../common/scratch.js'
+import { PACKAGES, VET } from '../../../common/mise.js'
+import { plant, test } from '../../../common/scratch.js'
 import { type SyncRun, sync } from '../../../common/sync.js'
 
-const BAKE    = PACKAGES.map((dir) => [
-  'bun', '--no-orphans', 'install', '--cwd', dir, '--lockfile-only',
-  ...dir === '.' ? ['--minimum-release-age=259200'] : []
+const BAKE = PACKAGES.map(dir => [
+  'bun',
+  '--no-orphans',
+  'install',
+  '--cwd',
+  dir,
+  '--lockfile-only',
+  ...(dir === '.' ? ['--minimum-release-age=259200'] : [])
 ])
 const MISSING = ['mise', 'ls', '--json', '--missing', '--no-global']
-const LOCK    = [['mise', 'lock'], MISSING]
+const LOCK = [['mise', 'lock'], MISSING]
 
 /**
  * Runs the task in `scratch` under stand-ins for `mise` and `bun`, where
@@ -21,16 +26,16 @@ const LOCK    = [['mise', 'lock'], MISSING]
  *   The run, whose `commands` hold each call the stand-ins received, in order.
  */
 async function relock(missing: string[], scratch: string): Promise<SyncRun> {
-  const lacking = Object.fromEntries(missing.map((tool) => [tool, []]))
+  const lacking = Object.fromEntries(missing.map(tool => [tool, []]))
 
   await plant(scratch, { ...VET, '.mise/mise.lock': '[[tools.bun]]\nversion = "1.4.2"\n' })
 
   return sync(scratch, 'lock:sync', {
     canned: {
-      ...Object.fromEntries(BAKE.map((call) => [call.join(' '), {}])),
-      [['mise install', ...missing].join(' ')] : {},
-      'mise lock'                              : {},
-      [MISSING.join(' ')]                      : { stdout: JSON.stringify(lacking) }
+      ...Object.fromEntries(BAKE.map(call => [call.join(' '), {}])),
+      [['mise install', ...missing].join(' ')]: {},
+      'mise lock': {},
+      [MISSING.join(' ')]: { stdout: JSON.stringify(lacking) }
     }
   })
 }
@@ -41,8 +46,8 @@ describe.concurrent('lock:sync', () => {
     scratch
   }) => {
     expect(await relock(['bun', 'zizmor'], scratch)).toMatchObject({
-      commands : [...LOCK, ['mise', 'install', 'bun', 'zizmor'], ...BAKE],
-      status   : 0
+      commands: [...LOCK, ['mise', 'install', 'bun', 'zizmor'], ...BAKE],
+      status: 0
     })
   })
 

@@ -1,24 +1,24 @@
-import { fc, test }       from '@fast-check/vitest'
+import { fc, test } from '@fast-check/vitest'
 import { expect, it, vi } from 'vitest'
 
-import { ClearSky }                from '../../../src/daylight/clear-sky.js'
-import { CloudFactor }             from '../../../src/daylight/cloud-factor.js'
+import { ClearSky } from '../../../src/daylight/clear-sky.js'
+import { CloudFactor } from '../../../src/daylight/cloud-factor.js'
 import { CLOUD_POWERS, Estimator } from '../../../src/daylight/estimator.js'
-import { PEREZ_FLOOR }             from '../../../src/daylight/perez.js'
-import { Sun }                     from '../../../src/daylight/sun.js'
-import { delhi }                   from '../common/places.js'
-import { parsed }                  from '../common/window.js'
-import dawn                        from './fixtures/dawn.json' with { type: 'json' }
+import { PEREZ_FLOOR } from '../../../src/daylight/perez.js'
+import { Sun } from '../../../src/daylight/sun.js'
+import { delhi } from '../common/places.js'
+import { parsed } from '../common/window.js'
+import dawn from './fixtures/dawn.json' with { type: 'json' }
 
 const instants = fc.date({
-  max           : new Date('2026-10-11T06:45:00Z'),
-  min           : new Date('2026-10-11T00:00:00Z'),
-  noInvalidDate : true
+  max: new Date('2026-10-11T06:45:00Z'),
+  min: new Date('2026-10-11T00:00:00Z'),
+  noInvalidDate: true
 })
-const sky       = new ClearSky()
-const sun       = new Sun(delhi)
+const sky = new ClearSky()
+const sun = new Sun(delhi)
 const estimator = new Estimator(sky, sun)
-const morning   = new CloudFactor(sky, sun, parsed(dawn, delhi))
+const morning = new CloudFactor(sky, sun, parsed(dawn, delhi))
 
 it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor around the instant', () => {
   const estimate = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
@@ -47,7 +47,7 @@ it('scales the clear-sky illuminance at the sun’s altitude by the cloud factor
 
 it('reads the clear-sky share below 5° of sun and the Perez illuminance from it', () => {
   const below = estimator.estimate(new Date('2026-10-11T01:00:00Z'), morning)
-  const low   = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
+  const low = estimator.estimate(new Date('2026-10-11T02:07:30Z'), morning)
   const above = estimator.estimate(new Date('2026-10-11T04:30:00Z'), morning)
 
   expect(below.altitude).toBeLessThan(PEREZ_FLOOR)
@@ -70,7 +70,7 @@ it('takes Perez at 5° of sun and the corrected clear sky there without a foreca
 
 it('takes the corrected clear sky through 5° of sun and the circular’s curve above it', () => {
   const twilight = estimator.estimate(new Date('2026-10-11T01:00:00Z'))
-  const day      = estimator.estimate(new Date('2026-10-11T04:30:00Z'))
+  const day = estimator.estimate(new Date('2026-10-11T04:30:00Z'))
 
   expect(twilight.altitude).toBeGreaterThan(-6)
   expect(twilight.altitude).toBeLessThan(5)
@@ -81,19 +81,28 @@ it('takes the corrected clear sky through 5° of sun and the circular’s curve 
 
 it.each([
   {
-    name:   'the band holding it',
-    power:  0.6,
-    powers: [{ below: 10, power: 0.4 }, { below: 20, power: 0.6 }]
+    name: 'the band holding it',
+    power: 0.6,
+    powers: [
+      { below: 10, power: 0.4 },
+      { below: 20, power: 0.6 }
+    ]
   },
   {
-    name:   'the first band whose limit lies above',
-    power:  0.4,
-    powers: [{ below: 16, power: 0.4 }, { below: 20, power: 0.6 }]
+    name: 'the first band whose limit lies above',
+    power: 0.4,
+    powers: [
+      { below: 16, power: 0.4 },
+      { below: 20, power: 0.6 }
+    ]
   },
   {
-    name:   'none where every limit lies below it',
-    power:  1,
-    powers: [{ below: 10, power: 0.4 }, { below: 15, power: 0.6 }]
+    name: 'none where every limit lies below it',
+    power: 1,
+    powers: [
+      { below: 10, power: 0.4 },
+      { below: 15, power: 0.6 }
+    ]
   }
 ])('raises the cloud factor, at 15.9° of sun, to the power of $name', ({ power, powers }) => {
   const estimate = new Estimator(sky, sun, powers).estimate(new Date('2026-10-11T02:07:30Z'), morning)
@@ -108,7 +117,7 @@ it('leaves the cloud factor as it is under the powers the sensor holds', () => {
 
 it.each([
   { factor: undefined, instant: '2026-10-11T02:07:30Z', name: 'no cloud factor' },
-  { factor: morning,   instant: '2026-10-11T06:45:01Z', name: 'a cloud factor whose window ends before it' }
+  { factor: morning, instant: '2026-10-11T06:45:01Z', name: 'a cloud factor whose window ends before it' }
 ])('reports the clear-sky illuminance alone at an instant with $name', ({ factor, instant }) => {
   const estimate = estimator.estimate(new Date(instant), factor)
 
@@ -118,16 +127,17 @@ it.each([
 
 it.each([
   { earlier: undefined, name: 'alone' },
-  { earlier: morning,   name: 'beside the factor it replaces' }
+  { earlier: morning, name: 'beside the factor it replaces' }
 ])('derives the cloud factor of a window $name under its own sun and clear sky', ({ earlier }) => {
-  const window  = parsed(dawn, delhi)
+  const window = parsed(dawn, delhi)
   const instant = new Date('2026-10-11T00:37:30Z')
 
-  expect(estimator.derive(window, earlier).at(instant))
-    .toEqual(new CloudFactor(sky, sun, window, earlier).at(instant))
+  expect(estimator.derive(window, earlier).at(instant)).toEqual(
+    new CloudFactor(sky, sun, window, earlier).at(instant)
+  )
 })
 
-test.prop([instants])('never estimates past the clear-sky illuminance at the same altitude', (instant) => {
+test.prop([instants])('never estimates past the clear-sky illuminance at the same altitude', instant => {
   const estimate = estimator.estimate(instant, morning)
 
   expect(estimate.lux).toBeLessThanOrEqual(estimate.clearSky)

@@ -1,13 +1,13 @@
 import { EventEmitter } from 'node:events'
 
-import * as hap       from '@homebridge/hap-nodejs'
+import * as hap from '@homebridge/hap-nodejs'
 import type { API, Characteristic, Logging, PlatformAccessory } from 'homebridge'
 import { expect, vi } from 'vitest'
 
-import { OUTSIDE }         from '../../../src/sensor/outside.js'
+import { OUTSIDE } from '../../../src/sensor/outside.js'
 import { test as scratch } from './scratch.js'
 
-export const NO_RESPONSE = -70402  // HAP's SERVICE_COMMUNICATION_FAILURE, shown as No Response
+export const NO_RESPONSE = -70402 // HAP's SERVICE_COMMUNICATION_FAILURE, shown as No Response
 /**
  * Extends the scratch fixture with a stopped clock, a `log` standing in for the
  * `Logging` Homebridge hands the platform, and a `bridge` whose storage path is
@@ -37,12 +37,12 @@ class Accessory extends hap.Accessory {
  * platform registers, unregisters, or saves to the cache.
  */
 export class Bridge extends EventEmitter {
-  readonly hap                           = hap
-  readonly platformAccessory             = Accessory
-  readonly registerPlatformAccessories   = vi.fn<API['registerPlatformAccessories']>()
+  readonly hap = hap
+  readonly platformAccessory = Accessory
+  readonly registerPlatformAccessories = vi.fn<API['registerPlatformAccessories']>()
   readonly unregisterPlatformAccessories = vi.fn<API['unregisterPlatformAccessories']>()
-  readonly updatePlatformAccessories     = vi.fn<API['updatePlatformAccessories']>()
-  readonly user                          : { storagePath: () => string }
+  readonly updatePlatformAccessories = vi.fn<API['updatePlatformAccessories']>()
+  readonly user: { storagePath: () => string }
 
   constructor(storage: string) {
     super()
@@ -67,8 +67,10 @@ export class Bridge extends EventEmitter {
 export function detection(accessory: PlatformAccessory): Characteristic {
   const sensor = accessory.getService(hap.Service.OccupancySensor)
 
-  return sensor?.getCharacteristic(hap.Characteristic.OccupancyDetected)
-      ?? expect.unreachable('The accessory holds no Occupancy Sensor')
+  return (
+    sensor?.getCharacteristic(hap.Characteristic.OccupancyDetected) ??
+    expect.unreachable('The accessory holds no Occupancy Sensor')
+  )
 }
 
 /**
@@ -77,8 +79,10 @@ export function detection(accessory: PlatformAccessory): Characteristic {
 export function level(accessory: PlatformAccessory): Characteristic {
   const sensor = accessory.getService(hap.Service.LightSensor)
 
-  return sensor?.getCharacteristic(hap.Characteristic.CurrentAmbientLightLevel)
-      ?? expect.unreachable('The accessory holds no Light Sensor')
+  return (
+    sensor?.getCharacteristic(hap.Characteristic.CurrentAmbientLightLevel) ??
+    expect.unreachable('The accessory holds no Light Sensor')
+  )
 }
 
 /**
@@ -86,12 +90,12 @@ export function level(accessory: PlatformAccessory): Characteristic {
  */
 export function logging(): Logging {
   return Object.assign(vi.fn<(message: string, ...parameters: unknown[]) => void>(), {
-    debug   : vi.fn<Logging['debug']>(),
-    error   : vi.fn<Logging['error']>(),
-    info    : vi.fn<Logging['info']>(),
-    log     : vi.fn<Logging['log']>(),
-    prefix  : 'Luxout',
-    success : vi.fn<Logging['success']>(),
-    warn    : vi.fn<Logging['warn']>()
+    debug: vi.fn<Logging['debug']>(),
+    error: vi.fn<Logging['error']>(),
+    info: vi.fn<Logging['info']>(),
+    log: vi.fn<Logging['log']>(),
+    prefix: 'Luxout',
+    success: vi.fn<Logging['success']>(),
+    warn: vi.fn<Logging['warn']>()
   })
 }

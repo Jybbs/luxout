@@ -1,12 +1,12 @@
 import { type VNode, defineComponent, onMounted, shallowRef } from 'vue'
 
-import { data }                  from '../../../lib/daylight/twilight-bridge.data.ts'
-import { Glide }                 from '../../../lib/motion/glide.ts'
-import { Speech }                from '../../../lib/motion/speech.ts'
-import { OVERLAY, PlotSlider }   from '../../controls/plot-slider.tsx'
+import { data } from '../../../lib/daylight/twilight-bridge.data.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { OVERLAY, PlotSlider } from '../../controls/plot-slider.tsx'
 import { bridgeDrawing, dropAt } from './bridge-drawing.tsx'
 
-const END    = 'font-semibold text-ink'
+const END = 'font-semibold text-ink'
 const FIGURE = 'widget-num text-right text-[0.9rem] font-semibold whitespace-nowrap'
 /**
  * The utilities the plot draws each mark of the bridge in, by the class the
@@ -34,47 +34,52 @@ const { cut, decades, degrees, figures, height, high, label, low, phrases, rest,
 
 const drops = x.map((_, stop) => dropAt(data, stop))
 const lefts = x.map(percentOf)
-const tops  = y.map(pixels)
+const tops = y.map(pixels)
 
 /**
  * Holds the sun's stop, writing each mark and figure directly through strings
  * built ahead of any motion, so a glide allocates nothing as it moves.
  */
 class BridgeWatch {
-  readonly root   = shallowRef<HTMLElement>()
-  readonly slider : PlotSlider
+  readonly root = shallowRef<HTMLElement>()
+  readonly slider: PlotSlider
   readonly speech = new Speech(this.root)
-  #at             = rest
-  #degree         : HTMLElement | undefined
-  #drop           : SVGPathElement | undefined
-  #figure         : HTMLElement | undefined
-  readonly #glide : Glide
-  #phrase         : HTMLElement | undefined
-  #sun            : HTMLElement | undefined
+  #at = rest
+  #degree: HTMLElement | undefined
+  #drop: SVGPathElement | undefined
+  #figure: HTMLElement | undefined
+  readonly #glide: Glide
+  #phrase: HTMLElement | undefined
+  #sun: HTMLElement | undefined
 
   constructor() {
-    this.#glide = new Glide(rest, this.root, () => this.#settle(), (value) => this.#write(Math.round(value)))
+    this.#glide = new Glide(
+      rest,
+      this.root,
+      () => this.#settle(),
+      value => this.#write(Math.round(value))
+    )
     this.slider = new PlotSlider({
-      count : x.length,
-      label : 'The sun’s altitude',
-      page  : 10,
-      set   : (value, eased) => this.#glide.move(value, eased),
-      text  : spoken,
-      value : () => this.#glide.goal
+      count: x.length,
+      label: 'The sun’s altitude',
+      page: 10,
+      set: (value, eased) => this.#glide.move(value, eased),
+      text: spoken,
+      value: () => this.#glide.goal
     })
 
     onMounted(() => this.#mount())
   }
 
   #mount(): void {
-    const root  = this.root.value!
+    const root = this.root.value!
     const named = <T extends Element>(name: string) => root.querySelector<T>(`.twilight-bridge-${name}`)!
 
     this.#degree = named('degree')
-    this.#drop   = named('drop')
+    this.#drop = named('drop')
     this.#figure = named('figure')
     this.#phrase = named('phrase')
-    this.#sun    = named('sun')
+    this.#sun = named('sun')
   }
 
   #settle(): void {
@@ -86,8 +91,8 @@ class BridgeWatch {
 
     this.#at = stop
     this.#drop!.setAttribute('d', drops[stop]!)
-    this.#sun!.style.left     = lefts[stop]!
-    this.#sun!.style.top      = tops[stop]!
+    this.#sun!.style.left = lefts[stop]!
+    this.#sun!.style.top = tops[stop]!
     this.#degree!.textContent = degrees[stop]!
     this.#figure!.textContent = figures[stop]!
     this.#phrase!.textContent = phraseAt(stop)
@@ -173,7 +178,9 @@ export const TwilightBridge = defineComponent({
           <b class={['twilight-bridge-degree', FIGURE]}>{degrees[rest]}</b>
           <b class={['twilight-bridge-figure', FIGURE]}>{figures[rest]}</b>
           <span
-            class="twilight-bridge-phrase min-h-[2lh] text-[0.9rem]/[1.3] text-muted @max-sm:col-span-full"
+            class={
+              'twilight-bridge-phrase min-h-[2lh] text-[0.9rem]/[1.3] text-muted ' + '@max-sm:col-span-full'
+            }
           >
             {phraseAt(rest)}
           </span>
@@ -193,7 +200,7 @@ function node(left: number, top: number): VNode {
 }
 
 function percentOf(value: number): string {
-  return `${value / width * 100}%`
+  return `${(value / width) * 100}%`
 }
 
 function phraseAt(stop: number): string {

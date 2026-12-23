@@ -1,14 +1,14 @@
 import { pairs, transpose } from 'd3-array'
-import { expect, it }       from 'vitest'
+import { expect, it } from 'vitest'
 
-import { CLOUD_TUNING }    from '../../../../src/daylight/cloud-factor.ts'
+import { CLOUD_TUNING } from '../../../../src/daylight/cloud-factor.ts'
 import { DEPTHS, phaseOf } from '../../../../site/.vitepress/lib/daylight/day-dial.ts'
-import { SampleDay }       from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { data }            from '../../common/data/day-dial.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { data } from '../../common/data/day-dial.ts'
 
 const { marks, opens, stretches } = data
 
-const named = (name: string) => stretches.findIndex((stretch) => stretch.name === name)
+const named = (name: string) => stretches.findIndex(stretch => stretch.name === name)
 
 it('reads the night, the dawn, the window, the day, and the dusk off the estimate', () => {
   expect(stretches.map(({ name }) => name)).toEqual(['Night', 'Dawn', 'Window', 'Day', 'Dusk'])
@@ -23,8 +23,8 @@ it('marks the window alone as a stretch outside the dial', () => {
 })
 
 it('runs the night from where the dusk ends past midnight to where the dawn begins', () => {
-  const [from, to]   = marks.spans[named('Night')]!
-  const [dawn]       = marks.spans[named('Dawn')]!
+  const [from, to] = marks.spans[named('Night')]!
+  const [dawn] = marks.spans[named('Dawn')]!
   const [, duskEnds] = marks.spans[named('Dusk')]!
 
   expect([from, to]).toEqual([duskEnds, SampleDay.MINUTES + dawn])
@@ -32,7 +32,7 @@ it('runs the night from where the dusk ends past midnight to where the dawn begi
 
 it('runs the day from the dawn’s end to the dusk’s start', () => {
   const [, rise] = marks.spans[named('Dawn')]!
-  const [set]    = marks.spans[named('Dusk')]!
+  const [set] = marks.spans[named('Dusk')]!
 
   expect(marks.spans[named('Day')]).toEqual([rise, set])
 })
@@ -58,7 +58,7 @@ it.each([
   { name: 'clear sky', shares: marks.clear }
 ])('writes a share from 0 to 1 for each minute of the $name', ({ shares }) => {
   expect(shares).toHaveLength(SampleDay.MINUTES)
-  expect(shares.filter((share) => share < 0 || share > 1)).toStrictEqual([])
+  expect(shares.filter(share => share < 0 || share > 1)).toStrictEqual([])
 })
 
 it('places the reading on the floor ring at midnight and off it at noon', () => {

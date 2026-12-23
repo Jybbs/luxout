@@ -1,16 +1,16 @@
 import { join } from 'node:path'
 
 import type { Fetch } from './archive.ts'
-import { cached }     from './cache.ts'
+import { cached } from './cache.ts'
 
 /**
  * A minute the photometer read, beside the total cloud cover the sky imager
  * reported for it where it reported any.
  */
 export interface Minute {
-  cloud   : number | undefined  // Percent of the sky, 0 to 100
-  instant : Date
-  lux     : number
+  cloud: number | undefined // Percent of the sky, 0 to 100
+  instant: Date
+  lux: number
 }
 
 /**
@@ -18,18 +18,17 @@ export interface Minute {
  * Golden, Colorado, at the coordinates and elevation its site page lists.
  */
 export const BMS = {
-  api       : 'https://midcdmz.nlr.gov/apps/data_api.pl',
-  credit    : 'DOE/NLR/ALLIANCE',
-  latitude  : 39.7423,
-  longitude : -105.1785,
-  name      : 'the NLR Solar Radiation Research Laboratory’s Baseline Measurement System'
-            + ' in Golden, Colorado',
-  site      : 'BMS'
+  api: 'https://midcdmz.nlr.gov/apps/data_api.pl',
+  credit: 'DOE/NLR/ALLIANCE',
+  latitude: 39.7423,
+  longitude: -105.1785,
+  name: 'the NLR Solar Radiation Research Laboratory’s Baseline Measurement System' + ' in Golden, Colorado',
+  site: 'BMS'
 } as const
 
-const CLOUD      = 'Total Cloud Cover [%]'
-const DAY        = 86_400_000
-export const MST = 25_200_000  // Seven hours in milliseconds, the station's offset behind UTC all year
+const CLOUD = 'Total Cloud Cover [%]'
+const DAY = 86_400_000
+export const MST = 25_200_000 // Seven hours in milliseconds, the station's offset behind UTC all year
 const PHOTOMETER = 'Global Photometric LI-210 [klux]'
 
 /**
@@ -37,8 +36,8 @@ const PHOTOMETER = 'Global Photometric LI-210 [klux]'
  * the station's own time, and keeps each day it reads under `cache`.
  */
 export class Station {
-  readonly #cache : string
-  readonly #fetch : Fetch
+  readonly #cache: string
+  readonly #fetch: Fetch
 
   /**
    * Parses one day's raw rows into the minutes the photometer read above zero,
@@ -48,8 +47,8 @@ export class Station {
    */
   static parse(text: string): Minute[] {
     const [header = '', ...rows] = text.trim().split(/\r?\n/)
-    const names                  = header.split(',')
-    const column                 = (name: string): number => {
+    const names = header.split(',')
+    const column = (name: string): number => {
       const index = names.indexOf(name)
 
       if (index < 0) throw new Error(`The station's header holds no "${name}" column`)
@@ -57,16 +56,16 @@ export class Station {
       return index
     }
     const columns = {
-      cloud  : column(CLOUD),
-      day    : column('DOY'),
-      lux    : column(PHOTOMETER),
-      minute : column('MST'),
-      year   : column('Year')
+      cloud: column(CLOUD),
+      day: column('DOY'),
+      lux: column(PHOTOMETER),
+      minute: column('MST'),
+      year: column('Year')
     }
 
-    return rows.flatMap((row) => {
-      const cells = row.split(',').map((cell) => cell.trim() === '' ? NaN : Number(cell))
-      const klux  = cells[columns.lux] ?? NaN
+    return rows.flatMap(row => {
+      const cells = row.split(',').map(cell => (cell.trim() === '' ? NaN : Number(cell)))
+      const klux = cells[columns.lux] ?? NaN
       const clock = cells[columns.minute] ?? NaN
 
       if (!(klux > 0) || Number.isNaN(clock)) return []
@@ -74,11 +73,13 @@ export class Station {
       const start = Date.UTC(cells[columns.year] ?? NaN, 0, cells[columns.day] ?? NaN)
       const share = cells[columns.cloud] ?? NaN
 
-      return [{
-        cloud   : share >= 0 && share <= 100 ? share : undefined,
-        instant : new Date(start + (Math.floor(clock / 100) * 60 + clock % 100) * 60_000 + MST),
-        lux     : klux * 1000
-      }]
+      return [
+        {
+          cloud: share >= 0 && share <= 100 ? share : undefined,
+          instant: new Date(start + (Math.floor(clock / 100) * 60 + (clock % 100)) * 60_000 + MST),
+          lux: klux * 1000
+        }
+      ]
     })
   }
 
@@ -94,13 +95,17 @@ export class Station {
   async day(day: string): Promise<Minute[]> {
     const file = join(this.#cache, `${day}.json`)
 
-    return cached(file, async () => {
-      const response = await this.#fetch(`${BMS.api}?site=${BMS.site}&begin=${day}&end=${day}`)
+    return cached(
+      file,
+      async () => {
+        const response = await this.#fetch(`${BMS.api}?site=${BMS.site}&begin=${day}&end=${day}`)
 
-      if (!response.ok) throw new Error(`The station answered ${response.status} for ${day}`)
+        if (!response.ok) throw new Error(`The station answered ${response.status} for ${day}`)
 
-      return Station.parse(await response.text())
-    }, (key, value) => key === 'instant' ? new Date(String(value)) : value)
+        return Station.parse(await response.text())
+      },
+      (key, value) => (key === 'instant' ? new Date(String(value)) : value)
+    )
   }
 
   /**
@@ -108,11 +113,11 @@ export class Station {
    * included, in order.
    */
   async span(from: string, to: string): Promise<Minute[]> {
-    const last              = Date.parse(to)
+    const last = Date.parse(to)
     const minutes: Minute[] = []
 
     for (let time = Date.parse(from); time <= last; time += DAY) {
-      minutes.push(...await this.day(new Date(time).toISOString().slice(0, 10).replaceAll('-', '')))
+      minutes.push(...(await this.day(new Date(time).toISOString().slice(0, 10).replaceAll('-', ''))))
     }
 
     return minutes

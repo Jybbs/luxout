@@ -8,6 +8,7 @@ mise run \
   plugin:lint ::: \
   plugin:typecheck ::: \
   repo:audit ::: \
+  repo:lint:format ::: \
   repo:lint:toml ::: \
   repo:lint:workflows ::: \
   site:lint ::: \

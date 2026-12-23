@@ -1,12 +1,12 @@
-import * as radio                                 from '@zag-js/radio-group'
+import * as radio from '@zag-js/radio-group'
 import { mergeProps, normalizeProps, useMachine } from '@zag-js/vue'
 import { type VNode, computed, defineComponent, shallowRef, useId } from 'vue'
 
 import type { Source } from '../../../lib/config/sources.ts'
-import { data }        from '../../../lib/front/front.data.ts'
-import { Speech }      from '../../../lib/motion/speech.ts'
-import { layers }      from '../../controls/layers.tsx'
-import { Pauses }      from '../../controls/pauses.ts'
+import { data } from '../../../lib/front/front.data.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { layers } from '../../controls/layers.tsx'
+import { Pauses } from '../../controls/pauses.ts'
 
 const INK = 'fill-none stroke-ink stroke-1'
 
@@ -27,9 +27,13 @@ const MARKS = {
 
   bars: () => [
     <path class={INK} d="M2 28H42" />,
-    ...[[5, 18], [13, 12], [21, 6], [29, 10], [37, 4]].map(([x, y]) => (
-      <rect class="fill-forecast" height={28 - y!} width="5" x={x} y={y} />
-    ))
+    ...[
+      [5, 18],
+      [13, 12],
+      [21, 6],
+      [29, 10],
+      [37, 4]
+    ].map(([x, y]) => <rect class="fill-forecast" height={28 - y!} width="5" x={x} y={y} />)
   ],
 
   bell: () => [
@@ -66,21 +70,24 @@ const { sources } = data
 export const SourceLamps = defineComponent({
   name: 'SourceLamps',
   setup() {
-    const id      = useId()
-    const root    = shallowRef<HTMLElement>()
-    const chosen  = shallowRef(0)
-    const speech  = new Speech(root)
-    const service = useMachine(radio.machine, computed(() => ({
-      id            : id,
-      name          : 'source',
-      onValueChange : ({ value }: radio.ValueChangeDetails) => choose(value!),
-      orientation   : 'horizontal' as const,
-      value         : sources[chosen.value]!.mark
-    })))
-    const api    = computed(() => radio.connect(service, normalizeProps))
+    const id = useId()
+    const root = shallowRef<HTMLElement>()
+    const chosen = shallowRef(0)
+    const speech = new Speech(root)
+    const service = useMachine(
+      radio.machine,
+      computed(() => ({
+        id: id,
+        name: 'source',
+        onValueChange: ({ value }: radio.ValueChangeDetails) => choose(value!),
+        orientation: 'horizontal' as const,
+        value: sources[chosen.value]!.mark
+      }))
+    )
+    const api = computed(() => radio.connect(service, normalizeProps))
     const pauses = new Pauses((mark: string) => api.value.setValue(mark))
     const choose = (mark: string) => {
-      const at              = sources.findIndex((source) => source.mark === mark)
+      const at = sources.findIndex(source => source.mark === mark)
       const { says, terms } = sources[at]!
 
       chosen.value = at
@@ -88,19 +95,21 @@ export const SourceLamps = defineComponent({
     }
 
     return () => {
-      const at    = chosen.value
+      const at = chosen.value
       const style = { '--lit': at, '--sources': sources.length, '--tone': toneOf(sources[at]!) }
 
       return (
         <div class="source-lamps widget" ref={root} style={style}>
           <div aria-hidden class="source-lamps-wash" />
           <div {...api.value.getRootProps()} class="source-lamps-row group/row">
-            <span {...api.value.getLabelProps()} class="sr-only">The sources the reading rests on</span>
-            {...sources.map((source) => (
+            <span {...api.value.getLabelProps()} class="sr-only">
+              The sources the reading rests on
+            </span>
+            {...sources.map(source => (
               <label
                 {...mergeProps(api.value.getItemProps({ value: source.mark }), {
-                  onPointerenter : (event: PointerEvent) => pauses.rest(event, source.mark),
-                  onPointerleave : pauses.dwell.stop
+                  onPointerenter: (event: PointerEvent) => pauses.rest(event, source.mark),
+                  onPointerleave: pauses.dwell.stop
                 })}
                 class="source-lamps-lamp"
                 style={{ '--tone': toneOf(source) }}
@@ -118,9 +127,7 @@ export const SourceLamps = defineComponent({
               </label>
             ))}
           </div>
-          <div class="source-lamps-slot">
-            {layers(sources.map(credit), at)}
-          </div>
+          <div class="source-lamps-slot">{layers(sources.map(credit), at)}</div>
         </div>
       )
     }

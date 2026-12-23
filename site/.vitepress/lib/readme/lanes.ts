@@ -1,18 +1,18 @@
 import { bisectRight, bisector, max } from 'd3-array'
 
-import { ThresholdEntry }              from '../../../../src/config/threshold.ts'
+import { ThresholdEntry } from '../../../../src/config/threshold.ts'
 import { type CloudStep, cloudSteps } from '../daylight/cloud-steps.ts'
-import { SampleDay, runsOf }           from '../daylight/sample-day.ts'
+import { SampleDay, runsOf } from '../daylight/sample-day.ts'
 
 /**
  * One 15-minute step of the forecast as the lane draws it, its sunlight at the
  * ground in W/m² beside the factor it gives.
  */
 interface ForecastStep extends Pick<CloudStep, 'clear' | 'clock' | 'forecast' | 'held'> {
-  readonly borrowed : number | undefined  // The count of daylight steps whose mean factor the step takes
-  readonly factor   : number
-  readonly minute   : number
-  readonly share    : number  // The step's sunlight over the day's highest
+  readonly borrowed: number | undefined // The count of daylight steps whose mean factor the step takes
+  readonly factor: number
+  readonly minute: number
+  readonly share: number // The step's sunlight over the day's highest
 }
 
 const byMinute = bisector((step: ForecastStep) => step.minute)
@@ -23,9 +23,9 @@ const byMinute = bisector((step: ForecastStep) => step.minute)
  * light falls.
  */
 export class DarkOut {
-  readonly entry    : ThresholdEntry
-  readonly states   : readonly boolean[]  // Whether the sensor is on at each minute from midnight
-  readonly switches : readonly number[]   // The minutes past midnight at which the sensor switches
+  readonly entry: ThresholdEntry
+  readonly states: readonly boolean[] // Whether the sensor is on at each minute from midnight
+  readonly switches: readonly number[] // The minutes past midnight at which the sensor switches
 
   constructor(day: SampleDay) {
     const entry = ThresholdEntry.parse({ name: 'Dark Out' }, 0)
@@ -34,9 +34,11 @@ export class DarkOut {
 
     let on = false
 
-    this.entry    = entry
-    this.states   = day.readings.map((lux) => on = entry.detects(on, lux))
-    this.switches = runsOf(this.states).flat().filter((minute) => minute > 0 && minute < this.states.length)
+    this.entry = entry
+    this.states = day.readings.map(lux => (on = entry.detects(on, lux)))
+    this.switches = runsOf(this.states)
+      .flat()
+      .filter(minute => minute > 0 && minute < this.states.length)
   }
 
   /**
@@ -59,27 +61,27 @@ export class DarkOut {
  * share of a clear sky's sunlight it gives.
  */
 export class ForecastSteps {
-  readonly steps    : readonly ForecastStep[]
-  readonly #covered : SampleDay['steps']
+  readonly steps: readonly ForecastStep[]
+  readonly #covered: SampleDay['steps']
 
   constructor(day: SampleDay) {
     const { cloud, window } = day
-    const highest           = max(window.irradiances)!
-    const drawn             = cloudSteps(day).steps
+    const highest = max(window.irradiances)!
+    const drawn = cloudSteps(day).steps
 
     this.#covered = day.steps
-    this.steps    = cloud.steps.map(({ factor, time }, index) => {
+    this.steps = cloud.steps.map(({ factor, time }, index) => {
       const { borrowed, clear, clock, forecast, held } = drawn[index]!
 
       return {
-        borrowed : borrowed ? cloud.nearest(time).length : undefined,
-        clear    : clear,
-        clock    : clock,
-        factor   : factor,
-        forecast : forecast,
-        held     : held,
-        minute   : day.minuteOf(time),
-        share    : window.irradiances[index]! / highest
+        borrowed: borrowed ? cloud.nearest(time).length : undefined,
+        clear: clear,
+        clock: clock,
+        factor: factor,
+        forecast: forecast,
+        held: held,
+        minute: day.minuteOf(time),
+        share: window.irradiances[index]! / highest
       }
     })
   }

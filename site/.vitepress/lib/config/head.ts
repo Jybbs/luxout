@@ -7,10 +7,10 @@ import * as card from '../cards/card.ts'
  * reads.
  */
 interface Context {
-  assets      : string[]
-  description : string
-  pageData    : Pick<PageData, 'relativePath' | 'title'>
-  siteData    : Pick<SiteData, 'description' | 'lang' | 'title'>
+  assets: string[]
+  description: string
+  pageData: Pick<PageData, 'relativePath' | 'title'>
+  siteData: Pick<SiteData, 'description' | 'lang' | 'title'>
 }
 
 /**
@@ -18,12 +18,12 @@ interface Context {
  */
 const ALT = {
   section: (title: string) =>
-      `The title ${title} beside a six-pane window with one pane lit at an hour of the day, `
-    + 'with that hour’s time, sun angle, and reading in lux.',
+    `The title ${title} beside a six-pane window with one pane lit at an hour of the day, ` +
+    'with that hour’s time, sun angle, and reading in lux.',
 
   site: (host: string) =>
-      `The Luxout logo and tagline over a hillside town at dusk, with the address ${host} `
-    + 'on a glowing yellow chip.'
+    `The Luxout logo and tagline over a hillside town at dusk, with the address ${host} ` +
+    'on a glowing yellow chip.'
 }
 const FACE_LINK = { as: 'font', crossorigin: '', rel: 'preload', type: 'font/woff2' }
 /**
@@ -45,30 +45,30 @@ export const SITE_PAGES = new Set(['404.md', 'identity.md', 'index.md'])
 export function transformHead(home: string): (context: Context) => HeadConfig[] {
   return ({ assets, description, pageData, siteData }) => {
     const { relativePath, title } = pageData
-    const { host, href }          = new URL(home)
+    const { host, href } = new URL(home)
 
-    const page    = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    const page = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
     const address = new URL(page, home).href
-    const whole   = SITE_PAGES.has(relativePath)
-    const image   = new URL(card.cardPath(whole ? 'index.md' : relativePath), home).href
-    const alt     = whole ? ALT.site(host) : ALT.section(title)
-    const site    = { description: siteData.description, name: siteData.title, url: href }
+    const whole = SITE_PAGES.has(relativePath)
+    const image = new URL(card.cardPath(whole ? 'index.md' : relativePath), home).href
+    const alt = whole ? ALT.site(host) : ALT.section(title)
+    const site = { description: siteData.description, name: siteData.title, url: href }
 
     const data = whole
-               ? { '@context': 'https://schema.org', '@type': 'WebSite', ...site }
-               : {
-                   '@context'    : 'https://schema.org',
-                   '@type'       : 'Article',
-                   'description' : description,
-                   'headline'    : title,
-                   'image'       : image,
-                   'isPartOf'    : { '@type': 'WebSite', ...site },
-                   'url'         : address
-                 }
+      ? { '@context': 'https://schema.org', '@type': 'WebSite', ...site }
+      : {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          description: description,
+          headline: title,
+          image: image,
+          isPartOf: { '@type': 'WebSite', ...site },
+          url: address
+        }
 
     return [
       ...assets
-        .filter((asset) => PRELOADS.some((face) => asset.includes(`/${face}.`)))
+        .filter(asset => PRELOADS.some(face => asset.includes(`/${face}.`)))
         .map((asset): HeadConfig => ['link', { ...FACE_LINK, href: asset }]),
       ['link', { href: address, rel: 'canonical' }],
       ['meta', { content: description, property: 'og:description' }],

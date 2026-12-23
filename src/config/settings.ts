@@ -1,23 +1,23 @@
 import * as v from '@badrap/valita'
 
-import schema                            from '../../config.schema.json' with { type: 'json' }
-import { bounded }                       from './fields.js'
-import { Place }                         from './place.js'
+import schema from '../../config.schema.json' with { type: 'json' }
+import { bounded } from './fields.js'
+import { Place } from './place.js'
 import { ThresholdEntry, ThresholdFault } from './threshold.js'
 
 const block = v.object({
-  latitude   : bounded(schema.schema.properties.latitude),
-  longitude  : bounded(schema.schema.properties.longitude),
-  thresholds : v.array(v.unknown()).optional(() => [])
+  latitude: bounded(schema.schema.properties.latitude),
+  longitude: bounded(schema.schema.properties.longitude),
+  thresholds: v.array(v.unknown()).optional(() => [])
 })
 
 /**
  * Holds the settings of the platform's block in `config.json`.
  */
 export class Settings {
-  readonly faults     : readonly ThresholdFault[]
-  readonly place      : Place
-  readonly thresholds : readonly ThresholdEntry[]
+  readonly faults: readonly ThresholdFault[]
+  readonly place: Place
+  readonly thresholds: readonly ThresholdEntry[]
 
   /**
    * Parses the block Homebridge hands the platform, failing a latitude or a
@@ -35,8 +35,8 @@ export class Settings {
     if (!parsed.ok) return parsed
 
     const { latitude, longitude, thresholds } = parsed.value
-    const claimed                             = new Set<string>()
-    const entries                             = thresholds.map((raw, position) => {
+    const claimed = new Set<string>()
+    const entries = thresholds.map((raw, position) => {
       const entry = ThresholdEntry.parse(raw, position)
 
       if (entry.name === undefined) return entry
@@ -51,20 +51,22 @@ export class Settings {
       return entry
     })
 
-    return v.ok(new Settings(
-      entries.filter((entry) => entry instanceof ThresholdFault),
-      new Place(latitude, longitude),
-      entries.filter((entry) => entry instanceof ThresholdEntry)
-    ))
+    return v.ok(
+      new Settings(
+        entries.filter(entry => entry instanceof ThresholdFault),
+        new Place(latitude, longitude),
+        entries.filter(entry => entry instanceof ThresholdEntry)
+      )
+    )
   }
 
   private constructor(
-    faults     : readonly ThresholdFault[],
-    place      : Place,
-    thresholds : readonly ThresholdEntry[]
+    faults: readonly ThresholdFault[],
+    place: Place,
+    thresholds: readonly ThresholdEntry[]
   ) {
-    this.faults     = faults
-    this.place      = place
+    this.faults = faults
+    this.place = place
     this.thresholds = thresholds
   }
 }

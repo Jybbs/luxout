@@ -1,4 +1,4 @@
-import { data }        from '../../../lib/identity/identity.data.ts'
+import { data } from '../../../lib/identity/identity.data.ts'
 import type { Scheme } from '../../../lib/theme/tokens.ts'
 
 /**

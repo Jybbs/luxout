@@ -1,5 +1,13 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Validate each handwritten TOML file tracked by Git with Taplo"
-#MISE sources     = ["@group:repository"]
+#MISE description = "Check the syntax and formatting of tracked TOML files with Taplo, showing differences without writing them"
+tracked_toml() {
+  git ls-files -z -- '*.toml' | xargs -0 taplo "$@"
+}
 
-git ls-files -z -- '*.toml' | xargs -0 taplo check
+tracked_toml check
+tracked_toml fmt \
+  --check \
+  --diff \
+  -o align_entries=true \
+  -o array_trailing_comma=false \
+  -o column_width=88

@@ -1,9 +1,9 @@
 import { type VNode, defineComponent, shallowRef } from 'vue'
 
-import { data }                                 from '../../../lib/privacy/privacy.data.ts'
+import { data } from '../../../lib/privacy/privacy.data.ts'
 import { type MarkKey, type PlaceMark, markAt } from '../../../lib/privacy/rounded-place.ts'
-import { Pauses }                               from '../../controls/pauses.ts'
-import { placeDrawing }                         from './place-drawing.tsx'
+import { Pauses } from '../../controls/pauses.ts'
+import { placeDrawing } from './place-drawing.tsx'
 
 /**
  * The utilities the widget draws each mark of the drawing and of the key in,
@@ -44,13 +44,13 @@ const PLOT = [
 const { place } = data
 
 const SWATCHES = {
-  area  : () => [<rect class="rounded-place-area" height={10} width={14} x={4} y={1} />],
-  cell  : () => [
+  area: () => [<rect class="rounded-place-area" height={10} width={14} x={4} y={1} />],
+  cell: () => [
     <rect class="rounded-place-cell" height={10} width={20} x={1} y={1} />,
     <path class="rounded-place-tile" d="M11 1V11" />
   ],
-  pair  : () => [patch(), <circle class="rounded-place-dot" cx={11} cy={6} r={3.5} />],
-  place : () => [patch(), <circle class="rounded-place-ring" cx={11} cy={6} r={5} />]
+  pair: () => [patch(), <circle class="rounded-place-dot" cx={11} cy={6} r={3.5} />],
+  place: () => [patch(), <circle class="rounded-place-ring" cx={11} cy={6} r={5} />]
 } satisfies Record<MarkKey, () => VNode[]>
 
 /**
@@ -73,8 +73,11 @@ class Key {
     if (event.pointerType === 'mouse') this.rest(this.#under(event))
   }
 
-  readonly #pauses = new Pauses((key: MarkKey) => this.show(key), () => this.show(undefined))
-  #wanted          : MarkKey | undefined
+  readonly #pauses = new Pauses(
+    (key: MarkKey) => this.show(key),
+    () => this.show(undefined)
+  )
+  #wanted: MarkKey | undefined
 
   renderPlot(): VNode {
     return (
@@ -100,14 +103,16 @@ class Key {
         onBlur={() => this.show(undefined)}
         onClick={() => this.show(mark)}
         onFocus={() => this.show(mark)}
-        onKeydown={(event) => event.key === 'Escape' && this.show(undefined)}
+        onKeydown={event => event.key === 'Escape' && this.show(undefined)}
         onPointerenter={() => this.rest(mark)}
         onPointerleave={({ currentTarget }) => {
           if (document.activeElement !== currentTarget) this.rest(undefined)
         }}
         type="button"
       >
-        <svg aria-hidden class="row-span-2 h-3 w-5.5" viewBox="0 0 22 12">{...SWATCHES[mark]()}</svg>
+        <svg aria-hidden class="row-span-2 h-3 w-5.5" viewBox="0 0 22 12">
+          {...SWATCHES[mark]()}
+        </svg>
         <span class="font-mono text-[0.62rem]/[1.15] font-medium tracking-[0.08em] text-muted uppercase">
           {name}
         </span>
@@ -142,7 +147,10 @@ class Key {
   #under({ clientX, clientY, currentTarget }: PointerEvent): MarkKey | undefined {
     const { height, left, top, width } = (currentTarget as HTMLElement).getBoundingClientRect()
 
-    return markAt(place, [(clientX - left) / width * place.width, (clientY - top) / height * place.height])
+    return markAt(place, [
+      ((clientX - left) / width) * place.width,
+      ((clientY - top) / height) * place.height
+    ])
   }
 }
 
@@ -165,7 +173,7 @@ export const RoundedPlace = defineComponent({
             aria-label="Key to the drawing"
             class="m-0 grid list-none gap-0.5 p-0 *:m-0 @lg:justify-self-start"
           >
-            {...place.marks.map((mark) => <li>{key.renderRow(mark)}</li>)}
+            {...place.marks.map(mark => <li>{key.renderRow(mark)}</li>)}
           </ul>
         </div>
       </div>

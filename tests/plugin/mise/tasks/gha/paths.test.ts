@@ -1,18 +1,18 @@
 /** @module-tag spawns */
 import { readFile } from 'node:fs/promises'
-import { join }     from 'node:path'
+import { join } from 'node:path'
 
 import { branch, start } from '../../../common/repository.js'
-import { plant, test }   from '../../../common/scratch.js'
-import { sync }          from '../../../common/sync.js'
+import { plant, test } from '../../../common/scratch.js'
+import { sync } from '../../../common/sync.js'
 
-const BOTH   = 'plugin=true\nsite=true\n'
+const BOTH = 'plugin=true\nsite=true\n'
 const PLUGIN = 'plugin=true\nsite=false\n'
-const SITE   = 'plugin=false\nsite=true\n'
+const SITE = 'plugin=false\nsite=true\n'
 
 async function select(scratch: string, event = 'pull_request', base = 'origin/main') {
   const output = join(scratch, 'outputs')
-  const run    = await sync(scratch, 'gha:paths', {
+  const run = await sync(scratch, 'gha:paths', {
     env: { GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, PR_BASE: base, PR_HEAD: 'HEAD' }
   })
 

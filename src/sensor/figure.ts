@@ -3,8 +3,8 @@
  * decimals, with no grouping.
  */
 export const figure = new Intl.NumberFormat('en-US', {
-  maximumFractionDigits    : 4,
-  maximumSignificantDigits : 4,
-  roundingPriority         : 'lessPrecision',
-  useGrouping              : false
+  maximumFractionDigits: 4,
+  maximumSignificantDigits: 4,
+  roundingPriority: 'lessPrecision',
+  useGrouping: false
 })

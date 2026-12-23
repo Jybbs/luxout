@@ -2,21 +2,26 @@ import { expect, it } from 'vitest'
 
 import type { Pair } from '../../../../.mise/backtest/replay.ts'
 import {
-  ALTITUDES, CLOUDS, compare, comparison, holds, score, table
+  ALTITUDES,
+  CLOUDS,
+  compare,
+  comparison,
+  holds,
+  score,
+  table
 } from '../../../../.mise/backtest/score.ts'
 
-const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair =>
-  ({
-    altitude,
-    clearSky : reading,
-    cloud,
-    curve    : reading,
-    day      : '2025-06-14',
-    estimate : reading,
-    factor   : 1,
-    lux,
-    reading
-  })
+const pair = (altitude: number, reading: number, lux: number, cloud?: number): Pair => ({
+  altitude,
+  clearSky: reading,
+  cloud,
+  curve: reading,
+  day: '2025-06-14',
+  estimate: reading,
+  factor: 1,
+  lux,
+  reading
+})
 
 it('scores each band by the median ratio and the median absolute log ratio', () => {
   const scores = score(
@@ -34,36 +39,53 @@ it('scores each band by the median ratio and the median absolute log ratio', () 
 it('scores what `read` takes from a pair in place of its clamped reading', () => {
   const high = { ...pair(70, 100_000, 100_000), estimate: 120_000 }
 
-  expect(score([high], ALTITUDES, ({ altitude }) => altitude, ({ estimate }) => estimate))
-    .toEqual([{ bias: 1.2, error: Math.log(1.2), label: 'Above 60°', minutes: 1 }])
+  expect(
+    score(
+      [high],
+      ALTITUDES,
+      ({ altitude }) => altitude,
+      ({ estimate }) => estimate
+    )
+  ).toEqual([{ bias: 1.2, error: Math.log(1.2), label: 'Above 60°', minutes: 1 }])
 })
 
 it('holds a band’s lower edge and leaves its upper edge to the next band', () => {
-  expect(score([pair(5, 1, 1), pair(-6, 1, 1), pair(-6.1, 1, 1)], ALTITUDES, ({ altitude }) => altitude)
-    .map(({ label, minutes }) => [label, minutes]))
-    .toEqual([['-6° to 5°', 1], ['5° to 15°', 1]])
+  expect(
+    score([pair(5, 1, 1), pair(-6, 1, 1), pair(-6.1, 1, 1)], ALTITUDES, ({ altitude }) => altitude).map(
+      ({ label, minutes }) => [label, minutes]
+    )
+  ).toEqual([
+    ['-6° to 5°', 1],
+    ['5° to 15°', 1]
+  ])
 })
 
 it('leaves a minute with no cloud cover out of every cloud band', () => {
-  expect(score([pair(40, 1, 1, 100), pair(40, 1, 1), pair(40, 1, 1, 25)], CLOUDS, ({ cloud }) => cloud)
-    .map(({ label, minutes }) => [label, minutes]))
-    .toEqual([['25% to 50%', 1], ['75% to 100%', 1]])
+  expect(
+    score([pair(40, 1, 1, 100), pair(40, 1, 1), pair(40, 1, 1, 25)], CLOUDS, ({ cloud }) => cloud).map(
+      ({ label, minutes }) => [label, minutes]
+    )
+  ).toEqual([
+    ['25% to 50%', 1],
+    ['75% to 100%', 1]
+  ])
 })
 
 it('sets the scores out as a table with the error as a factor', () => {
-  expect(table('Sun altitude', [{ bias: 0.5, error: Math.log(2), label: 'Above 60°', minutes: 1234 }]))
-    .toBe([
+  expect(table('Sun altitude', [{ bias: 0.5, error: Math.log(2), label: 'Above 60°', minutes: 1234 }])).toBe(
+    [
       '| **Sun altitude** | **Minutes** | **Bias** | **Error** | **Off by a factor of** |',
       '|---|---|---|---|---|',
       '| Above 60° | 1,234 | 0.50 | 0.69 | 2.00 |'
-    ].join('\n'))
+    ].join('\n')
+  )
 })
 
 const days = (clearSky: number, perez: number, count: number, altitude = 40, cloud = 80): Pair[] =>
   Array.from({ length: count * 10 }, (_, index) => ({
     ...pair(altitude, clearSky, 100, cloud),
-    day     : `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
-    reading : perez
+    day: `2025-06-${String(1 + Math.floor(index / 10)).padStart(2, '0')}`,
+    reading: perez
   }))
 
 it('compares the two readings per band beside the standard error of the clear-sky error across days', () => {
@@ -75,7 +97,7 @@ it('compares the two readings per band beside the standard error of the clear-sk
 })
 
 it('takes the standard error of the clear-sky error’s daily medians over the root of the days', () => {
-  const pairs  = Array.from({ length: 20 }, (_, index) => ({
+  const pairs = Array.from({ length: 20 }, (_, index) => ({
     ...pair(40, index < 10 ? 100 : Math.E * 100, 100, 80),
     day: `2025-06-0${1 + Math.floor(index / 10)}`
   }))
@@ -85,7 +107,7 @@ it('takes the standard error of the clear-sky error’s daily medians over the r
 })
 
 it('leaves a day holding fewer than ten minutes of a band out of the standard error', () => {
-  const pairs  = [...days(100, 100, 2), pair(40, 100, 100, 80)]
+  const pairs = [...days(100, 100, 2), pair(40, 100, 100, 80)]
   const [band] = compare(pairs, ALTITUDES, ({ altitude }) => altitude)
 
   expect(band).toMatchObject({ days: 2, minutes: 21 })
@@ -100,18 +122,20 @@ it('fails a band whose error rises by more than its standard error', () => {
 
 it('sets the comparisons out as a table', () => {
   const band = {
-    clearSky      : 0.21,
-    days          : 262,
-    label         : '0% to 25%',
-    minutes       : 5,
-    perez         : 0.1,
-    standardError : 0.009
+    clearSky: 0.21,
+    days: 262,
+    label: '0% to 25%',
+    minutes: 5,
+    perez: 0.1,
+    standardError: 0.009
   }
 
-  expect(comparison('Total cloud cover', [band])).toBe([
-    '| **Total cloud cover** | **Days** | **Clear-sky error** | **Perez error** | **Change** '
-    + '| **Standard error** |',
-    '|---|---|---|---|---|---|',
-    '| 0% to 25% | 262 | 0.21 | 0.10 | -0.1100 | 0.0090 |'
-  ].join('\n'))
+  expect(comparison('Total cloud cover', [band])).toBe(
+    [
+      '| **Total cloud cover** | **Days** | **Clear-sky error** | **Perez error** | **Change** ' +
+        '| **Standard error** |',
+      '|---|---|---|---|---|---|',
+      '| 0% to 25% | 262 | 0.21 | 0.10 | -0.1100 | 0.0090 |'
+    ].join('\n')
+  )
 })

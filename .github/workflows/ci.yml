@@ -104,6 +104,11 @@ jobs:
             task     : repo:audit
             tools    : bun node
 
+          - name     : 🎨 Format
+            packages : none
+            task     : repo:lint:format
+            tools    : node oxfmt
+
           - name     : 📝 TOML
             packages : none
             task     : repo:lint:toml

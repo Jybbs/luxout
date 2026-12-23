@@ -1,20 +1,20 @@
 import postcss, { AtRule, type Node, type Root, list } from 'postcss'
 
 const ANIMATION = /^animation(?:-name)?$/
-const COLOR     = /(?:^|-)color$|^(?:fill|stroke)$/
-const IMAGE     = /\[[^\]]*\.(?:avif|gif|jpe?g|png|svg|webp)\b[^\]]*\]/gi
-const NUMBER    = /^-?[\d.]+$/
-const WIDTH     = /(?<=width\D*)[\d.]+[a-z]+/g
+const COLOR = /(?:^|-)color$|^(?:fill|stroke)$/
+const IMAGE = /\[[^\]]*\.(?:avif|gif|jpe?g|png|svg|webp)\b[^\]]*\]/gi
+const NUMBER = /^-?[\d.]+$/
+const WIDTH = /(?<=width\D*)[\d.]+[a-z]+/g
 
 /**
  * Holds one stylesheet, the site's source or the build's output.
  */
 export class Sheet {
-  readonly file  : string
-  readonly #root : Root
+  readonly file: string
+  readonly #root: Root
 
   constructor(file: string, text: Root | string) {
-    this.file  = file
+    this.file = file
     this.#root = typeof text === 'string' ? postcss.parse(text, { from: file }) : text
   }
 
@@ -40,7 +40,7 @@ export class Sheet {
   get layers(): string[] {
     const found = new Set<string>()
 
-    this.#root.each((node) => {
+    this.#root.each(node => {
       if (node.type === 'atrule' && node.name === 'layer') {
         for (const name of list.comma(node.params)) found.add(name)
       }
@@ -88,7 +88,7 @@ export class Sheet {
    */
   get unpaused(): string[] {
     const paused = new Set<string>()
-    const found  = new Set<string>()
+    const found = new Set<string>()
 
     this.#root.walkDecls('animation-play-state', ({ parent, value }) => {
       if (parent?.type === 'rule' && value === 'paused') for (const one of parent.selectors) paused.add(one)
@@ -122,7 +122,7 @@ export class Sheet {
   outside(name: string): Sheet {
     const root = this.#root.clone()
 
-    root.walkAtRules('layer', (rule) => {
+    root.walkAtRules('layer', rule => {
       if (rule.params === name) rule.remove()
     })
 
@@ -136,7 +136,7 @@ export class Sheet {
   theme(namespace: string): string[] {
     const found: string[] = []
 
-    this.#root.walkAtRules('theme', (theme) => {
+    this.#root.walkAtRules('theme', theme => {
       theme.walkDecls(new RegExp(`^--${namespace}-`), ({ value }) => {
         if (value !== 'initial') found.push(value)
       })
@@ -174,6 +174,8 @@ function* calls(value: string): Generator<string> {
  * any depth.
  */
 function within({ parent }: Node): boolean {
-  return parent !== undefined
-      && (parent instanceof AtRule && /^layer$|keyframes$/.test(parent.name) || within(parent))
+  return (
+    parent !== undefined &&
+    ((parent instanceof AtRule && /^layer$|keyframes$/.test(parent.name)) || within(parent))
+  )
 }

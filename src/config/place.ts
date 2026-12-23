@@ -3,11 +3,11 @@
  * degrees rounded to two decimals, which resolve a place to about a kilometer.
  */
 export class Place {
-  readonly latitude  : number
-  readonly longitude : number
+  readonly latitude: number
+  readonly longitude: number
 
   constructor(latitude: number, longitude: number) {
-    this.latitude  = round(latitude)
+    this.latitude = round(latitude)
     this.longitude = round(longitude)
   }
 

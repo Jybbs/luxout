@@ -1,18 +1,18 @@
-import { whenever }                   from '@vueuse/core'
-import * as toggle                    from '@zag-js/toggle'
+import { whenever } from '@vueuse/core'
+import * as toggle from '@zag-js/toggle'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import { type ComputedRef, type VNode, computed, defineComponent, onMounted, shallowRef, useId } from 'vue'
 
 import { HOUR_MARKS, hourWord } from '../../../lib/daylight/clock.ts'
-import { data }                 from '../../../lib/daylight/factor-day.data.ts'
-import { FrameClock }           from '../../../lib/motion/frame-clock.ts'
-import { Glide }                from '../../../lib/motion/glide.ts'
-import { useMotion }            from '../../../lib/motion/motion.ts'
-import { Speech }               from '../../../lib/motion/speech.ts'
-import { layers }               from '../../controls/layers.tsx'
-import { plotMarks }            from '../../controls/plot-marks.tsx'
-import { PlotSlider }           from '../../controls/plot-slider.tsx'
-import { Tablist, tabPanel }    from '../../controls/tablist.tsx'
+import { data } from '../../../lib/daylight/factor-day.data.ts'
+import { FrameClock } from '../../../lib/motion/frame-clock.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { useMotion } from '../../../lib/motion/motion.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { layers } from '../../controls/layers.tsx'
+import { plotMarks } from '../../controls/plot-marks.tsx'
+import { PlotSlider } from '../../controls/plot-slider.tsx'
+import { Tablist, tabPanel } from '../../controls/tablist.tsx'
 
 type Write = (minute: number) => void
 
@@ -48,25 +48,22 @@ const CLASSES = {
  * The utilities sizing and filling each dot a drawing moves across its plot.
  */
 const DOTS = {
-  clear   : 'size-2 bg-sky ring-[1.5px] ring-ink',
-  reading : 'size-[9px] bg-estimate ring-[1.5px] ring-ground',
-  step    : 'size-2 bg-forecast ring-[1.5px] ring-ground group-data-outside:bg-fallback',
-  sun     : 'size-2 bg-sky ring-[1.5px] ring-ink'
+  clear: 'size-2 bg-sky ring-[1.5px] ring-ink',
+  reading: 'size-[9px] bg-estimate ring-[1.5px] ring-ground',
+  step: 'size-2 bg-forecast ring-[1.5px] ring-ground group-data-outside:bg-fallback',
+  sun: 'size-2 bg-sky ring-[1.5px] ring-ink'
 }
 const DRAWINGS = [curveDrawing, factorDrawing, rangeDrawing]
-const EDGE     = 'fill-none stroke-ink stroke-[1.1] [stroke-linejoin:round]'
-const FALL     = 'fill-none stroke-fallback stroke-[1.5] [stroke-dasharray:4_3]'
-const PLAY     = { from: 300, pace: 0.06, to: 810 }  // Minutes of the morning, and of the day per millisecond
-const PLOTS    = ['', 'ms-[1.6rem]', 'mx-2']
-const SHARE    = 'fill-none stroke-forecast stroke-[1.5] [stroke-linejoin:round]'
-const SPOT     = 'absolute -translate-x-1/2 -translate-y-1/2 rounded-full'
-const WORD     = 'absolute font-mono text-[0.64rem]/none font-medium whitespace-nowrap tabular-nums '
-               + 'text-muted'
+const EDGE = 'fill-none stroke-ink stroke-[1.1] [stroke-linejoin:round]'
+const FALL = 'fill-none stroke-fallback stroke-[1.5] [stroke-dasharray:4_3]'
+const PLAY = { from: 300, pace: 0.06, to: 810 } // Minutes of the morning, and of the day per millisecond
+const PLOTS = ['', 'ms-[1.6rem]', 'mx-2']
+const SHARE = 'fill-none stroke-forecast stroke-[1.5] [stroke-linejoin:round]'
+const SPOT = 'absolute -translate-x-1/2 -translate-y-1/2 rounded-full'
+const WORD =
+  'absolute font-mono text-[0.64rem]/none font-medium whitespace-nowrap tabular-nums ' + 'text-muted'
 const SWATCHES = [
-  () => [
-    <rect class="fill-sky-fill" height={8} width={22} y={4} />,
-    <path class={EDGE} d="M0 4.5H22" />
-  ],
+  () => [<rect class="fill-sky-fill" height={8} width={22} y={4} />, <path class={EDGE} d="M0 4.5H22" />],
   () => [
     <path class={[SHARE, 'group-data-outside:hidden']} d="M1 6H21" />,
     <circle class="fill-forecast group-data-outside:hidden" cx={11} cy={6} r={2.6} />,
@@ -74,8 +71,8 @@ const SWATCHES = [
   ],
   () => [<circle class="fill-estimate stroke-ground stroke-[1.5]" cx={11} cy={6} r={4} />]
 ]
-const percents = minutes.map((_, minute) => `${minute / minutes.length * 100}%`)
-const spoken   = minutes.map((clock, minute) => {
+const percents = minutes.map((_, minute) => `${(minute / minutes.length) * 100}%`)
+const spoken = minutes.map((clock, minute) => {
   const [clear, share, reading] = terms.map(({ figures }) => figures[minute]!)
 
   return `${clock}, ${clear} lux times ${share} gives ${reading} lux`
@@ -86,9 +83,9 @@ const tabs = terms.map(({ name }) => ({ label: name }))
  * starts.
  */
 const TRACK = {
-  at      : percents[rest]!,
-  control : 'widget-track three-factors-track',
-  thumb   : 'widget-thumb three-factors-thumb'
+  at: percents[rest]!,
+  control: 'widget-track three-factors-track',
+  thumb: 'widget-thumb three-factors-thumb'
 }
 
 /**
@@ -97,38 +94,46 @@ const TRACK = {
  * nothing as it moves.
  */
 class FactorClock {
-  readonly id       = useId()
-  readonly paused   = useMotion().paused
-  readonly play     : ComputedRef<toggle.Api>
-  readonly playing  = shallowRef(false)
-  readonly root     = shallowRef<HTMLElement>()
+  readonly id = useId()
+  readonly paused = useMotion().paused
+  readonly play: ComputedRef<toggle.Api>
+  readonly playing = shallowRef(false)
+  readonly root = shallowRef<HTMLElement>()
   readonly selected = shallowRef(0)
-  readonly slider   : PlotSlider
-  readonly speech   = new Speech(this.root)
-  #at               = rest
-  readonly #glide   : Glide
-  readonly #player  : FrameClock
-  #started          = 0
-  #writes           : readonly Write[] = []
+  readonly slider: PlotSlider
+  readonly speech = new Speech(this.root)
+  #at = rest
+  readonly #glide: Glide
+  readonly #player: FrameClock
+  #started = 0
+  #writes: readonly Write[] = []
 
   constructor() {
-    const play = useMachine(toggle.machine, computed(() => ({
-      disabled        : this.paused.value,
-      id              : this.id,
-      onPressedChange : () => this.toggle(),
-      pressed         : this.playing.value
-    })))
+    const play = useMachine(
+      toggle.machine,
+      computed(() => ({
+        disabled: this.paused.value,
+        id: this.id,
+        onPressedChange: () => this.toggle(),
+        pressed: this.playing.value
+      }))
+    )
 
-    this.#glide  = new Glide(rest, this.root, () => this.#settle(), (value) => this.#write(Math.round(value)))
-    this.#player = new FrameClock(this.root, (now) => this.#advance(now))
-    this.play    = computed(() => toggle.connect(play, normalizeProps))
-    this.slider  = new PlotSlider({
-      count : minutes.length,
-      label : 'Minute of the sample day',
-      page  : 60,
-      text  : (value) => spoken[value]!,
-      value : () => this.#glide.goal,
-      set   : (value, eased) => {
+    this.#glide = new Glide(
+      rest,
+      this.root,
+      () => this.#settle(),
+      value => this.#write(Math.round(value))
+    )
+    this.#player = new FrameClock(this.root, now => this.#advance(now))
+    this.play = computed(() => toggle.connect(play, normalizeProps))
+    this.slider = new PlotSlider({
+      count: minutes.length,
+      label: 'Minute of the sample day',
+      page: 60,
+      text: value => spoken[value]!,
+      value: () => this.#glide.goal,
+      set: (value, eased) => {
         this.pause()
         this.#glide.move(value, eased)
       }
@@ -158,7 +163,7 @@ class FactorClock {
     if (goal < PLAY.from || goal >= PLAY.to) this.#glide.snap(PLAY.from)
 
     this.playing.value = true
-    this.#started      = this.#player.now() - (this.#glide.goal - PLAY.from) / PLAY.pace
+    this.#started = this.#player.now() - (this.#glide.goal - PLAY.from) / PLAY.pace
     this.#player.start()
   }
 
@@ -175,12 +180,12 @@ class FactorClock {
   }
 
   #mount(): void {
-    const root  = this.root.value!
+    const root = this.root.value!
     const named = <T extends Element>(name: string) => root.querySelector<T>(`.three-factors-${name}`)!
 
     const figures = [...root.querySelectorAll<HTMLElement>('.three-factors-big')]
     const sources = [...root.querySelectorAll<HTMLElement>('.three-factors-source')]
-    const thumb   = named<HTMLElement>('thumb')
+    const thumb = named<HTMLElement>('thumb')
 
     this.#writes = [
       ...terms.flatMap((term, index) => [
@@ -191,9 +196,13 @@ class FactorClock {
       ...factorMarks(named('step')),
       ...rangeMarks(named('clear'), named('link'), named('reading'), named('under')),
       styled(thumb, 'left', percents),
-      attribute(thumb, 'aria-valuenow', minutes.map((_, minute) => String(minute))),
+      attribute(
+        thumb,
+        'aria-valuenow',
+        minutes.map((_, minute) => String(minute))
+      ),
       attribute(thumb, 'aria-valuetext', spoken),
-      (minute) => root.toggleAttribute('data-outside', outside[minute])
+      minute => root.toggleAttribute('data-outside', outside[minute])
     ]
   }
 
@@ -229,7 +238,7 @@ export const ThreeFactors = defineComponent({
           classes={CLASSES}
           id={clock.id}
           label="The terms of the reading"
-          onSelect={(index: number) => clock.selected.value = index}
+          onSelect={(index: number) => (clock.selected.value = index)}
           selected={clock.selected.value}
           tabs={tabs}
         >
@@ -279,12 +288,12 @@ export const ThreeFactors = defineComponent({
                 class="three-factors-window absolute top-[13px] h-0.5 rounded-[1px] bg-forecast"
                 style={{ left: `${track.from}%`, width: `${track.to - track.from}%` }}
               />,
-              ...HOUR_MARKS.slice(1, -1).map((hour) => (
+              ...HOUR_MARKS.slice(1, -1).map(hour => (
                 <span class="widget-tick" style={{ left: hourLeft(hour) }} />
               ))
             ])}
             <div aria-hidden class="relative h-3.5">
-              {...HOUR_MARKS.map((hour) => (
+              {...HOUR_MARKS.map(hour => (
                 <span
                   class="widget-hour top-0 -translate-x-1/2 first:translate-x-0 last:-translate-x-full"
                   style={{ left: hourLeft(hour) }}
@@ -301,11 +310,15 @@ export const ThreeFactors = defineComponent({
 })
 
 function along(word: string, x: number, shift = '-translate-x-1/2'): VNode {
-  return <span class={[WORD, 'bottom-0.5', shift]} style={{ left: percentOf(x) }}>{word}</span>
+  return (
+    <span class={[WORD, 'bottom-0.5', shift]} style={{ left: percentOf(x) }}>
+      {word}
+    </span>
+  )
 }
 
 function attribute(element: Element, name: string, values: readonly string[]): Write {
-  return (minute) => element.setAttribute(name, values[minute]!)
+  return minute => element.setAttribute(name, values[minute]!)
 }
 
 function curveDrawing(): VNode[] {
@@ -330,10 +343,18 @@ function curveDrawing(): VNode[] {
 
 function curveMarks(altitude: SVGPathElement, sun: HTMLElement): Write[] {
   return [
-    styled(sun, 'left', curve.x.map((x) => percentOf(x ?? 0))),
+    styled(
+      sun,
+      'left',
+      curve.x.map(x => percentOf(x ?? 0))
+    ),
     styled(sun, 'top', curve.y.map(pixels)),
     styled(sun, 'visibility', curve.x.map(shownWhen)),
-    attribute(altitude, 'd', curve.x.map((x, minute) => x === undefined ? '' : tickAt(x, curve.y[minute]!)))
+    attribute(
+      altitude,
+      'd',
+      curve.x.map((x, minute) => (x === undefined ? '' : tickAt(x, curve.y[minute]!)))
+    )
   ]
 }
 
@@ -356,16 +377,14 @@ function factorDrawing(): VNode[] {
     ]),
     ...factor.steps.map(({ low, x, y }) => (
       <span
-        class={[
-          SPOT,
-          'size-[4.4px]',
-          low ? 'bg-ground ring-[1.2px] ring-geometry' : 'bg-forecast'
-        ]}
+        class={[SPOT, 'size-[4.4px]', low ? 'bg-ground ring-[1.2px] ring-geometry' : 'bg-forecast']}
         style={{ left: percentOf(x), top: pixels(y) }}
       />
     )),
     ...factor.yWords.map(({ word, y }) => (
-      <span class={[WORD, 'right-[calc(100%+6px)] -translate-y-1/2']} style={{ top: pixels(y) }}>{word}</span>
+      <span class={[WORD, 'right-[calc(100%+6px)] -translate-y-1/2']} style={{ top: pixels(y) }}>
+        {word}
+      </span>
     )),
     ...factor.window.map(({ word, x }) => along(word, x)),
     dot('step', factor.x[rest]!, factor.y[rest]!)
@@ -377,7 +396,7 @@ function factorMarks(step: HTMLElement): Write[] {
 }
 
 function hourLeft(hour: number): string {
-  return `${hour / 24 * 100}%`
+  return `${(hour / 24) * 100}%`
 }
 
 function linkAt(from: number, to: number): string {
@@ -394,7 +413,7 @@ function marks(children: VNode[]): VNode {
 }
 
 function percentOf(x: number): string {
-  return `${x / width * 100}%`
+  return `${(x / width) * 100}%`
 }
 
 function pixels(y: number): string {
@@ -423,17 +442,29 @@ function rangeDrawing(): VNode[] {
 }
 
 function rangeMarks(
-  clear   : HTMLElement,
-  link    : SVGPathElement,
-  reading : HTMLElement,
-  under   : HTMLElement
+  clear: HTMLElement,
+  link: SVGPathElement,
+  reading: HTMLElement,
+  under: HTMLElement
 ): Write[] {
   return [
-    styled(clear, 'left', range.clear.map((x) => percentOf(x ?? 0))),
+    styled(
+      clear,
+      'left',
+      range.clear.map(x => percentOf(x ?? 0))
+    ),
     styled(clear, 'visibility', range.clear.map(shownWhen)),
-    styled(under, 'visibility', range.clear.map((x) => x === undefined ? 'visible' : 'hidden')),
+    styled(
+      under,
+      'visibility',
+      range.clear.map(x => (x === undefined ? 'visible' : 'hidden'))
+    ),
     styled(reading, 'left', range.reading.map(percentOf)),
-    attribute(link, 'd', range.reading.map((x, minute) => linkAt(range.clear[minute] ?? 0, x)))
+    attribute(
+      link,
+      'd',
+      range.reading.map((x, minute) => linkAt(range.clear[minute] ?? 0, x))
+    )
   ]
 }
 
@@ -442,11 +473,11 @@ function shownWhen(x: number | undefined): string {
 }
 
 function styled(
-  element  : HTMLElement,
-  property : 'left' | 'top' | 'visibility',
-  values   : readonly string[]
+  element: HTMLElement,
+  property: 'left' | 'top' | 'visibility',
+  values: readonly string[]
 ): Write {
-  return (minute) => {
+  return minute => {
     element.style[property] = values[minute]!
   }
 }
@@ -456,7 +487,9 @@ function termFace({ index }: { index: number }): VNode[] {
 
   return [
     <span class="inline-flex min-w-0 items-center gap-1.75 text-[0.82rem]/[1.3] whitespace-nowrap text-muted">
-      <svg aria-hidden class="h-3 w-5.5 flex-none" viewBox="0 0 22 12">{...SWATCHES[index]!()}</svg>
+      <svg aria-hidden class="h-3 w-5.5 flex-none" viewBox="0 0 22 12">
+        {...SWATCHES[index]!()}
+      </svg>
       {name}
     </span>,
     <span class="flex items-baseline gap-1.25 whitespace-nowrap">
@@ -486,7 +519,7 @@ function tickAt(x: number, y: number): string {
 }
 
 function written(element: HTMLElement, values: readonly string[]): Write {
-  return (minute) => {
+  return minute => {
     element.textContent = values[minute]!
   }
 }

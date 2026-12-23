@@ -1,5 +1,5 @@
-import { fireEvent }                                        from '@testing-library/dom'
-import { test as base, vi }                                 from 'vitest'
+import { fireEvent } from '@testing-library/dom'
+import { test as base, vi } from 'vitest'
 import { type App, type Component, createApp, h, nextTick } from 'vue'
 
 /**
@@ -7,9 +7,9 @@ import { type App, type Component, createApp, h, nextTick } from 'vue'
  * appended to the document and returning the host.
  */
 export type Mount = (
-  component : Component,
-  props?    : Record<string, unknown>,
-  slot?     : (scope: never) => unknown
+  component: Component,
+  props?: Record<string, unknown>,
+  slot?: (scope: never) => unknown
 ) => HTMLElement
 
 /**
@@ -17,9 +17,10 @@ export type Mount = (
  * the document, unmounting each one once the case ends or once it calls
  * `unmount`, and clearing the choices the case stored.
  */
-export const test = base.extend('apps', (): App[] => [])
+export const test = base
+  .extend('apps', (): App[] => [])
   .extend('unmount', ({ apps }) => () => {
-    apps.splice(0).forEach((app) => app.unmount())
+    apps.splice(0).forEach(app => app.unmount())
   })
   .extend('mount', ({ apps, unmount }, { onCleanup }): Mount => {
     // Builds Vue's renderer on the real clock, since its first build starts a three-second devtools timer.
@@ -34,7 +35,7 @@ export const test = base.extend('apps', (): App[] => [])
 
     return (component, props = {}, slot) => {
       const host = document.createElement('div')
-      const app  = createApp({ render: () => h(component, props, slot && { default: slot }) })
+      const app = createApp({ render: () => h(component, props, slot && { default: slot }) })
 
       document.body.append(host)
       app.mount(host)

@@ -12,20 +12,20 @@ type Face = keyof typeof typeface.FONT_FILES
  * shares.
  */
 export interface Saying {
-  fill    : string
-  size    : number
-  x       : number
-  y       : number
-  anchor? : 'end' | 'middle' | 'start'
+  fill: string
+  size: number
+  x: number
+  y: number
+  anchor?: 'end' | 'middle' | 'start'
 }
 
 /**
  * A face at the axes and tracking a card's words take.
  */
 export interface Voice {
-  axes   : Readonly<Record<string, number>>
-  face   : Face
-  track? : number
+  axes: Readonly<Record<string, number>>
+  face: Face
+  track?: number
 }
 
 /**
@@ -54,9 +54,12 @@ export class Faces {
    * directory.
    */
   static async read(root: URL): Promise<Faces> {
-    const faces = await Promise.all(Object.entries(typeface.FONT_FILES).map(async ([face, file]) =>
-      [face, new typeface.Typeface(await readFile(new URL(file, root)), PAIRS[face as Face])] as const
-    ))
+    const faces = await Promise.all(
+      Object.entries(typeface.FONT_FILES).map(
+        async ([face, file]) =>
+          [face, new typeface.Typeface(await readFile(new URL(file, root)), PAIRS[face as Face])] as const
+      )
+    )
 
     return new Faces(Object.fromEntries(faces) as Record<Face, typeface.Typeface>)
   }
@@ -69,9 +72,9 @@ export class Faces {
    * Sets `text` in `voice` as an outline placed where `saying` puts it.
    */
   say(text: string, voice: Voice, { anchor = 'start', fill, size, x, y }: Saying): VNode {
-    const setting         = this.set(voice, size, text)
+    const setting = this.set(voice, size, text)
     const { left, right } = setting.ink
-    const pens            = { end: x - right, middle: x - (left + right) / 2, start: x - left }
+    const pens = { end: x - right, middle: x - (left + right) / 2, start: x - left }
 
     return h('path', { d: setting.d, fill, transform: setting.transformAt(pens[anchor], y) })
   }

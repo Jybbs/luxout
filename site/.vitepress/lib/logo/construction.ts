@@ -5,17 +5,17 @@ import type { Scheme } from '../theme/tokens.ts'
  * sun.
  */
 export interface Construction {
-  below   : Record<Scheme, number>
-  frame   : number
-  glow    : { radius: number, stops: readonly { offset: number, opacity: number }[] }
-  horizon : { gap: number, opacity: number, stroke: { mark: number, title: number } }
-  ink     : Record<Scheme, string>
-  lockup  : { below: number, size: number, width: number }
-  mark    : number
-  opsz    : number
-  sun     : string
-  weight  : { letters: number, sun: number }
-  word    : string
+  below: Record<Scheme, number>
+  frame: number
+  glow: { radius: number; stops: readonly { offset: number; opacity: number }[] }
+  horizon: { gap: number; opacity: number; stroke: { mark: number; title: number } }
+  ink: Record<Scheme, string>
+  lockup: { below: number; size: number; width: number }
+  mark: number
+  opsz: number
+  sun: string
+  weight: { letters: number; sun: number }
+  word: string
 }
 
 /**
@@ -33,19 +33,19 @@ export interface Construction {
  *   horizon.
  */
 export const CONSTRUCTION: Construction = {
-  below   : { dark: 0.38, light: 0.3 },
-  frame   : 0.3,
-  horizon : { gap: 1.35, opacity: 0.55, stroke: { mark: 0.05, title: 0.011 } },
-  ink     : { dark: '--luxout-ground', light: '--luxout-dark' },
-  lockup  : { below: 2, size: 19, width: 560 },
-  mark    : 6,
-  opsz    : 96,
-  sun     : '--luxout-primary',
-  weight  : { letters: 600, sun: 800 },
-  word    : 'Luxout',
-  glow    : {
-    radius : 2.6,
-    stops  : [
+  below: { dark: 0.38, light: 0.3 },
+  frame: 0.3,
+  horizon: { gap: 1.35, opacity: 0.55, stroke: { mark: 0.05, title: 0.011 } },
+  ink: { dark: '--luxout-ground', light: '--luxout-dark' },
+  lockup: { below: 2, size: 19, width: 560 },
+  mark: 6,
+  opsz: 96,
+  sun: '--luxout-primary',
+  weight: { letters: 600, sun: 800 },
+  word: 'Luxout',
+  glow: {
+    radius: 2.6,
+    stops: [
       { offset: 0, opacity: 0 },
       { offset: 0.42, opacity: 0 },
       { offset: 0.5, opacity: 0.5 },

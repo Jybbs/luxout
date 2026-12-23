@@ -1,4 +1,4 @@
-import MagicString     from 'magic-string'
+import MagicString from 'magic-string'
 import type { Plugin } from 'vite'
 
 /**
@@ -19,9 +19,9 @@ const THEME = /\/vitepress\/dist\/client\/theme-default\/.+\.css$/
  */
 export function layerTheme(): Plugin {
   return {
-    enforce   : 'pre',
-    name      : 'luxout:layer-theme',
-    transform : (code, id) => {
+    enforce: 'pre',
+    name: 'luxout:layer-theme',
+    transform: (code, id) => {
       if (!THEME.test(id)) return undefined
 
       const wrapped = new MagicString(code).prepend(`@layer ${LAYER} {`).append('\n}')

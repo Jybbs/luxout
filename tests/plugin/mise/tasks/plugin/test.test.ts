@@ -1,16 +1,17 @@
 /** @module-tag spawns */
 import { mkdir, symlink } from 'node:fs/promises'
-import { join }           from 'node:path'
+import { join } from 'node:path'
 
 import { describe } from 'vitest'
 
 import { test } from '../../../common/scratch.js'
 import { sync } from '../../../common/sync.js'
 
-const ARGS    = ['--bail', '1']
-const MESSAGE = 'plugin:test:24 runs on Node 24.21.0, which mise has not installed, '
-              + 'so run `mise install --include-task-tools` first\n'
-const VITEST  = ['run', '--config', 'tests/plugin/vitest.config.ts', ...ARGS]
+const ARGS = ['--bail', '1']
+const MESSAGE =
+  'plugin:test:24 runs on Node 24.21.0, which mise has not installed, ' +
+  'so run `mise install --include-task-tools` first\n'
+const VITEST = ['run', '--config', 'tests/plugin/vitest.config.ts', ...ARGS]
 
 /**
  * Runs the task as `name` in `scratch` beside stand-ins for the programs it
@@ -19,20 +20,20 @@ const VITEST  = ['run', '--config', 'tests/plugin/vitest.config.ts', ...ARGS]
  * prints its arguments.
  */
 async function run(
-  name    : string,
-  running : string,
-  scratch : string,
-  tools?  : Record<string, string>
-): Promise<{ status: number | null, stderr: string, vitest: string[] }> {
+  name: string,
+  running: string,
+  scratch: string,
+  tools?: Record<string, string>
+): Promise<{ status: number | null; stderr: string; vitest: string[] }> {
   await mkdir(join(scratch, 'bin'), { recursive: true })
   await symlink(join(import.meta.dirname, '..', '..', 'fixtures', 'args.sh'), join(scratch, 'bin', 'vitest'))
 
   const { status, stderr, stdout } = await sync(scratch, 'plugin:test', {
-    args   : ARGS,
-    env    : { MISE_TASK_NAME: name },
-    canned : {
-      [`mise tasks info --json ${name}`] : tools ? { stdout: JSON.stringify({ tools }) } : { status: 1 },
-      'node --version'                   : running ? { stdout: running } : { status: 127 }
+    args: ARGS,
+    env: { MISE_TASK_NAME: name },
+    canned: {
+      [`mise tasks info --json ${name}`]: tools ? { stdout: JSON.stringify({ tools }) } : { status: 1 },
+      'node --version': running ? { stdout: running } : { status: 127 }
     }
   })
 
@@ -44,13 +45,19 @@ describe.concurrent('plugin:test', () => {
     expect,
     scratch
   }) => {
-    expect(await run('plugin:test', 'v26.10.0', scratch, {}))
-      .toEqual({ status: 0, stderr: '', vitest: VITEST })
+    expect(await run('plugin:test', 'v26.10.0', scratch, {})).toEqual({
+      status: 0,
+      stderr: '',
+      vitest: VITEST
+    })
   })
 
   test('runs Vitest where the running Node is the release the task declares', async ({ expect, scratch }) => {
-    expect(await run('plugin:test:24', 'v24.21.0', scratch, { node: '24.21.0' }))
-      .toEqual({ status: 0, stderr: '', vitest: VITEST })
+    expect(await run('plugin:test:24', 'v24.21.0', scratch, { node: '24.21.0' })).toEqual({
+      status: 0,
+      stderr: '',
+      vitest: VITEST
+    })
   })
 
   test.for([
@@ -58,8 +65,11 @@ describe.concurrent('plugin:test', () => {
     { name: 'another release of the same line', running: 'v24.21.1' },
     { name: 'a node that fails to run', running: '' }
   ])('fails before Vitest starts where the path holds $name', async ({ running }, { expect, scratch }) => {
-    expect(await run('plugin:test:24', running, scratch, { node: '24.21.0' }))
-      .toEqual({ status: 1, stderr: MESSAGE, vitest: [] })
+    expect(await run('plugin:test:24', running, scratch, { node: '24.21.0' })).toEqual({
+      status: 1,
+      stderr: MESSAGE,
+      vitest: []
+    })
   })
 
   test('fails before Vitest starts where mise cannot read the task', async ({ expect, scratch }) => {

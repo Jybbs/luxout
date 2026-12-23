@@ -1,17 +1,17 @@
 import * as v from '@badrap/valita'
 
-import type { Place }                       from '../config/place.js'
-import { FetchFailure }                     from './failure.js'
+import type { Place } from '../config/place.js'
+import { FetchFailure } from './failure.js'
 import { FORECAST_FIELDS, ForecastWindow } from './window.js'
 
 type Tuning = typeof REQUEST_TUNING
 
-const ENDPOINT              = 'https://api.open-meteo.com/v1/forecast'
-const RRFS                  = 'ncep_rrfs_conus_15min'
+const ENDPOINT = 'https://api.open-meteo.com/v1/forecast'
+const RRFS = 'ncep_rrfs_conus_15min'
 export const REQUEST_TUNING = {
-  forecast : 24,     // The 15-minute steps a request covers from the current one on
-  past     : 4,      // The 15-minute steps a request covers before the current one
-  timeout  : 10_000  // The milliseconds a request runs before it times out
+  forecast: 24, // The 15-minute steps a request covers from the current one on
+  past: 4, // The 15-minute steps a request covers before the current one
+  timeout: 10_000 // The milliseconds a request runs before it times out
 }
 const errorBody = v.object({ reason: v.string() })
 
@@ -20,14 +20,14 @@ const errorBody = v.object({ reason: v.string() })
  * timeout, returning every failure as a `FetchFailure` rather than throwing it.
  */
 export abstract class OpenMeteoClient {
-  readonly #endpoint : string
-  readonly #fetch    : typeof fetch
-  readonly #timeout  : number
+  readonly #endpoint: string
+  readonly #fetch: typeof fetch
+  readonly #timeout: number
 
   constructor(endpoint: string, fetch: typeof globalThis.fetch, timeout: number) {
     this.#endpoint = endpoint
-    this.#fetch    = fetch
-    this.#timeout  = timeout
+    this.#fetch = fetch
+    this.#timeout = timeout
   }
 
   /**
@@ -35,9 +35,9 @@ export abstract class OpenMeteoClient {
    * `parse` reads off the body or to the failure that kept it from arriving.
    */
   protected async request<T>(
-    parse  : (body: unknown) => v.ValitaResult<T>,
-    query  : Record<string, string>,
-    signal : AbortSignal = new AbortController().signal
+    parse: (body: unknown) => v.ValitaResult<T>,
+    query: Record<string, string>,
+    signal: AbortSignal = new AbortController().signal
   ): Promise<FetchFailure | T> {
     try {
       const response = await this.#fetch(`${this.#endpoint}?${new URLSearchParams(query).toString()}`, {
@@ -45,7 +45,7 @@ export abstract class OpenMeteoClient {
       })
 
       if (!response.ok) {
-        const error  = errorBody.try(await response.json().catch(() => undefined), { mode: 'strip' })
+        const error = errorBody.try(await response.json().catch(() => undefined), { mode: 'strip' })
         const status = `status ${response.status}`
 
         return error.ok
@@ -73,7 +73,7 @@ export abstract class OpenMeteoClient {
  */
 export class ForecastClient extends OpenMeteoClient {
   readonly #offGrid = new Set<string>()
-  readonly #tuning  : Tuning
+  readonly #tuning: Tuning
 
   constructor(fetch: typeof globalThis.fetch = globalThis.fetch, tuning: Tuning = REQUEST_TUNING) {
     super(ENDPOINT, fetch, tuning.timeout)
@@ -86,10 +86,10 @@ export class ForecastClient extends OpenMeteoClient {
    * aborts.
    */
   async fetch(
-    place  : Place,
-    signal : AbortSignal = new AbortController().signal
+    place: Place,
+    signal: AbortSignal = new AbortController().signal
   ): Promise<FetchFailure | ForecastWindow | undefined> {
-    const key   = `${place.latitude},${place.longitude}`
+    const key = `${place.latitude},${place.longitude}`
     let outcome = await this.#send(place, !this.#offGrid.has(key), signal)
 
     if (!signal.aborted && outcome instanceof FetchFailure && outcome.offGrid) {
@@ -102,15 +102,15 @@ export class ForecastClient extends OpenMeteoClient {
 
   #send(place: Place, rrfs: boolean, signal: AbortSignal): Promise<FetchFailure | ForecastWindow> {
     const query = {
-      forecast_minutely_15 : String(this.#tuning.forecast),
-      latitude             : String(place.latitude),
-      longitude            : String(place.longitude),
-      minutely_15          : FORECAST_FIELDS.join(','),
-      ...rrfs ? { models: RRFS } : {},
-      past_minutely_15     : String(this.#tuning.past),
-      timeformat           : 'unixtime'
+      forecast_minutely_15: String(this.#tuning.forecast),
+      latitude: String(place.latitude),
+      longitude: String(place.longitude),
+      minutely_15: FORECAST_FIELDS.join(','),
+      ...(rrfs ? { models: RRFS } : {}),
+      past_minutely_15: String(this.#tuning.past),
+      timeformat: 'unixtime'
     }
 
-    return this.request((body) => ForecastWindow.parse(body, place), query, signal)
+    return this.request(body => ForecastWindow.parse(body, place), query, signal)
   }
 }

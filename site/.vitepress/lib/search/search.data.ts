@@ -7,6 +7,6 @@ declare const data: SearchReplay
 export { data }
 
 export default defineLoader({
-  load  : replaySearch,
-  watch : replaySources
+  load: replaySearch,
+  watch: replaySources
 })

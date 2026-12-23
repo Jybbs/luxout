@@ -1,8 +1,8 @@
-import { randomUUID }                      from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { join }                            from 'node:path'
+import { join } from 'node:path'
 
-import type { Place }     from '../config/place.js'
+import type { Place } from '../config/place.js'
 import { ForecastWindow } from './window.js'
 
 const FILE = 'luxout-forecast.json'
@@ -24,9 +24,7 @@ export class WindowStore {
    * rejecting on any other error.
    */
   async read(place: Place): Promise<ForecastWindow | undefined> {
-    const stored: unknown = await readFile(this.#path, 'utf8')
-      .then(JSON.parse)
-      .catch(absent)
+    const stored: unknown = await readFile(this.#path, 'utf8').then(JSON.parse).catch(absent)
     const window = ForecastWindow.restore(stored)
 
     return window.ok && window.value.place.equals(place) ? window.value : undefined

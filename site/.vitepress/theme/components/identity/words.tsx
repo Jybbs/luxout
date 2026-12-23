@@ -1,6 +1,6 @@
 import { defineComponent, shallowRef } from 'vue'
 
-import { data }   from '../../../lib/identity/identity.data.ts'
+import { data } from '../../../lib/identity/identity.data.ts'
 import { Pauses } from '../../controls/pauses.ts'
 
 /**
@@ -8,8 +8,8 @@ import { Pauses } from '../../controls/pauses.ts'
  * opens on it, the byline as body text.
  */
 const LOOKS: Readonly<Record<string, string>> = {
-  Byline  : 'max-w-[40rem] text-[1.05rem]/[1.5] text-muted',
-  Tagline : 'text-balance italic text-[clamp(1.1rem,2.5cqi,1.4rem)]/[1.3] text-ink'
+  Byline: 'max-w-[40rem] text-[1.05rem]/[1.5] text-muted',
+  Tagline: 'text-balance italic text-[clamp(1.1rem,2.5cqi,1.4rem)]/[1.3] text-ink'
 }
 
 /**
@@ -19,8 +19,10 @@ const LOOKS: Readonly<Record<string, string>> = {
 export const WordsCaptioned = defineComponent({
   name: 'WordsCaptioned',
   setup() {
-    const lit    = shallowRef<number | null>(null)
-    const light  = (index: number | null) => { lit.value = index }
+    const lit = shallowRef<number | null>(null)
+    const light = (index: number | null) => {
+      lit.value = index
+    }
     const pauses = new Pauses(light, () => light(null))
 
     return () => (

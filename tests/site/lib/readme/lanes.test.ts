@@ -1,18 +1,18 @@
-import { mean }                 from 'd3-array'
+import { mean } from 'd3-array'
 import { describe, expect, it } from 'vitest'
 
-import { CLOUD_TUNING }           from '../../../../src/daylight/cloud-factor.ts'
-import { STEP_MINUTES }           from '../../../../site/.vitepress/lib/daylight/clock.ts'
-import { SampleDay }              from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { CLOUD_TUNING } from '../../../../src/daylight/cloud-factor.ts'
+import { STEP_MINUTES } from '../../../../site/.vitepress/lib/daylight/clock.ts'
+import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 import { DarkOut, ForecastSteps } from '../../../../site/.vitepress/lib/readme/lanes.ts'
 
-const day                = SampleDay.record()
-const sensor             = new DarkOut(day)
-const forecast           = new ForecastSteps(day)
-const [dawn, dusk]       = sensor.switches
+const day = SampleDay.record()
+const sensor = new DarkOut(day)
+const forecast = new ForecastSteps(day)
+const [dawn, dusk] = sensor.switches
 const [opening, closing] = day.span
-const covered            = day.steps.findLastIndex((steps) => steps !== undefined)
-const borrowed           = forecast.steps
+const covered = day.steps.findLastIndex(steps => steps !== undefined)
+const borrowed = forecast.steps
   .map((step, index) => ({ ...step, time: day.window.times[index]! }))
   .filter(({ borrowed }) => borrowed !== undefined)
 
@@ -46,7 +46,13 @@ describe('the sensor Dark Out', () => {
     { minute: 0, spans: [[0, 0]] },
     { minute: dawn! - 1, spans: [[0, dawn! - 1]] },
     { minute: dusk! - 1, spans: [[0, dawn!]] },
-    { minute: dusk! + 10, spans: [[0, dawn!], [dusk!, dusk! + 10]] }
+    {
+      minute: dusk! + 10,
+      spans: [
+        [0, dawn!],
+        [dusk!, dusk! + 10]
+      ]
+    }
   ])('cuts each span it is on at minute $minute', ({ minute, spans }) => {
     expect(sensor.spansBy(minute)).toEqual(spans)
   })
@@ -93,7 +99,7 @@ describe('the forecast’s steps', () => {
       const nearest = day.cloud.nearest(time)
 
       expect(step.borrowed).toBe(CLOUD_TUNING.nearest)
-      expect(factor).toBeCloseTo(mean(nearest, (each) => each.factor)!)
+      expect(factor).toBeCloseTo(mean(nearest, each => each.factor)!)
       expect(day.litAt(time)).toBe(false)
     }
   )

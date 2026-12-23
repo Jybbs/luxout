@@ -1,57 +1,62 @@
 import { noop, useResizeObserver } from '@vueuse/core'
-import { range }                   from 'd3-array'
+import { range } from 'd3-array'
 import { type VNode, defineComponent, onMounted, shallowRef, useId, watch } from 'vue'
 
-import { TWILIGHT }                      from '../../../../../src/daylight/clear-sky.ts'
-import { DAY_MINUTES, HOUR_MINUTES }     from '../../../lib/daylight/clock.ts'
-import { formatClock }                   from '../../../lib/daylight/format.ts'
-import type { Facts }                    from '../../../lib/front/facts.ts'
-import { data }                          from '../../../lib/front/front.data.ts'
+import { TWILIGHT } from '../../../../../src/daylight/clear-sky.ts'
+import { DAY_MINUTES, HOUR_MINUTES } from '../../../lib/daylight/clock.ts'
+import { formatClock } from '../../../lib/daylight/format.ts'
+import type { Facts } from '../../../lib/front/facts.ts'
+import { data } from '../../../lib/front/front.data.ts'
 import { useFrontFacts, useFrontMinute } from '../../../lib/front/minute.ts'
-import { Readout }                       from '../../../lib/front/readout.ts'
-import { FrameClock }                    from '../../../lib/motion/frame-clock.ts'
-import { Glide }                         from '../../../lib/motion/glide.ts'
-import { Speech }                        from '../../../lib/motion/speech.ts'
-import { smoothstep }                    from '../../../lib/motion/timing.ts'
-import { OVERLAY, PlotSlider }           from '../../controls/plot-slider.tsx'
+import { Readout } from '../../../lib/front/readout.ts'
+import { FrameClock } from '../../../lib/motion/frame-clock.ts'
+import { Glide } from '../../../lib/motion/glide.ts'
+import { Speech } from '../../../lib/motion/speech.ts'
+import { smoothstep } from '../../../lib/motion/timing.ts'
+import { OVERLAY, PlotSlider } from '../../controls/plot-slider.tsx'
 
 const { date, day, place, strip } = data
 
 const ASSUMED = ['Clear sky assumed', 'Assumed'] as const
-const CARD    = { gap: 12, near: 20, reach: 32 }  // Pixels between the card, the scene's ends, and the beam
-const CHIP    = 'h-4.5 rounded-[9px] bg-sunken px-1.75 font-mono text-[0.6875rem]/[18px] font-medium '
-              + 'tracking-[0.05em] whitespace-nowrap text-ink uppercase '
-              + 'shadow-[inset_0_0_0_1px_var(--color-rule)]'
+const CARD = { gap: 12, near: 20, reach: 32 } // Pixels between the card, the scene's ends, and the beam
+const CHIP =
+  'h-4.5 rounded-[9px] bg-sunken px-1.75 font-mono text-[0.6875rem]/[18px] font-medium ' +
+  'tracking-[0.05em] whitespace-nowrap text-ink uppercase ' +
+  'shadow-[inset_0_0_0_1px_var(--color-rule)]'
 /**
  * The pixels the cloud's ends round over, the pixels it drifts each second, and
  * its colors from the top down.
  */
-const CLOUD   = { cap: 6, drift: 7, shades: ['#faf9f6f7', '#bcb8b0f7'] }
-const FACE    = 'font-mono text-[0.6875rem]/[1.3] font-medium tracking-[0.05em] whitespace-nowrap uppercase'
-const FIGURE  = 'font-display text-[1.05rem]/[1.1] font-semibold whitespace-nowrap lining-nums tabular-nums'
-const LABEL   = `A cross-section of the sky over ${place} through ${date}, shaded above the cloud deck `
-              + 'by the clear sky’s lux on a log scale and below it by the forecast’s, with the '
-              + 'morning’s clouds as thick as the share of light they hold back and the light beneath '
-              + 'them grayed by that share'
+const CLOUD = { cap: 6, drift: 7, shades: ['#faf9f6f7', '#bcb8b0f7'] }
+const FACE = 'font-mono text-[0.6875rem]/[1.3] font-medium tracking-[0.05em] whitespace-nowrap uppercase'
+const FIGURE = 'font-display text-[1.05rem]/[1.1] font-semibold whitespace-nowrap lining-nums tabular-nums'
+const LABEL =
+  `A cross-section of the sky over ${place} through ${date}, shaded above the cloud deck ` +
+  'by the clear sky’s lux on a log scale and below it by the forecast’s, with the ' +
+  'morning’s clouds as thick as the share of light they hold back and the light beneath ' +
+  'them grayed by that share'
 /**
  * The pixels the stars keep inside the sky above the deck.
  */
-const STAR    = { top: 6, under: 16 }
-const stars   = {
-  phase : Float32Array.from(strip.stars, ({ phase }) => phase),
-  rate  : Float32Array.from(strip.stars, ({ rate }) => rate),
-  shine : Float32Array.from(strip.stars, ({ shine }) => shine),
-  size  : Float32Array.from(strip.stars, ({ size }) => size)
+const STAR = { top: 6, under: 16 }
+const stars = {
+  phase: Float32Array.from(strip.stars, ({ phase }) => phase),
+  rate: Float32Array.from(strip.stars, ({ rate }) => rate),
+  shine: Float32Array.from(strip.stars, ({ shine }) => shine),
+  size: Float32Array.from(strip.stars, ({ size }) => size)
 }
-const ats     = range(DAY_MINUTES + 1).map((minute) => (minute / DAY_MINUTES).toFixed(5))
-const glows   = range(DAY_MINUTES + 1).map((minute) => {
-  const sky   = glowOf(day.clearSkies[minute]!)
+const ats = range(DAY_MINUTES + 1).map(minute => (minute / DAY_MINUTES).toFixed(5))
+const glows = range(DAY_MINUTES + 1).map(minute => {
+  const sky = glowOf(day.clearSkies[minute]!)
   const under = glowOf(day.readings[minute]!)
 
-  return [sky, (sky + under) / 2, under].map((value) => value.toFixed(2))
+  return [sky, (sky + under) / 2, under].map(value => value.toFixed(2))
 })
 const [from, to] = day.window
-const crossings  = [['Sunrise', day.rise], ['Sunset', day.set]] as const
+const crossings = [
+  ['Sunrise', day.rise],
+  ['Sunset', day.set]
+] as const
 
 /**
  * Paints the stars of the night and the morning's drifting clouds over the
@@ -59,11 +64,11 @@ const crossings  = [['Sunrise', day.rise], ['Sunset', day.set]] as const
  * resize, so a frame allocates nothing.
  */
 class StripSky {
-  #cloud   = { thick: new Float32Array(), x: new Float32Array() }
-  #context : CanvasRenderingContext2D | undefined
-  #middle  = 0
-  #shade   : CanvasGradient | undefined
-  #stars   = { x: new Float32Array(), y: new Float32Array() }
+  #cloud = { thick: new Float32Array(), x: new Float32Array() }
+  #context: CanvasRenderingContext2D | undefined
+  #middle = 0
+  #shade: CanvasGradient | undefined
+  #stars = { x: new Float32Array(), y: new Float32Array() }
 
   /**
    * Paints the scene `now` milliseconds into the clock, each star twinkling at
@@ -76,7 +81,7 @@ class StripSky {
     if (!context) return
 
     const seconds = now / 1000
-    const drift   = seconds * CLOUD.drift
+    const drift = seconds * CLOUD.drift
     const { thick, x } = this.#cloud
 
     context.clearRect(0, 0, context.canvas.width, context.canvas.height)
@@ -100,14 +105,14 @@ class StripSky {
 
     for (let index = 0; index < x.length; index++) {
       const column = x[index]!
-      const depth  = thick[index]!
+      const depth = thick[index]!
 
       context.lineTo(column, this.#middle - depth / 2 - depth * 0.5 * puff(column - drift, 7.5))
     }
 
     for (let index = x.length - 1; index >= 0; index--) {
       const column = x[index]!
-      const depth  = thick[index]!
+      const depth = thick[index]!
 
       context.lineTo(column, this.#middle + depth / 2 + depth * 0.15 * puff(column + 3 - drift, 5))
     }
@@ -122,30 +127,30 @@ class StripSky {
    */
   resize(canvas: HTMLCanvasElement, width: number, height: number): void {
     const density = Math.min(2, devicePixelRatio)
-    const deck    = height * strip.layers.deck
-    const under   = height * strip.layers.under
-    const ends    = [from, to].map((minute) => minute / DAY_MINUTES * width) as [number, number]
+    const deck = height * strip.layers.deck
+    const under = height * strip.layers.under
+    const ends = [from, to].map(minute => (minute / DAY_MINUTES) * width) as [number, number]
     const columns = range(Math.ceil(ends[0]), Math.floor(ends[1]) + 1)
 
-    canvas.width  = Math.round(width * density)
+    canvas.width = Math.round(width * density)
     canvas.height = Math.round(height * density)
 
     this.#context = canvas.getContext('2d') ?? undefined
     this.#context?.setTransform(density, 0, 0, density, 0, 0)
-    this.#middle  = (deck + under) / 2
-    this.#shade   = this.#context?.createLinearGradient(0, deck, 0, under)
-    this.#stars   = {
-      x : Float32Array.from(strip.stars, ({ u }) => u * width),
-      y : Float32Array.from(strip.stars, ({ v }) => STAR.top + v * (deck - STAR.under))
+    this.#middle = (deck + under) / 2
+    this.#shade = this.#context?.createLinearGradient(0, deck, 0, under)
+    this.#stars = {
+      x: Float32Array.from(strip.stars, ({ u }) => u * width),
+      y: Float32Array.from(strip.stars, ({ v }) => STAR.top + v * (deck - STAR.under))
     }
-    this.#cloud   = {
-      thick : Float32Array.from(columns, (x) => {
-        const minute = Math.round(x / width * DAY_MINUTES)
-        const cap    = smoothstep((x - ends[0]) / CLOUD.cap) * smoothstep((ends[1] - x) / CLOUD.cap)
+    this.#cloud = {
+      thick: Float32Array.from(columns, x => {
+        const minute = Math.round((x / width) * DAY_MINUTES)
+        const cap = smoothstep((x - ends[0]) / CLOUD.cap) * smoothstep((ends[1] - x) / CLOUD.cap)
 
         return (1 - (day.factors[minute] ?? 1)) * 2 * (under - deck) * cap
       }),
-      x     : Float32Array.from(columns)
+      x: Float32Array.from(columns)
     }
 
     for (const [index, color] of CLOUD.shades.entries()) this.#shade?.addColorStop(index, color)
@@ -158,35 +163,37 @@ class StripSky {
  * keeping the card at one end of the scene clear of the beam.
  */
 class StripScene {
-  readonly id      = useId()
-  readonly root    = shallowRef<HTMLElement>()
-  readonly slider  : PlotSlider
-  readonly speech  = new Speech(this.root)
-  readonly stage   = shallowRef<HTMLElement>()
-  #card            : HTMLElement | undefined
-  #end             : 'left' | 'right' = 'right'
-  readonly #facts  = useFrontFacts()
-  readonly #glide  : Glide
-  #glows           : HTMLElement[] = []
+  readonly id = useId()
+  readonly root = shallowRef<HTMLElement>()
+  readonly slider: PlotSlider
+  readonly speech = new Speech(this.root)
+  readonly stage = shallowRef<HTMLElement>()
+  #card: HTMLElement | undefined
+  #end: 'left' | 'right' = 'right'
+  readonly #facts = useFrontFacts()
+  readonly #glide: Glide
+  #glows: HTMLElement[] = []
   readonly #minute = useFrontMinute()
-  #readout         : Readout | undefined
-  readonly #sky    = new StripSky()
-  #sun             : HTMLElement | undefined
-  #width           = 0
+  #readout: Readout | undefined
+  readonly #sky = new StripSky()
+  #sun: HTMLElement | undefined
+  #width = 0
 
   constructor() {
-    this.#glide = new Glide(this.#minute.value, this.root, noop, (minute) => { this.#minute.value = minute })
+    this.#glide = new Glide(this.#minute.value, this.root, noop, minute => {
+      this.#minute.value = minute
+    })
     this.slider = new PlotSlider({
-      count : DAY_MINUTES + 1,
-      label : `Minute of ${date}`,
-      page  : 60,
-      set   : (minute, eased) => this.#glide.move(minute, eased),
-      text  : (minute) => {
+      count: DAY_MINUTES + 1,
+      label: `Minute of ${date}`,
+      page: 60,
+      set: (minute, eased) => this.#glide.move(minute, eased),
+      text: minute => {
         const { clear, reading, sun, time } = this.#facts[minute]!
 
         return `${time}, sun at ${sun}, clear sky ${clear} lux, forecast ${reading} lux`
       },
-      value : () => Math.round(this.#minute.value)
+      value: () => Math.round(this.#minute.value)
     })
 
     onMounted(() => this.#mount())
@@ -198,12 +205,17 @@ class StripScene {
    * end, so the card never sits under the beam and never swaps back and forth.
    */
   #dock(minute: number): void {
-    const card  = this.#card!.offsetWidth
-    const x     = minute / DAY_MINUTES * this.#width
+    const card = this.#card!.offsetWidth
+    const x = (minute / DAY_MINUTES) * this.#width
     const right = this.#width - card - CARD.gap
-    const end   = this.#end === 'right'
-      ? x > right - CARD.near ? 'left' : 'right'
-      : x < card + CARD.reach ? 'right' : 'left'
+    const end =
+      this.#end === 'right'
+        ? x > right - CARD.near
+          ? 'left'
+          : 'right'
+        : x < card + CARD.reach
+          ? 'right'
+          : 'left'
 
     if (end === this.#end) return
 
@@ -213,7 +225,7 @@ class StripScene {
 
   #draw(at: number): void {
     const minute = Math.round(at)
-    const facts  = this.#facts[minute]!
+    const facts = this.#facts[minute]!
 
     this.stage.value!.style.setProperty('--at', ats[minute]!)
 
@@ -222,23 +234,25 @@ class StripScene {
     this.#sun!.toggleAttribute('data-down', day.altitudes[minute]! < TWILIGHT.sunset)
     this.#readout!.write(facts)
     this.#dock(minute)
-    this.speech.say(`${facts.time}, ${facts.phase.toLowerCase()}, clear sky ${facts.clear} lux, `
-                  + `forecast ${facts.reading} lux`)
+    this.speech.say(
+      `${facts.time}, ${facts.phase.toLowerCase()}, clear sky ${facts.clear} lux, ` +
+        `forecast ${facts.reading} lux`
+    )
   }
 
   #mount(): void {
-    const stage  = this.stage.value!
+    const stage = this.stage.value!
     const canvas = stage.querySelector('canvas')!
-    const clock  = new FrameClock(stage, (now) => {
+    const clock = new FrameClock(stage, now => {
       this.#sky.paint(now)
 
       return true
     })
 
-    this.#card    = this.root.value!.querySelector<HTMLElement>('.day-strip-card')!
-    this.#glows   = [...stage.querySelectorAll<HTMLElement>('.day-strip-glow')]
+    this.#card = this.root.value!.querySelector<HTMLElement>('.day-strip-card')!
+    this.#glows = [...stage.querySelectorAll<HTMLElement>('.day-strip-glow')]
     this.#readout = new Readout(this.#card)
-    this.#sun     = stage.querySelector<HTMLElement>('.day-strip-sun')!
+    this.#sun = stage.querySelector<HTMLElement>('.day-strip-sun')!
 
     useResizeObserver(stage, ([entry]) => {
       const { height, width } = entry!.contentRect
@@ -249,7 +263,7 @@ class StripScene {
       stage.toggleAttribute('data-painted', true)
       this.#draw(this.#minute.value)
     })
-    watch(this.#minute, (minute) => this.#draw(minute))
+    watch(this.#minute, minute => this.#draw(minute))
     clock.start()
   }
 }
@@ -263,8 +277,8 @@ export const DayStrip = defineComponent({
   name: 'DayStrip',
   setup() {
     const scene = new StripScene()
-    const at    = useFrontFacts()[day.noon]!
-    const id    = (name: string) => `${scene.id}-${name}`
+    const at = useFrontFacts()[day.noon]!
+    const id = (name: string) => `${scene.id}-${name}`
 
     return () => (
       <figure class="widget day-strip my-0" ref={scene.root}>
@@ -340,15 +354,19 @@ export const DayStrip = defineComponent({
 
 function card(at: Facts): VNode {
   const level = 'day-strip-level grid justify-items-start gap-0.75'
-  const unit  = (text: string) => <span class="font-mono text-[0.6875rem]/none text-muted">{text}</span>
-  const sign  = (fact: 'beyond' | null, mark: string) => (
-    <span class="mr-0.75 font-mono text-[1em]/none font-semibold" data-fact={fact ?? undefined}>{mark}</span>
+  const unit = (text: string) => <span class="font-mono text-[0.6875rem]/none text-muted">{text}</span>
+  const sign = (fact: 'beyond' | null, mark: string) => (
+    <span class="mr-0.75 font-mono text-[1em]/none font-semibold" data-fact={fact ?? undefined}>
+      {mark}
+    </span>
   )
 
   return (
     <div aria-hidden class="day-strip-card group" data-end="right">
       <span class="day-strip-level day-strip-head flex items-baseline justify-between gap-2">
-        <b class="widget-time" data-fact="time">{at.time}</b>
+        <b class="widget-time" data-fact="time">
+          {at.time}
+        </b>
         <span class="font-mono text-[0.6875rem]/none text-muted tabular-nums">
           Sun <span data-fact="sun">{at.sun}</span>
         </span>
@@ -356,19 +374,25 @@ function card(at: Facts): VNode {
       <span class={[level, 'day-strip-sky']}>
         <span class={[FACE, 'text-muted']}>Clear sky</span>
         <span class={FIGURE}>
-          {sign('beyond', at.beyond)}<span data-fact="clear">{at.clear}</span>{unit(' lux')}
+          {sign('beyond', at.beyond)}
+          <span data-fact="clear">{at.clear}</span>
+          {unit(' lux')}
         </span>
       </span>
       <span class={[level, 'day-strip-deck']}>
         <span class={[FACE, 'text-muted']}>Cloud factor</span>
         <span class={FIGURE}>
-          {sign(null, '×')}<span data-fact="factor">{at.factor ?? '1'}</span>
+          {sign(null, '×')}
+          <span data-fact="factor">{at.factor ?? '1'}</span>
           <span class="hidden group-data-assumed:inline">{unit(' assumed')}</span>
         </span>
       </span>
       <span class={[level, 'day-strip-under']}>
         <span class={[FACE, 'text-muted']}>Forecast</span>
-        <span class={FIGURE}><span data-fact="reading">{at.reading}</span>{unit(' lux')}</span>
+        <span class={FIGURE}>
+          <span data-fact="reading">{at.reading}</span>
+          {unit(' lux')}
+        </span>
       </span>
     </div>
   )
@@ -418,7 +442,7 @@ function lane(): VNode {
 }
 
 function percent(minute: number): string {
-  return `${(minute / DAY_MINUTES * 100).toFixed(3)}%`
+  return `${((minute / DAY_MINUTES) * 100).toFixed(3)}%`
 }
 
 function puff(x: number, length: number): number {
@@ -435,7 +459,7 @@ function scale(): VNode {
 
   return (
     <div class="relative h-7">
-      {...range(0, DAY_MINUTES + 1, HOUR_MINUTES).map((minute) => (
+      {...range(0, DAY_MINUTES + 1, HOUR_MINUTES).map(minute => (
         <i
           class={[
             'absolute top-0 w-px -translate-x-1/2',

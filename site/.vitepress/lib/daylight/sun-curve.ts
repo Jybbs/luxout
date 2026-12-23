@@ -1,64 +1,64 @@
 import { line } from 'd3-shape'
 
-import { TWILIGHT }                   from '../../../../src/daylight/clear-sky.ts'
-import { DAY_MINUTES }                from './clock.ts'
+import { TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
+import { DAY_MINUTES } from './clock.ts'
 import { formatClock, formatDegrees } from './format.ts'
-import { tenth }                      from './tenth.ts'
+import { tenth } from './tenth.ts'
 
 /**
  * One day of the year The Sun's Path draws, each minute on the local clock.
  */
 export interface SunDay {
-  readonly altitudes : readonly number[]  // Degrees, one sample every `SUN_GRID` minutes
-  readonly peak      : { readonly altitude: number, readonly minute: number }
-  readonly rise      : number
-  readonly set       : number
+  readonly altitudes: readonly number[] // Degrees, one sample every `SUN_GRID` minutes
+  readonly peak: { readonly altitude: number; readonly minute: number }
+  readonly rise: number
+  readonly set: number
 }
 
 /**
  * The sizes one layout of The Sun's Path holds, in the units of its `viewBox`.
  */
 interface SunSizes {
-  readonly disc    : number
-  readonly glow    : number
-  readonly height  : number
-  readonly horizon : number
-  readonly left    : number
-  readonly right   : number
-  readonly top     : number
-  readonly width   : number
+  readonly disc: number
+  readonly glow: number
+  readonly height: number
+  readonly horizon: number
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly width: number
 }
 
-export const SUN_GRID    = 30  // Minutes between a day's samples
+export const SUN_GRID = 30 // Minutes between a day's samples
 export const SUNSET_WORD = '−5/6°'
-const curve              = line<number>()
+const curve = line<number>()
   .digits(1)
   .x((_, index) => index * SUN_GRID)
-  .y((altitude) => -altitude)
+  .y(altitude => -altitude)
 
 /**
  * One size The Sun's Path draws at, placing the clock across it and the sun's
  * altitude up it.
  */
 export class SunLayout {
-  readonly disc    : number
-  readonly glow    : number
-  readonly height  : number
-  readonly horizon : number
-  readonly left    : number
-  readonly right   : number
-  readonly top     : number
-  readonly width   : number
+  readonly disc: number
+  readonly glow: number
+  readonly height: number
+  readonly horizon: number
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly width: number
 
   constructor(sizes: SunSizes) {
-    this.disc    = sizes.disc
-    this.glow    = sizes.glow
-    this.height  = sizes.height
+    this.disc = sizes.disc
+    this.glow = sizes.glow
+    this.height = sizes.height
     this.horizon = sizes.horizon
-    this.left    = sizes.left
-    this.right   = sizes.right
-    this.top     = sizes.top
-    this.width   = sizes.width
+    this.left = sizes.left
+    this.right = sizes.right
+    this.top = sizes.top
+    this.width = sizes.width
   }
 
   /**
@@ -93,14 +93,14 @@ export class SunLayout {
    * Finds the horizontal position of `minute` of the clock.
    */
   xOf(minute: number): number {
-    return tenth(this.left + (this.right - this.left) * minute / DAY_MINUTES)
+    return tenth(this.left + ((this.right - this.left) * minute) / DAY_MINUTES)
   }
 
   /**
    * Finds the vertical position of `altitude`.
    */
   yOf(altitude: number): number {
-    return tenth(this.horizon - (this.horizon - this.top) * altitude / 90)
+    return tenth(this.horizon - ((this.horizon - this.top) * altitude) / 90)
   }
 }
 
@@ -118,9 +118,9 @@ function where(altitude: number): string {
  * the two samples around it, so the sun stands on the curve drawn through them.
  */
 export function altitudeOn({ altitudes }: SunDay, minute: number): number {
-  const at    = minute / SUN_GRID
+  const at = minute / SUN_GRID
   const index = Math.floor(at)
-  const low   = altitudes[index]!
+  const low = altitudes[index]!
 
   return low + (altitudes[index + 1]! - low) * (at - index)
 }

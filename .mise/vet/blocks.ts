@@ -4,8 +4,8 @@ import type { Block } from './homebridge.ts'
  * The fields of `config.schema.json` the blocks are drawn from.
  */
 export interface PluginSchema {
-  pluginAlias : string
-  schema      : { properties?: Record<string, Property>, required?: string[] }
+  pluginAlias: string
+  schema: { properties?: Record<string, Property>; required?: string[] }
 }
 
 /**
@@ -13,37 +13,37 @@ export interface PluginSchema {
  * value reads.
  */
 interface Property {
-  default?    : unknown
-  enum?       : unknown[]
-  examples?   : unknown[]
-  format?     : string
-  items?      : Property
-  maxLength?  : number
-  maximum?    : number
-  minLength?  : number
-  minimum?    : number
-  oneOf?      : { const?: unknown, enum?: unknown[] }[]
-  pattern?    : string
-  properties? : Record<string, Property>
-  required?   : boolean | string[]
-  type?       : string
+  default?: unknown
+  enum?: unknown[]
+  examples?: unknown[]
+  format?: string
+  items?: Property
+  maxLength?: number
+  maximum?: number
+  minLength?: number
+  minimum?: number
+  oneOf?: { const?: unknown; enum?: unknown[] }[]
+  pattern?: string
+  properties?: Record<string, Property>
+  required?: boolean | string[]
+  type?: string
 }
 
 /**
  * The value the checks give a string of each JSON Schema `format` they know.
  */
 const FORMATS: Record<string, string> = {
-  date       : '2024-01-01',
-  email      : 'test@example.com',
-  hostname   : 'example.com',
-  ipv4       : '192.168.1.100',
-  ipv6       : '::1',
-  mac        : 'AA:BB:CC:DD:EE:FF',
-  macaddress : 'AA:BB:CC:DD:EE:FF',
-  time       : '12:00:00',
-  uri        : 'https://example.com',
-  url        : 'https://example.com',
-  uuid       : '123e4567-e89b-12d3-a456-426614174000'
+  date: '2024-01-01',
+  email: 'test@example.com',
+  hostname: 'example.com',
+  ipv4: '192.168.1.100',
+  ipv6: '::1',
+  mac: 'AA:BB:CC:DD:EE:FF',
+  macaddress: 'AA:BB:CC:DD:EE:FF',
+  time: '12:00:00',
+  uri: 'https://example.com',
+  url: 'https://example.com',
+  uuid: '123e4567-e89b-12d3-a456-426614174000'
 }
 /**
  * The value the checks give a number where the pattern matches its key, the
@@ -73,8 +73,8 @@ const TEXTS: [RegExp, string][] = [
  * as Homebridge's verification checks value it.
  */
 class Field {
-  readonly key       : string
-  readonly #property : Property
+  readonly key: string
+  readonly #property: Property
 
   /**
    * Builds a field for each key `properties` declares, in the order it lists
@@ -85,7 +85,7 @@ class Field {
   }
 
   constructor(key: string, property: Property) {
-    this.key       = key
+    this.key = key
     this.#property = property
   }
 
@@ -99,14 +99,20 @@ class Field {
     if (value !== undefined) return value
 
     switch (type) {
-      case 'array'   : return items ? [new Field('item', items).full] : []
-      case 'boolean' : return !/debug|verbose/i.test(this.key) && /enable|active/i.test(this.key)
-      case 'integer' :
-      case 'number'  : return this.#named(NUMBERS) ?? (minimum || maximum || 1)
-      case 'object'  : return block(Field.all(properties), 'full')
-      case 'string'  : return this.#text
-      case undefined :
-      default        : return null
+      case 'array':
+        return items ? [new Field('item', items).full] : []
+      case 'boolean':
+        return !/debug|verbose/i.test(this.key) && /enable|active/i.test(this.key)
+      case 'integer':
+      case 'number':
+        return this.#named(NUMBERS) ?? (minimum || maximum || 1)
+      case 'object':
+        return block(Field.all(properties), 'full')
+      case 'string':
+        return this.#text
+      case undefined:
+      default:
+        return null
     }
   }
 
@@ -120,14 +126,20 @@ class Field {
     if (value !== undefined) return value
 
     switch (this.#property.type) {
-      case 'array'   : return []
-      case 'boolean' : return false
-      case 'integer' :
-      case 'number'  : return this.#property.minimum || 1
-      case 'object'  : return {}
-      case 'string'  : return this.#text
-      case undefined :
-      default        : return null
+      case 'array':
+        return []
+      case 'boolean':
+        return false
+      case 'integer':
+      case 'number':
+        return this.#property.minimum || 1
+      case 'object':
+        return {}
+      case 'string':
+        return this.#text
+      case undefined:
+      default:
+        return null
     }
   }
 
@@ -148,9 +160,10 @@ class Field {
     if (option !== undefined) return option
 
     const format = this.#property.format?.toLowerCase() ?? ''
-    const value  = format === 'date-time'
-                 ? new Date().toISOString()
-                 : FORMATS[format] ?? this.#named(TEXTS) ?? 'test-value'
+    const value =
+      format === 'date-time'
+        ? new Date().toISOString()
+        : (FORMATS[format] ?? this.#named(TEXTS) ?? 'test-value')
 
     return pattern ? value : value.padEnd(minLength, '0123456789abcdef').slice(0, maxLength)
   }
@@ -161,9 +174,9 @@ class Field {
    */
   #declared(...also: unknown[]): unknown {
     const { default: fallback, oneOf = [] } = this.#property
-    const [option]                          = oneOf
+    const [option] = oneOf
 
-    return [fallback, ...also, option?.enum?.[0], option?.const].find((value) => value !== undefined)
+    return [fallback, ...also, option?.enum?.[0], option?.const].find(value => value !== undefined)
   }
 
   #named<T>(table: [RegExp, T][]): T | undefined {
@@ -172,7 +185,7 @@ class Field {
 }
 
 function block(fields: Field[], value: 'full' | 'minimal'): Block {
-  return Object.fromEntries(fields.map((field) => [field.key, field[value]]))
+  return Object.fromEntries(fields.map(field => [field.key, field[value]]))
 }
 
 /**
@@ -184,12 +197,12 @@ function block(fields: Field[], value: 'full' | 'minimal'): Block {
  *   key `required` lists or a property marks required, both beside the
  *   `platform` that `pluginAlias` names.
  */
-export function blocks({ pluginAlias, schema }: PluginSchema): { full: Block, minimal: Block } {
+export function blocks({ pluginAlias, schema }: PluginSchema): { full: Block; minimal: Block } {
   const fields = Field.all(schema.properties).filter(({ key }) => key !== 'platform')
-  const needed = fields.filter((field) => field.required || schema.required?.includes(field.key))
+  const needed = fields.filter(field => field.required || schema.required?.includes(field.key))
 
   return {
-    full    : { platform: pluginAlias, ...block(fields, 'full') },
-    minimal : { platform: pluginAlias, ...block(needed, 'minimal') }
+    full: { platform: pluginAlias, ...block(fields, 'full') },
+    minimal: { platform: pluginAlias, ...block(needed, 'minimal') }
   }
 }

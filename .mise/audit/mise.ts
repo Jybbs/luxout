@@ -1,6 +1,6 @@
-import type { Audit }                    from './audit.ts'
-import { TomlFile }                      from './files.ts'
-import { Finding }                       from './finding.ts'
+import type { Audit } from './audit.ts'
+import { TomlFile } from './files.ts'
+import { Finding } from './finding.ts'
 import { type PackageManifest, numeric } from './package.ts'
 
 export const CONFIG = '.mise/config.toml'
@@ -25,16 +25,16 @@ export class MiseConfig {
 
     if (!pin) return []
 
-    const floor   = manifest.floors.toSorted(numeric.compare).at(-1)
+    const floor = manifest.floors.toSorted(numeric.compare).at(-1)
     const release = String(pin.value)
 
-    const inside = floor                           !== undefined
-                && manifest.floor(release)         === floor
-                && numeric.compare(release, floor)  >= 0
+    const inside =
+      floor !== undefined && manifest.floor(release) === floor && numeric.compare(release, floor) >= 0
 
-    const message = floor === undefined
-                  ? `\`engines\` admits no caret range for Node ${release} to sit inside`
-                  : `Node ${release} sits outside ^${floor}, the newest line \`engines\` admits`
+    const message =
+      floor === undefined
+        ? `\`engines\` admits no caret range for Node ${release} to sit inside`
+        : `Node ${release} sits outside ^${floor}, the newest line \`engines\` admits`
 
     return inside ? [] : [new Finding(message, pin, 'Node pin')]
   }

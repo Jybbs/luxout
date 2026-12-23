@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir }                                  from 'node:os'
-import { dirname, join }                           from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 
 import { test as base } from 'vitest'
 
@@ -13,8 +13,10 @@ export const test = base.extend('scratch', async ({ onTestFinished }) => {
 })
 
 export async function plant(root: string, files: Record<string, string>): Promise<void> {
-  await Promise.all(Object.entries(files).map(async ([file, text]) => {
-    await mkdir(dirname(join(root, file)), { recursive: true })
-    await writeFile(join(root, file), text)
-  }))
+  await Promise.all(
+    Object.entries(files).map(async ([file, text]) => {
+      await mkdir(dirname(join(root, file)), { recursive: true })
+      await writeFile(join(root, file), text)
+    })
+  )
 }
