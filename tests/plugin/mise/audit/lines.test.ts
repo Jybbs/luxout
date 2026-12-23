@@ -32,7 +32,11 @@ it.each([
   { name: 'a glob in a template literal', row: `  \`${'a*/'.repeat(40)}\`,` },
   { name: 'a glob of braces alone', row: `  '${'src/{a,b}/'.repeat(12)}index.ts',` },
   { name: 'an import of one name', row: `import { Name } from '${'../'.repeat(40)}name.ts'` },
-  { name: 'an import of one renamed name', row: `import { Name as Other } from '${'../'.repeat(40)}name.ts'` }
+  {
+    name: 'an import of one renamed name',
+    row: `import { Name as Other } from '${'../'.repeat(40)}name.ts'`
+  },
+  { name: 'an import of one type', row: `import type { Name } from '${'../'.repeat(40)}name.ts'` }
 ])('leaves out a row holding nothing but $name', ({ row }) => {
   expect(lines(row)).toEqual([])
 })
@@ -47,7 +51,8 @@ it.each([
   { name: 'a template literal holding a substitution', row: `  \`\${root}/${'a/'.repeat(55)}*\`,` },
   { name: 'a path holding a placeholder in braces', row: `  'repos/{owner}/{repo}/${'a'.repeat(100)}',` },
   { name: 'a string with no glob character', row: `'${'a/'.repeat(60)}'` },
-  { name: 'an import of two names', row: `import { A, B } from '${'../'.repeat(40)}name.ts'` }
+  { name: 'an import of two names', row: `import { A, B } from '${'../'.repeat(40)}name.ts'` },
+  { name: 'an import a comment follows', row: `import { A } from './a.ts' // ${'a'.repeat(100)}` }
 ])('reports a row holding $name past the budget', ({ row }) => {
   expect(lines(row)).toHaveLength(1)
 })

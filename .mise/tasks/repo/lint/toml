@@ -1,7 +1,5 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE description = "Check the syntax and formatting of tracked TOML files with Taplo, showing differences without writing them"
-#MISE sources     = ["@group:repository"]
-
 tracked_toml() {
   git ls-files -z -- '*.toml' | xargs -0 taplo "$@"
 }
