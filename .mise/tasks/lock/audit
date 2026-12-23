@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Fail on an advisory against a tool `.mise/config.toml` pins or a package any `bun.lock` holds, save each one `AUDIT_ACCEPT` names for one package in one lockfile, on a pinned tool `mise audit` leaves unchecked, and on an `AUDIT_IGNORE` entry whose advisory has gained a patched release"
+#MISE description = "Fail on an advisory against a tool `.mise/config.toml` pins or a package any `bun.lock` holds, save each one `AUDIT_ACCEPT` names for one package in one lockfile, on a pinned tool `mise audit` leaves unchecked, on an `AUDIT_ACCEPT` entry that matches no advisory, and on an `AUDIT_IGNORE` entry whose advisory has gained a patched release"
 
 source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
 
@@ -88,22 +88,31 @@ messages=$(
     --arg accepted "$accepted" \
     --argjson ids "$ids" \
     --argjson patches "$patches" \
+    --argjson status "$status" \
     --raw-output \
     '
-      .[]
-      | select(IN(.key; $accepted | split("\n")[]) | not)
-      | (.id // "") as $id
-      | ($id | IN($ids[])) as $ignored
-      | (.patched // $patches[$id] // "") as $patched
-      | if .source == "unchecked" then
-          "`mise audit` leaves \(.where) unchecked, so no advisory lookup covers it"
-        elif $ignored and $patched == "" then empty
-        elif $ignored then
-          "`\(.id)` has a patched release, so delete it from `AUDIT_IGNORE`"
-          + " in .mise/config.toml and lift to \($patched)"
-        else
-          "`\(.id)` advises against \(.where), \(.detail)"
-        end
+      ($accepted | split("\n")) as $keys
+      | (
+          .[]
+          | select(IN(.key; $keys[]) | not)
+          | (.id // "") as $id
+          | ($id | IN($ids[])) as $ignored
+          | (.patched // $patches[$id] // "") as $patched
+          | if .source == "unchecked" then
+              "`mise audit` leaves \(.where) unchecked, so no advisory lookup covers it"
+            elif $ignored and $patched == "" then empty
+            elif $ignored then
+              "`\(.id)` has a patched release, so delete it from `AUDIT_IGNORE`"
+              + " in .mise/config.toml and lift to \($patched)"
+            else
+              "`\(.id)` advises against \(.where), \(.detail)"
+            end
+        ),
+        (
+          select($status == 0)
+          | ($keys - map(.key // empty))[]
+          | "`\(.)` matches no advisory, so delete it from `AUDIT_ACCEPT` in .mise/config.toml"
+        )
     ' <<<"$rows"
 )
 
