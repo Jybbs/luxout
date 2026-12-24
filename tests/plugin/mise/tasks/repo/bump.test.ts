@@ -63,12 +63,30 @@ describe.concurrent('repo:bump', () => {
     }
   )
 
-  test.for(['--minor', '--major --patch'])(
+  test('moves only the version of the manifest to the exact one given', async ({ expect, scratch }) => {
+    expect(await bump(scratch, ['0.10.0'])).toMatchObject({ status: 0, stderr: '', stdout: 'v0.10.0\n' })
+    expect(await readFile(join(scratch, 'package.json'), 'utf8')).toBe(MANIFEST.replace('0.1.0', '0.10.0'))
+  })
+
+  test.for(['--minor', '--major --patch', 'v0.2.0', '0.2', '0.02.0', '0.2.0-rc.1'])(
     'fails leaving the version where it stands on `%s`',
-    async (flags, { expect, scratch }) => {
-      expect(await bump(scratch, flags.split(' '))).toMatchObject({
+    async (words, { expect, scratch }) => {
+      expect(await bump(scratch, words.split(' '))).toMatchObject({
         status: 2,
-        stderr: `\`${flags}\` is no flag \`repo:bump\` takes, which are \`--major\` and \`--patch\`\n`,
+        stderr:
+          `\`${words}\` is no flag or version \`repo:bump\` takes, which are ` +
+          '`--major`, `--patch`, and a version such as `0.2.1`\n',
+        version: '0.1.0'
+      })
+    }
+  )
+
+  test.for(['0.1.0', '0.0.9'])(
+    'refuses `%s`, which is not above the present version',
+    async (version, { expect, scratch }) => {
+      expect(await bump(scratch, [version])).toMatchObject({
+        status: 2,
+        stderr: `\`${version}\` is no version above \`0.1.0\`, the one \`package.json\` names\n`,
         version: '0.1.0'
       })
     }

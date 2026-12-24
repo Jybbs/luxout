@@ -1,6 +1,6 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "bump"
-#MISE description = "Move the `version` in `package.json` to the next minor release through `npm version`, making no commit or tag, to the next patch under `--patch` or the next major under `--major`, or to the version given, changing no other byte of the manifest"
+#MISE description = "Move the `version` in `package.json` to the next minor release through `npm version`, making no commit or tag, to the next patch under `--patch` or the next major under `--major`, or to the version given above the present one, changing no other byte of the manifest"
 
 case "$*" in
   "")      part=minor ;;
@@ -14,6 +14,12 @@ case "$*" in
     fi
 
     current=$(jq --raw-output .version package.json)
+    highest=$(printf '%s\n' "$current" "$*" | sort --version-sort | tail -n 1)
+    if [[ "$*" == "$current" || "$highest" != "$*" ]]; then
+      echo "\`$*\` is no version above \`$current\`, the one \`package.json\` names" >&2
+      exit 2
+    fi
+
     from="\"version\": \"$current\""
     to="\"version\": \"$*\""
     manifest=$(<package.json)
