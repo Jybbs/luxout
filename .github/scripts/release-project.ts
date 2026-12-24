@@ -96,7 +96,10 @@ const driftOf = async (gh: Gh, root: string) => {
     }
   }
   const rulesets = `${REPOSITORY}/rulesets`
-  const listed = await jsonOf<{ id: number; name: string }[]>(gh, ['api', `${rulesets}?includes_parents=false`])
+  const listed = await jsonOf<{ id: number; name: string }[]>(gh, [
+    'api',
+    `${rulesets}?includes_parents=false`
+  ])
   for await (const file of new Bun.Glob('.github/rulesets/*.json').scan({ cwd: root, dot: true })) {
     const ruleset = (await Bun.file(join(root, file)).json()) as { name: string }
     const id = listed.find(each => each.name === ruleset.name)?.id

@@ -129,9 +129,10 @@ const ghOf =
       [`${listed}/milestones?state=all`]: () => [world.milestones],
       [`${listed}/dependabot/alerts?state=open`]: () => [world.alerts],
       [`${listed}/issues?milestone=2&state=open`]: () => [world.items],
-      [`api -H Accept: application/vnd.github.raw+json ${API}/contents/package.json?ref=${world.head}`]: () => ({
-        version: world.version
-      }),
+      [`api -H Accept: application/vnd.github.raw+json ${API}/contents/package.json?ref=${world.head}`]:
+        () => ({
+          version: world.version
+        }),
       [`api -H Accept: application/vnd.github.raw+json ${API}/contents/package.json?ref=${BUMPED}`]: () => ({
         version: world.branch?.version
       }),
@@ -225,6 +226,7 @@ const ghOf =
 const projectOf = (world: World): release.Project => ({
   ...PROJECT,
   checks: [{ pass: 'GitHub matches.', problems: async () => world.drift, step: 'settings' }],
+  confirms: [],
   ...world.project
 })
 
@@ -518,7 +520,11 @@ describe('release', () => {
     expect([code, last.say.includes('later steps are owed')]).toEqual([13, true])
     Object.assign(world, { broken: '', project: {} })
     const named = /mise release (.+)\.$/.exec(last.say)![1]!.replace('<version>', '0.2.1').split(' ')
-    expect([(await run(world, named)).code, world.items, world.milestones[0]!.state]).toEqual([0, [], 'closed'])
+    expect([(await run(world, named)).code, world.items, world.milestones[0]!.state]).toEqual([
+      0,
+      [],
+      'closed'
+    ])
     expect(world.pulls.map(pull => pull.html_url)).toEqual([PULL_URL])
   })
 
@@ -1134,7 +1140,7 @@ describe('release --next', () => {
       head: BRANCH,
       title: '[12] Number the next release `0.2.1`'
     })
-    expect(pull!.body).toContain('### 🥾 Quick Summary\n\n🥾 Numbers the next release `0.2.1`')
+    expect(pull!.body).toContain('### 🔆 Quick Summary\n\nNumbers the next release `0.2.1`')
     expect(pull!.body).toContain('### 🧵 Related Issues\n\n- Closes #12\n')
     expect(pull!.body).not.toContain('<!--')
     expect(patch).toEqual({ assignees: ['releaser'], labels: ['🗜️ build'] })
@@ -1505,7 +1511,9 @@ describe('release --next', () => {
     const approval = await approvalOf(world, args)
     const { code, last } = await run(world, approval, undefined, true, ask)
     expect([code, writesOf(world)]).toEqual([0, []])
-    expect(last.say).toBe('0.2.0 is released. The version bump is still owed: run mise release --next <version>.')
+    expect(last.say).toBe(
+      '0.2.0 is released. The version bump is still owed: run mise release --next <version>.'
+    )
   })
 
   it('names every write of a rehearsal and sends none', async () => {

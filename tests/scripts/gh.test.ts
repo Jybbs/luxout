@@ -34,7 +34,9 @@ describe('outputOf', () => {
     expect(outputOf(github.answer(0, 'out\n'), ['bun', 'info'])).toBe('out\n'))
 
   it('throws with the command and its standard error where it exits nonzero', () =>
-    expect(() => outputOf(github.answer(2, '', 'boom\n'), ['bun', 'info'])).toThrow(/^bun info failed with boom$/))
+    expect(() => outputOf(github.answer(2, '', 'boom\n'), ['bun', 'info'])).toThrow(
+      /^bun info failed with boom$/
+    ))
 })
 
 describe('stdoutOf', () => {

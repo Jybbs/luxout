@@ -65,9 +65,7 @@ const live = async (changed: Record<string, Answer> = {}): Promise<Gh> => {
     }),
     [`${API}/automated-security-fixes`]: github.missing(),
     [`${API}/vulnerability-alerts`]: github.answer(),
-    [`${API}/rulesets?includes_parents=false`]: github.found(
-      rulesets.map(({ name }, id) => ({ id, name }))
-    ),
+    [`${API}/rulesets?includes_parents=false`]: github.found(rulesets.map(({ name }, id) => ({ id, name }))),
     ...Object.fromEntries(rulesets.map((body, id) => [`${API}/rulesets/${id}`, github.found(body)])),
     ...changed
   }
@@ -226,6 +224,11 @@ describe('the record', () => {
     for (const heading of Object.keys(PROJECT.bump.sections('0.2.1'))) {
       expect(template).toContain(` ${heading}\n`)
     }
+  })
+
+  it('labels the bump with a label the repository declares', async () => {
+    const labels = Bun.TOML.parse(await Bun.file(join(ROOT, '.github/labels.toml')).text())
+    expect(Object.keys(labels)).toContain(PROJECT.bump.label)
   })
 
   it('leaves the milestone of a bump to its line, so a patch takes none', () => {
