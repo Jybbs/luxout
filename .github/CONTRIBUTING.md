@@ -41,7 +41,7 @@ The repository holds one draft release for the next version, whose notes fill in
 
 ### Running a Release
 
-`mise release` takes the draft through to the next one. Run it from a checkout at the head of `main` with no uncommitted change to a tracked file, with `gh` signed in to an account that may write to the repository. It runs in this order, and a rerun after any stop reads from GitHub what an earlier run finished, so it repeats no write:
+`mise release` takes the draft through to the next one. Run it from a checkout at the head of `main` with no uncommitted change to a tracked file, with `gh` signed in to an account that administers the repository, since GitHub shows some of the settings it checks to no other. It runs in this order, and a rerun after any stop reads from GitHub what an earlier run finished, so it repeats no write:
 
 1. Check the draft, the version, the checkout, the workflow runs on the commit, `🔆 Draft` among them, open Dependabot alerts, the packed tarball, GitHub's live settings against the ones the repository declares, and the open items in the milestone of a minor's first release
 2. Show the draft's notes, and publish the draft at the checked commit once the notes and the commit are approved
