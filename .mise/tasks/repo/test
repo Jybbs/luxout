@@ -1,0 +1,5 @@
+#!/usr/bin/env -S bash -euo pipefail
+#MISE depends     = ["plugin:bake"]
+#MISE description = "Run the suite of the release scripts under `.github/scripts/` on Bun, passing any further arguments to Vitest"
+
+bun --no-orphans run --bun vitest run --config tests/scripts/vitest.config.ts "$@"
