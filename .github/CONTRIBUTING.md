@@ -37,7 +37,48 @@ Open `http://localhost:8581` once the log shows the UI listening, create the UI'
 
 ## Releasing
 
-The repository holds one draft release for the next version, whose notes fill in as pull requests land. Each push to `main` runs `🔆 Draft`, which also runs by hand from `main` through `workflow_dispatch`, and reads the `version` in `package.json`. Where no release carries that version, the workflow creates the draft with [generated notes](https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes), grouped by the categories in `.github/release.yml`. Where only the draft carries it, the workflow writes the notes GitHub generates now onto the draft, and where a published release already carries it, the run fails with an annotation naming `mise run bump`, so no change lands under a version already released. Each draft records `main` as the place its tag is written, so publishing it tags the commit `main` holds at that moment, and once a release publishes, `mise run bump` moves `version` in `package.json` to the next minor release, or `mise run bump --patch` and `mise run bump --major` to the next patch or major, making no commit or tag. `.github/settings.toml` turns on [immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases), so a published release's tag and files never change.
+The repository holds one draft release for the next version, whose notes fill in as pull requests land. Each push to `main` runs `🔆 Draft`, which also runs by hand from `main` through `workflow_dispatch`, and reads the `version` in `package.json`. Where no release carries that version, the workflow creates the draft with [generated notes](https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes), grouped by the categories in `.github/release.yml`. Where only the draft carries it, the workflow writes the notes GitHub generates now onto the draft, and where a published release already carries it, the run fails with an annotation naming `mise run bump`, so no change lands under a version already released. Each draft records `main` as the place its tag is written, so publishing one by hand tags the commit `main` holds at that moment. `.github/settings.toml` turns on [immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases), so a published release's tag and files never change.
+
+### Running a Release
+
+`mise release` takes the draft through to the next one. Run it from a checkout at the head of `main` with no uncommitted change to a tracked file, with `gh` signed in to an account that may write to the repository. It runs in this order, and a rerun after any stop reads from GitHub what an earlier run finished, so it repeats no write:
+
+1. Check the draft, the version, the checkout, the workflow runs on the commit, `🔆 Draft` among them, open Dependabot alerts, the packed tarball, GitHub's live settings against the ones the repository declares, and the open items in the milestone of a minor's first release
+2. Show the draft's notes, and publish the draft at the checked commit once the notes and the commit are approved
+3. Read the tag back, then take two confirming steps, meaning the Release workflow passes, and npm serves the version, which installs into a fresh directory and loads
+4. Close a minor's milestone
+5. Number the next release by filing its issue, assigned to the person running the task, opening the pull request that closes it with the bump alone, and turning on auto-merge for that pull request, so it merges once its required checks pass and `🔆 Draft` opens the next draft
+
+### Questions at a Terminal
+
+Where `main` still names the version being released and no `--next` is given, the run first asks what the next version will be, offering the next patch, or the version an open issue already numbers, which Enter takes. It later asks `Approve these notes? [y/N]` and then whether to publish the version at its commit, and any answer other than `y` or `yes` stops the run there. After a yes to publishing, the same run makes every later write without asking again. A rerun that finds the release already published asks once before it closes a milestone that is still open, unless `--publish` names the published commit and, where items move, `--approve-notes` carries the digest of the notes and those items.
+
+A confirming step that has to wait watches the workflow run it waits on, and asks `Look again?` where it still waits with no run left to watch.
+
+Without a terminal, or under `--json`, the run asks no question. It stops where an approval is due and names the arguments that give it, `--approve-notes <digest>` for the notes it showed and `--publish <commit>` for the commit.
+
+### Flags
+
+- `--next <version>` gives the next version, above the one being released, in place of the question. With neither the flag nor a terminal to ask at, the release finishes with the bump still owed, and `mise release --next <version>` pays it
+- `--dry-run` rehearses, running the checks, showing the notes, checking what it can of each later write, asking nothing, and sending nothing
+- `--defer-open` releases over open items in the milestone, which move after publishing to the next minor's milestone where one is open, and out of every milestone otherwise
+- `--json` writes each step to standard output as a line of [JSON](https://jsonlines.org/), with all other output on standard error
+- `--no-wait` stops at once where the run would wait on a workflow or on npm
+
+### Exit Codes
+
+| **Code** | **Meaning** |
+|---|---|
+| `0` | Done. A bump may still be owed where no next version was given, and the last line says so |
+| `1` | An error |
+| `2` | Bad usage |
+| `10` | Blocked, by a check or by something a person has to set right |
+| `11` | Awaiting approval, a no at a terminal included |
+| `12` | `main` moved, so run again and approve the new commit |
+| `13` | The release is out, and a later step failed or `--next` was refused |
+| `75` | Waiting on GitHub, npm, or another run in the same checkout, or a rehearsal that passed |
+
+`mise run bump` numbers the next release by itself, moving `version` in `package.json` to the next minor release, to the next patch or major under `--patch` or `--major`, or to an exact version above the present one (*`mise run bump 0.2.1`*), making no commit or tag.
 
 ## Opening an Issue
 
