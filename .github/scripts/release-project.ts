@@ -205,7 +205,8 @@ export const PROJECT: release.Project = {
       `chore(build): bump version to ${next}\n\n- Move the version in \`package.json\` to ${next}`,
 
     sections: next => ({
-      'Quick Summary': `Numbers the next release \`${next}\`, so no change lands under a version already published.`,
+      'Quick Summary':
+        `Numbers the next release \`${next}\`, so no change lands under a version ` + 'already published.',
       'Key Changes': `- \`package.json\` names \`${next}\`, so the next draft release carries that version.`
     })
   },

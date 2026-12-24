@@ -61,6 +61,15 @@ test.prop([fc.string({ maxLength: 110, unit: 'binary' })])('passes any text with
   expect(lines(text)).toEqual([])
 })
 
+it.each([
+  { file: '.github/scripts/gh.ts', found: 0 },
+  { file: '.github/scripts/release.ts', found: 0 },
+  { file: '.github/scripts/release-project.ts', found: 1 },
+  { file: 'tests/scripts/release.test.ts', found: 1 }
+])('reports $found long lines of $file', ({ file, found }) => {
+  expect(new LineBudget({ [file]: 'a'.repeat(111) }).findings).toHaveLength(found)
+})
+
 it('reports each line under the file holding it', () => {
   const long = 'a'.repeat(111)
   const findings = new LineBudget({ 'site/b.tsx': `\n${long}`, 'src/a.ts': long }).findings
