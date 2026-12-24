@@ -127,7 +127,7 @@ jobs:
           - name     : 🧪 Scripts
             packages : root
             task     : repo:test
-            tools    : bun
+            tools    : bun node
 
   plugin:
     name            : ${{ matrix.name }}
