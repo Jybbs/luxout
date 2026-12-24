@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+printf '%s\n' "$*" >>"$GH_CALLS"
+
+repository='repos/{owner}/{repo}'
+listed="api --paginate --slurp ${repository}"
+page='https://github.com/releases/0.2.0'
+draft='"body":"Notes","draft":true,"tag_name":"0.2.0","target_commitish":"main"'
+run='"conclusion":"success","databaseId":7,"status":"completed","workflowName":"Draft"'
+
+case "$*" in
+  "${listed}/releases") echo "[[{${draft},\"html_url\":\"${page}\"}]]" ;;
+  "${listed}/milestones?state=all") echo '[[]]' ;;
+  "${listed}/dependabot/alerts?state=open" | "${listed}/issues?"* | "${listed}/pulls?"*) echo '[[]]' ;;
+  "api ${repository}") echo '{"description":"A stand-in","has_discussions":false,"homepage":"example.com"}' ;;
+  "api ${repository}/topics") echo '{"names":[]}' ;;
+  "api ${repository}/rulesets?includes_parents=false") echo '[]' ;;
+  "api ${repository}/commits/main --jq .sha") git rev-parse HEAD ;;
+  *'/contents/package.json?ref='*) echo '{"version":"0.2.0"}' ;;
+  'run list '*) echo "[{${run},\"url\":\"https://github.com/runs/7\"}]" ;;
+  *'/git/ref/tags/'*)
+    echo 'gh: Not Found (HTTP 404)' >&2
+    exit 1
+    ;;
+  *)
+    echo "No stand-in for gh $*" >&2
+    exit 1
+    ;;
+esac
