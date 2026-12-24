@@ -27,8 +27,8 @@ const manifest = {
 
 /**
  * Plants a checkout declaring `manifest`, whose `plugin:pack`, a stand-in
- * `mise`, writes a tarball holding `files` under a manifest naming `version`,
- * or exits with `code`.
+ * `mise` answering that call alone, writes a tarball holding `files` under a
+ * manifest naming `version`, or exits with `code`.
  */
 const packed = async (files: string[], version = '0.2.0', code = 0) => {
   const root = await scratchOf('pack-')
@@ -36,7 +36,8 @@ const packed = async (files: string[], version = '0.2.0', code = 0) => {
   for (const file of files) await Bun.write(join(root, 'package', file), '')
   await Bun.write(join(root, 'package/package.json'), JSON.stringify({ ...manifest, version }))
   await $`tar -czf built.tgz package`.cwd(root).quiet()
-  await github.stubbed(`echo broken >&2\ncp built.tgz homebridge-luxout-0.2.0.tgz\nexit ${code}`, 'mise')
+  const pack = `echo broken >&2\ncp built.tgz homebridge-luxout-0.2.0.tgz\nexit ${code}`
+  await github.stubbed(`[ "$*" = "run plugin:pack" ] || exit 64\n${pack}`, 'mise')
   return root
 }
 
@@ -71,14 +72,16 @@ const live = async (changed: Record<string, Answer> = {}): Promise<Gh> => {
     ...Object.fromEntries(rulesets.map((body, id) => [`${API}/rulesets/${id}`, github.found(body)])),
     ...changed
   }
-  return async args => routes[args.at(-1)!] ?? github.missing()
+  return github.routed(
+    Object.fromEntries(Object.entries(routes).map(([path, held]) => [`api ${path}`, held]))
+  )
 }
 
 /**
  * What a step confirming `0.2.0` is handed, its commands answered in turn by
  * `answers` and recorded in `ran`.
  */
-const shippedOf = (answers: Answer[], ran: string[] = [], gh: Gh = github.answered()): Shipped => ({
+const shippedOf = (answers: Answer[], ran: string[] = [], gh: Gh = github.routed({})): Shipped => ({
   commit: HEAD,
   gh,
   run: async command => {
@@ -93,12 +96,12 @@ describe('the tarball check', () => {
   const whole = ['dist/index.js', 'config.schema.json']
 
   it('passes a tarball holding what the manifest declares at its version', async () => {
-    expect(await tarball!.problems(github.answered(), await packed(whole))).toEqual([])
+    expect(await tarball!.problems(github.routed({}), await packed(whole))).toEqual([])
   })
 
   it('names a declared file the tarball lacks, and a version it differs on', async () => {
     const root = await packed(['dist/index.js'], '0.1.0')
-    expect(await tarball!.problems(github.answered(), root)).toEqual([
+    expect(await tarball!.problems(github.routed({}), root)).toEqual([
       'homebridge-luxout-0.2.0.tgz holds no config.schema.json',
       'homebridge-luxout-0.2.0.tgz names 0.1.0 rather than 0.2.0'
     ])
@@ -106,7 +109,7 @@ describe('the tarball check', () => {
 
   it('reports a pack that fails', async () => {
     const root = await packed(whole, '0.2.0', 1)
-    expect(await tarball!.problems(github.answered(), root)).toEqual([
+    expect(await tarball!.problems(github.routed({}), root)).toEqual([
       '`mise run plugin:pack` failed: broken'
     ])
   })
@@ -146,8 +149,11 @@ describe('the settings check', () => {
 
 describe('the release-workflow step', () => {
   const run = { conclusion: '', databaseId: 9, headBranch: '0.2.0', status: 'queued', url: 'u' }
+  const listed =
+    `run list --workflow release.yml --commit ${HEAD} --event release ` +
+    '--json conclusion,databaseId,headBranch,status,url'
   const verdict = (...runs: object[]) =>
-    workflow!.verdict(shippedOf([], [], github.answered(0, JSON.stringify(runs))))
+    workflow!.verdict(shippedOf([], [], github.routed({ [listed]: github.found(runs) })))
 
   it('waits for the run of this tag to start', async () => {
     expect(await verdict({ ...run, headBranch: '0.1.0' })).toEqual({

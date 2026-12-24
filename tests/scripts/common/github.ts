@@ -30,6 +30,19 @@ export const found = (body: unknown) => answer(0, JSON.stringify(body))
 export const missing = () => answer(1, '', 'gh: Not Found (HTTP 404)')
 
 /**
+ * A `gh` answering only the calls `routes` lists, each under its arguments
+ * joined by spaces, and throwing on any other.
+ */
+export const routed =
+  (routes: Record<string, Answer>): Gh =>
+  async args => {
+    const line = args.join(' ')
+    const held = routes[line]
+    if (!held) throw new Error(`No stand-in for gh ${line}`)
+    return held
+  }
+
+/**
  * Puts first on `PATH`, for one test, a `command` (`gh` by default) that runs
  * the shell `script`.
  */

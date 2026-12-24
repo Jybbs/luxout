@@ -12,11 +12,11 @@ const MANIFEST = `${JSON.stringify({ name: 'luxout', version: '0.1.0' }, null, 2
 
 /**
  * Runs the task with `args` in `scratch`, a repository whose one commit holds a
- * `package.json` declaring `0.1.0`, and reads back the version it leaves, the
+ * `package.json` declaring `present`, and reads back the version it leaves, the
  * commits the repository holds, and its tags.
  */
-async function bump(scratch: string, args: string[] = []) {
-  await plant(scratch, { 'package.json': MANIFEST })
+async function bump(scratch: string, args: string[] = [], present = '0.1.0') {
+  await plant(scratch, { 'package.json': MANIFEST.replace('0.1.0', present) })
 
   const git = start(scratch)
 
@@ -81,14 +81,15 @@ describe.concurrent('repo:bump', () => {
     }
   )
 
-  test.for(['0.1.0', '0.0.9'])(
-    'refuses `%s`, which is not above the present version',
-    async (version, { expect, scratch }) => {
-      expect(await bump(scratch, [version])).toMatchObject({
-        status: 2,
-        stderr: `\`${version}\` is no version above \`0.1.0\`, the one \`package.json\` names\n`,
-        version: '0.1.0'
-      })
-    }
-  )
+  test.for([
+    { given: '0.1.0', present: '0.1.0' },
+    { given: '0.0.9', present: '0.1.0' },
+    { given: '0.9.0', present: '0.10.0' }
+  ])('refuses `$given`, which is not above `$present`', async ({ given, present }, { expect, scratch }) => {
+    expect(await bump(scratch, [given], present)).toMatchObject({
+      status: 2,
+      stderr: `\`${given}\` is no version above \`${present}\`, the one \`package.json\` names\n`,
+      version: present
+    })
+  })
 })
