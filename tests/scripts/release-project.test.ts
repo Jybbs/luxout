@@ -47,7 +47,9 @@ const packed = async (files: string[], version = '0.2.0', code = 0) => {
 const live = async (changed: Record<string, Answer> = {}): Promise<Gh> => {
   const { graphql, ...tables } = Bun.TOML.parse(
     await Bun.file(join(ROOT, '.github/settings.toml')).text()
-  ) as Record<string, Record<string, unknown>>
+  ) as Record<string, Record<string, unknown>> & {
+    graphql: { updateRepository: { hasDiscussionsEnabled: boolean } }
+  }
   const { description, homepage, keywords } = await Bun.file(join(ROOT, 'package.json')).json()
   const rulesets = await Promise.all(
     ['main', 'tags'].map(name => Bun.file(join(ROOT, `.github/rulesets/${name}.json`)).json())
@@ -57,7 +59,7 @@ const live = async (changed: Record<string, Answer> = {}): Promise<Gh> => {
     [API]: github.found({
       ...tables[API],
       description,
-      has_discussions: false,
+      has_discussions: graphql.updateRepository.hasDiscussionsEnabled,
       homepage: homepage.replace('https://', '')
     }),
     [`${API}/topics`]: github.found({
