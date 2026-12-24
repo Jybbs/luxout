@@ -227,6 +227,53 @@ describe('the record', () => {
     ])
   })
 
+  it.each([
+    [
+      'check',
+      PROJECT.checks,
+      [
+        ['tarball', 'The tarball packs, installs, and holds what `package.json` declares.'],
+        ['settings', 'GitHub matches the declared settings.']
+      ]
+    ],
+    [
+      'confirming step',
+      PROJECT.confirms,
+      [
+        ['release-workflow', 'The Release workflow passed.'],
+        ['npm', 'npm serves the release, which installs and loads.']
+      ]
+    ]
+  ])('names each %s in turn with the line it passes on', (_, entries, expected) => {
+    expect(entries.map(({ pass, step }) => [step, pass])).toEqual(expected)
+  })
+
+  it('commits a bump under the build scope, naming the version moved', () => {
+    expect(PROJECT.bump.commit('0.2.1')).toBe(
+      'chore(build): bump version to 0.2.1\n\n- Move the version in `package.json` to 0.2.1'
+    )
+  })
+
+  it('requires the version of the manifest moved and nothing else', () => {
+    expect(PROJECT.bump.body('0.2.1').split('\n')).toEqual([
+      'The version `main` names has published, so the `🔆 Draft` workflow fails on every push. ' +
+        'Moving the version to `0.2.1` lets it open the next draft.',
+      '',
+      '### Requirements',
+      '',
+      '1. Move `version` in `package.json` to `0.2.1`',
+      '2. Change nothing else'
+    ])
+  })
+
+  it('fills the sections of the pull request with the next version', () => {
+    expect(PROJECT.bump.sections('0.2.1')).toEqual({
+      'Key Changes': '- `package.json` names `0.2.1`, so the next draft release carries that version.',
+      'Quick Summary':
+        'Numbers the next release `0.2.1`, so no change lands under a version already published.'
+    })
+  })
+
   it('writes a section under headings the pull request template has', async () => {
     const template = await Bun.file(join(ROOT, PROJECT.bump.template)).text()
     for (const heading of Object.keys(PROJECT.bump.sections('0.2.1'))) {
