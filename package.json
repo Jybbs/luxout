@@ -118,7 +118,11 @@
     "ignoreDependencies": ["oxlint", "oxlint-tsgolint", "publint"],
     "project": [".mise/**/*.ts", "site/.vitepress/**/*.{css,ts,tsx}", "src/**/*.ts", "tests/**/*.ts"],
     "vitepress": { "entry": ["site/.vitepress/config.ts", "site/.vitepress/theme/index.ts"] },
-    "vitest": { "config": ["site/.vitepress/vitest.config.ts", "tests/plugin/vitest.config.ts"] },
+    "vitest": {
+      "config": [
+        "site/.vitepress/vitest.config.ts", "tests/plugin/vitest.config.ts", "tests/scripts/vitest.config.ts"
+      ]
+    },
     "vue": false
   }
 }

@@ -124,6 +124,11 @@ jobs:
             task     : repo:scour
             tools    : bun node
 
+          - name     : 🧪 Scripts
+            packages : root
+            task     : repo:test
+            tools    : bun
+
   plugin:
     name            : ${{ matrix.name }}
     if              : ${{ !github.event.pull_request.draft && needs.paths.outputs.plugin != 'false' }}

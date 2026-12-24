@@ -12,6 +12,7 @@ const CHECKS = [
   'repo:lint:format',
   'repo:lint:toml',
   'repo:lint:workflows',
+  'repo:test',
   'site:lint',
   'site:typecheck'
 ]
