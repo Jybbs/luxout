@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-import { type AtRule, type Container, type Declaration, type Rule, parse } from 'postcss'
+import { formatRgb } from 'culori'
+import { type Container, type Declaration, type Rule, parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 
@@ -15,12 +16,15 @@ import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.t
 import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
-import { SCHEMES } from '../../../../site/.vitepress/lib/theme/tokens.ts'
+import { DARK, SCHEMES, type Scheme } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
 import { vitepress } from '../../common/paths.ts'
 import { renderer } from '../../common/renderer.ts'
 
-const NAMEPLATE = '/readme/nameplate.svg'
+/**
+ * Names the page color GitHub gives each scheme.
+ */
+const GROUNDS = { dark: '#0d1117', light: '#ffffff' } as const satisfies Record<Scheme, string>
 
 const forms = startCards.START_CARDS.flatMap(card => SCHEMES.map(scheme => ({ card, scheme })))
 const cards = await startCards.StartCards.read(vitepress)
@@ -30,15 +34,27 @@ const seal = await Seal.read(vitepress)
 const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
-const nameplate = await readFile(site(NAMEPLATE), 'utf8')
-const style = /<style>([\s\S]*?)<\/style>/.exec(nameplate)?.[1] ?? ''
-const sheet = parse(style)
-const keyframes = sheet.nodes
-  .filter((node): node is AtRule => node.type === 'atrule' && node.name === 'keyframes')
-  .map(rule => ({
-    frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
-    name: rule.params
-  }))
+const nameplateAddress = (scheme: Scheme) => `/readme/nameplate-${scheme}.svg`
+const nameplates = await Promise.all(
+  SCHEMES.map(async scheme => {
+    const markup = await readFile(site(nameplateAddress(scheme)), 'utf8')
+    const sheet = parse(/<style>([\s\S]*?)<\/style>/.exec(markup)?.[1] ?? '')
+    const rules = sheet.nodes.filter(node => node.type === 'atrule')
+
+    return {
+      keyframes: rules
+        .filter(rule => rule.name === 'keyframes')
+        .map(rule => ({
+          frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
+          name: rule.params
+        })),
+      markup,
+      media: rules.filter(rule => rule.name === 'media'),
+      scheme,
+      sheet
+    }
+  })
+)
 const pages = new Set(
   readme
     .matchAll(/(?:href="|\]\()(https:\/\/luxout\.fyi\/[^")]+)/g)
@@ -46,52 +62,27 @@ const pages = new Set(
     .filter(link => !/\.\w+$/.test(new URL(link).pathname))
 )
 
-function animations(container: Container | undefined): Declaration[] {
+function animations(container: Container): Declaration[] {
   const found: Declaration[] = []
 
-  container?.walkDecls(/^animation(?:$|-)/, declaration => {
+  container.walkDecls(/^animation(?:$|-)/, declaration => {
     found.push(declaration)
   })
   return found
 }
 
-function colorsOf(container: Container | undefined): Map<string, string> {
-  return new Map(
-    declarations(container, 'svg')
-      .entries()
-      .filter(([prop]) => prop.startsWith('--c'))
-  )
-}
+function wordmark(clip: string, markup: string): { ink: string | undefined; outlines: string[] } {
+  const pattern = new RegExp(`<g\\b[^>]*clip-path="url\\(#${clip}\\)" fill="([^"]+)"[^>]*>([\\s\\S]*?)</g>`)
+  const [, ink, layer] = pattern.exec(markup) ?? []
 
-function declarations(container: Container | undefined, selector: string): Map<string, string> {
-  return new Map(
-    (container?.nodes ?? []).flatMap(node =>
-      node.type === 'rule' && node.selectors.includes(selector)
-        ? node.nodes
-            .filter(child => child.type === 'decl')
-            .map(({ prop, value }): [string, string] => [prop, value])
-        : []
-    )
-  )
-}
-
-function media(query: string): AtRule | undefined {
-  return sheet.nodes.find(
-    (node): node is AtRule =>
-      node.type === 'atrule' && node.name === 'media' && node.params.replaceAll(/\s+/g, '') === query
-  )
-}
-
-function outlines(markup: string, clip: string): string[] {
-  const pattern = new RegExp(`<g\\b[^>]*clip-path="url\\(#${clip}\\)"[^>]*>([\\s\\S]*?)</g>`)
-  const layer = pattern.exec(markup)?.[1]
-
-  return (
-    layer
-      ?.matchAll(/<path\b[^>]* d="([^"]+)"/g)
-      .map(([, path]) => path!)
-      .toArray() ?? []
-  )
+  return {
+    ink: formatRgb(ink),
+    outlines:
+      layer
+        ?.matchAll(/<path\b[^>]* d="([^"]+)"/g)
+        .map(([, path]) => path!)
+        .toArray() ?? []
+  }
 }
 
 describe('the tracked README files', () => {
@@ -142,32 +133,30 @@ describe('the tracked README files', () => {
   })
 })
 
-describe('the nameplate', () => {
-  it.for(SCHEMES)('draws the wordmark as the %s title draws it', async scheme => {
+describe.each(nameplates)('the $scheme nameplate', ({ keyframes, markup, media, scheme, sheet }) => {
+  it.for(['sky', 'land'])('draws the %s of the wordmark as the title draws it', async clip => {
     const title = await readFile(site(addressOf('title', scheme)), 'utf8')
+    const expected = wordmark(clip, title)
 
-    for (const clip of ['sky', 'land']) {
-      const expected = outlines(title, clip)
+    expect(expected.ink).toBeDefined()
+    expect(expected.outlines).not.toEqual([])
+    expect(wordmark(`${clip}-${scheme}`, markup)).toEqual(expected)
+  })
 
-      expect(expected).not.toEqual([])
-      expect(outlines(nameplate, `${clip}-${scheme}`)).toEqual(expected)
-    }
+  it('opens on the page color GitHub gives its scheme', () => {
+    expect(/<rect\b[^>]* fill="([^"]+)"/.exec(markup)?.[1]).toBe(formatRgb(GROUNDS[scheme]))
   })
 
   it('moves by CSS alone, and only where reduced motion is not asked for', () => {
-    const moving = media('(prefers-reduced-motion:no-preference)')
-    const gated = animations(moving)
-
+    expect(media.map(({ params }) => params)).toEqual(['(prefers-reduced-motion:no-preference)'])
     expect(keyframes.length).toBeGreaterThan(0)
-    expect(gated).toHaveLength(keyframes.length)
-    expect(animations(sheet)).toHaveLength(gated.length)
-    expect(nameplate.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/animation|<animate|<set\b/)
+    expect(animations(media[0]!)).toHaveLength(keyframes.length)
+    expect(animations(sheet)).toHaveLength(keyframes.length)
+    expect(markup.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/animation|<animate|<set\b/)
   })
 
   it('animates opacity and transform alone, every part on one loop', () => {
-    const loops = animations(media('(prefers-reduced-motion:no-preference)')).map(
-      ({ value }) => /^\w+ (\w+) linear infinite$/.exec(value)?.[1]
-    )
+    const loops = animations(sheet).map(({ value }) => /^\w+ (\w+) linear infinite$/.exec(value)?.[1])
     const properties = keyframes.flatMap(({ frames }) =>
       frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl').map(({ prop }) => prop))
     )
@@ -186,32 +175,17 @@ describe('the nameplate', () => {
     expect(closing).toEqual(opening)
   })
 
-  it('switches its colors and plates when the reader’s browser reports a dark scheme', () => {
-    const dark = media('(prefers-color-scheme:dark)')
-    const lightColors = colorsOf(sheet)
-    const darkColors = colorsOf(dark)
-
-    expect(lightColors.size).toBeGreaterThanOrEqual(2)
-    expect(new Set(darkColors.keys())).toEqual(new Set(lightColors.keys()))
-    expect(new Set(darkColors.values()).size).toBeGreaterThanOrEqual(2)
-
-    for (const [name, value] of lightColors) expect(darkColors.get(name)).not.toBe(value)
-
-    expect(declarations(sheet, '.dk').get('display')).toBe('none')
-    expect(declarations(dark, '.lt').get('display')).toBe('none')
-    expect(declarations(dark, '.dk').get('display')).toBe('inline')
-  })
-
   it('loads nothing from outside itself', () => {
-    expect(nameplate).not.toMatch(/<(?:foreignObject|image|script)\b|@import|href=|url\((?!#)/)
+    expect(markup).not.toMatch(/<(?:foreignObject|image|script)\b|@import|href=|url\((?!#)/)
   })
 })
 
 describe('the README', () => {
   it('opens on the nameplate from luxout.fyi, named as the lockup labels itself', () => {
-    const [opening] = readme.match(/<img [^>]*>/)!
+    const [opening] = readme.match(/<picture>[\s\S]*?<\/picture>/)!
 
-    expect(opening).toContain(`src="${manifest.homepage}${NAMEPLATE}"`)
+    expect(opening).toContain(`media="${DARK}" srcset="${manifest.homepage}${nameplateAddress('dark')}"`)
+    expect(opening).toContain(` src="${manifest.homepage}${nameplateAddress('light')}"`)
     expect(opening).toContain(`alt="${logo.lockup('light').props!['aria-label']}"`)
   })
 
