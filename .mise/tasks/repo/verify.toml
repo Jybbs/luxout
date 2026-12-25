@@ -37,6 +37,7 @@ run = [
     "repo:lint:toml",
     "repo:lint:workflows",
     "repo:scour",
+    "repo:test",
     "site:cover",
     "site:inspect",
     "site:linkcheck",

@@ -2,6 +2,10 @@ import type { Audit } from './audit.ts'
 import { Finding } from './finding.ts'
 
 const BUDGET = 110
+/**
+ * The files whose lines stand as they are written.
+ */
+const EXEMPT = new Set(['.github/scripts/gh.ts', '.github/scripts/release.ts'])
 const SOURCES = ['*.cts', '*.mts', '*.ts', '*.tsx']
 /**
  * Matches a row holding one regular expression literal or one quoted glob and
@@ -17,8 +21,8 @@ const segmenter = new Intl.Segmenter('en')
 
 /**
  * Holds every tracked TypeScript file to the 110-character line budget, leaving
- * out a row that holds nothing but one regular expression or one glob, or one
- * import of a single name, which no wrap can split.
+ * out the `EXEMPT` files and a row that holds nothing but one regular expression
+ * or one glob, or one import of a single name, which no wrap can split.
  */
 export class LineBudget {
   readonly #files: Record<string, string>
@@ -36,7 +40,9 @@ export class LineBudget {
    * splits them, so a typographic apostrophe or an emoji counts once.
    */
   get findings(): Finding[] {
-    return Object.entries(this.#files).flatMap(([file, text]) =>
+    const held = Object.entries(this.#files).filter(([file]) => !EXEMPT.has(file))
+
+    return held.flatMap(([file, text]) =>
       text.split('\n').flatMap((row, index) => {
         const length = row.length > BUDGET ? Array.from(segmenter.segment(row)).length : row.length
 

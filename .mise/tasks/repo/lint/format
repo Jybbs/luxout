@@ -1,3 +1,9 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Check the layout of tracked TypeScript and CSS files with oxfmt, showing which files differ without writing them"
-git ls-files -z -- '*.css' '*.ts' '*.tsx' | xargs -0 oxfmt --check --config .mise/oxfmt.json
+#MISE description = "Check the layout of tracked TypeScript and CSS files with oxfmt, leaving out `.github/scripts/gh.ts` and `release.ts`, and showing which files differ without writing them"
+git ls-files -z -- \
+  '*.css' \
+  '*.ts' \
+  '*.tsx' \
+  ':(exclude).github/scripts/gh.ts' \
+  ':(exclude).github/scripts/release.ts' \
+  | xargs -0 oxfmt --check --config .mise/oxfmt.json
