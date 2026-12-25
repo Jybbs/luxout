@@ -11,13 +11,15 @@ import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
+import { Logo } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
 import { SCHEMES } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
 import { vitepress } from '../../common/paths.ts'
 import { renderer } from '../../common/renderer.ts'
+
+const NAMEPLATE = '/readme/nameplate.svg'
 
 const forms = startCards.START_CARDS.flatMap(card => SCHEMES.map(scheme => ({ card, scheme })))
 const cards = await startCards.StartCards.read(vitepress)
@@ -27,6 +29,11 @@ const seal = await Seal.read(vitepress)
 const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
+const nameplate = await readFile(site(NAMEPLATE), 'utf8')
+const keyframes = nameplate
+  .matchAll(/@keyframes (?<name>\w+)\{(?<frames>(?:[^{}]+\{[^{}]*\})+)\}/g)
+  .map(({ groups }) => ({ frames: groups!.frames!, name: groups!.name! }))
+  .toArray()
 const pages = new Set(
   readme
     .matchAll(/(?:href="|\]\()(https:\/\/luxout\.fyi\/[^")]+)/g)
@@ -82,14 +89,47 @@ describe('the tracked README files', () => {
   })
 })
 
-describe('the README', () => {
-  it.for(SCHEMES)('shows the %s lockup and credit from luxout.fyi', scheme => {
-    expect(readme).toContain(`${manifest.homepage}${addressOf('lockup', scheme)}`)
-    expect(readme).toContain(`${manifest.homepage}${plaqueAddress(scheme)}`)
+describe('the nameplate', () => {
+  it('moves by CSS alone, and only where reduced motion is not asked for', () => {
+    const [moving] = nameplate.match(
+      /@media \(prefers-reduced-motion:no-preference\)\{(?:[^{}]*\{[^{}]*\})*\}/
+    )!
+
+    expect(moving.match(/animation:/g)).toHaveLength(keyframes.length)
+    expect(nameplate.replace(moving, '')).not.toMatch(/animation|<animate|<set\b/)
   })
 
-  it('names the lockup in its alternative text as the drawing labels itself', () => {
-    expect(readme).toContain(`alt="${logo.lockup('light').props!['aria-label']}"`)
+  it('animates opacity and transform alone, every part on one loop', () => {
+    const loops = nameplate.matchAll(/animation:\w+ (\w+) linear infinite/g).map(([, loop]) => loop)
+    const properties = keyframes.flatMap(({ frames }) => frames.match(/(?<=[{;])[a-z-]+(?=:)/g))
+
+    expect(new Set(loops).size).toBe(1)
+    expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']))
+  })
+
+  it.for(keyframes)('ends the keyframes $name on the values they open on', ({ frames }) => {
+    expect(frames).toMatch(/^0%,(?:[\d.]+%,)*100%\{/)
+  })
+
+  it('takes its dark colors from the scheme the reader’s browser reports', () => {
+    expect(nameplate).toContain('@media (prefers-color-scheme:dark)')
+  })
+
+  it('loads nothing from outside itself', () => {
+    expect(nameplate).not.toMatch(/<(?:foreignObject|image|script)\b|@import|href=|url\((?!#)/)
+  })
+})
+
+describe('the README', () => {
+  it('opens on the nameplate from luxout.fyi, named as the lockup labels itself', () => {
+    const [opening] = readme.match(/<img [^>]*>/)!
+
+    expect(opening).toContain(`src="${manifest.homepage}${NAMEPLATE}"`)
+    expect(opening).toContain(`alt="${logo.lockup('light').props!['aria-label']}"`)
+  })
+
+  it.for(SCHEMES)('shows the %s credit from luxout.fyi', scheme => {
+    expect(readme).toContain(`${manifest.homepage}${plaqueAddress(scheme)}`)
   })
 
   it('names the credit in the plaque’s alternative text', () => {
