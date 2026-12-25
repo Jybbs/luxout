@@ -11,7 +11,7 @@ import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
-import { Logo } from '../../../../site/.vitepress/lib/logo/logo.ts'
+import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
 import { SCHEMES } from '../../../../site/.vitepress/lib/theme/tokens.ts'
@@ -90,6 +90,12 @@ describe('the tracked README files', () => {
 })
 
 describe('the nameplate', () => {
+  it.for(SCHEMES)('draws the wordmark as the %s title draws it', async scheme => {
+    const title = await readFile(site(addressOf('title', scheme)), 'utf8')
+
+    for (const [outline] of title.matchAll(/ d="[^"]+"/g)) expect(nameplate).toContain(outline)
+  })
+
   it('moves by CSS alone, and only where reduced motion is not asked for', () => {
     const [moving] = nameplate.match(
       /@media \(prefers-reduced-motion:no-preference\)\{(?:[^{}]*\{[^{}]*\})*\}/
@@ -111,8 +117,13 @@ describe('the nameplate', () => {
     expect(frames).toMatch(/^0%,(?:[\d.]+%,)*100%\{/)
   })
 
-  it('takes its dark colors from the scheme the reader’s browser reports', () => {
-    expect(nameplate).toContain('@media (prefers-color-scheme:dark)')
+  it('switches its colors and plates when the reader’s browser reports a dark scheme', () => {
+    const [dark] = nameplate.match(/@media \(prefers-color-scheme:dark\)\{(?:[^{}]*\{[^{}]*\})*\}/)!
+    const colors = dark.matchAll(/--c\d+:([^;}]+)/g).map(([, color]) => color)
+
+    expect(new Set(colors).size).toBeGreaterThanOrEqual(2)
+    expect(dark).toContain('.lt{display:none}')
+    expect(dark).toContain('.dk{display:inline}')
   })
 
   it('loads nothing from outside itself', () => {
