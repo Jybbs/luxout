@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
+import { type AtRule, type Container, type Declaration, type Rule, parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 
@@ -30,16 +31,68 @@ const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
 const nameplate = await readFile(site(NAMEPLATE), 'utf8')
-const keyframes = nameplate
-  .matchAll(/@keyframes (?<name>\w+)\{(?<frames>(?:[^{}]+\{[^{}]*\})+)\}/g)
-  .map(({ groups }) => ({ frames: groups!.frames!, name: groups!.name! }))
-  .toArray()
+const style = /<style>([\s\S]*?)<\/style>/.exec(nameplate)?.[1] ?? ''
+const sheet = parse(style)
+const keyframes = sheet.nodes
+  .filter((node): node is AtRule => node.type === 'atrule' && node.name === 'keyframes')
+  .map(rule => ({
+    frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
+    name: rule.params
+  }))
 const pages = new Set(
   readme
     .matchAll(/(?:href="|\]\()(https:\/\/luxout\.fyi\/[^")]+)/g)
     .map(([, link]) => link!)
     .filter(link => !/\.\w+$/.test(new URL(link).pathname))
 )
+
+function animations(container: Container | undefined): Declaration[] {
+  const found: Declaration[] = []
+
+  container?.walkDecls(/^animation(?:$|-)/, declaration => {
+    found.push(declaration)
+  })
+  return found
+}
+
+function colorsOf(container: Container | undefined): Map<string, string> {
+  return new Map(
+    declarations(container, 'svg')
+      .entries()
+      .filter(([prop]) => prop.startsWith('--c'))
+  )
+}
+
+function declarations(container: Container | undefined, selector: string): Map<string, string> {
+  return new Map(
+    (container?.nodes ?? []).flatMap(node =>
+      node.type === 'rule' && node.selectors.includes(selector)
+        ? node.nodes
+            .filter(child => child.type === 'decl')
+            .map(({ prop, value }): [string, string] => [prop, value])
+        : []
+    )
+  )
+}
+
+function media(query: string): AtRule | undefined {
+  return sheet.nodes.find(
+    (node): node is AtRule =>
+      node.type === 'atrule' && node.name === 'media' && node.params.replaceAll(/\s+/g, '') === query
+  )
+}
+
+function outlines(markup: string, clip: string): string[] {
+  const pattern = new RegExp(`<g\\b[^>]*clip-path="url\\(#${clip}\\)"[^>]*>([\\s\\S]*?)</g>`)
+  const layer = pattern.exec(markup)?.[1]
+
+  return (
+    layer
+      ?.matchAll(/<path\b[^>]* d="([^"]+)"/g)
+      .map(([, path]) => path!)
+      .toArray() ?? []
+  )
+}
 
 describe('the tracked README files', () => {
   it.for(SCHEMES)(
@@ -93,37 +146,60 @@ describe('the nameplate', () => {
   it.for(SCHEMES)('draws the wordmark as the %s title draws it', async scheme => {
     const title = await readFile(site(addressOf('title', scheme)), 'utf8')
 
-    for (const [outline] of title.matchAll(/ d="[^"]+"/g)) expect(nameplate).toContain(outline)
+    for (const clip of ['sky', 'land']) {
+      const expected = outlines(title, clip)
+
+      expect(expected).not.toEqual([])
+      expect(outlines(nameplate, `${clip}-${scheme}`)).toEqual(expected)
+    }
   })
 
   it('moves by CSS alone, and only where reduced motion is not asked for', () => {
-    const [moving] = nameplate.match(
-      /@media \(prefers-reduced-motion:no-preference\)\{(?:[^{}]*\{[^{}]*\})*\}/
-    )!
+    const moving = media('(prefers-reduced-motion:no-preference)')
+    const gated = animations(moving)
 
-    expect(moving.match(/animation:/g)).toHaveLength(keyframes.length)
-    expect(nameplate.replace(moving, '')).not.toMatch(/animation|<animate|<set\b/)
+    expect(keyframes.length).toBeGreaterThan(0)
+    expect(gated).toHaveLength(keyframes.length)
+    expect(animations(sheet)).toHaveLength(gated.length)
+    expect(nameplate.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/animation|<animate|<set\b/)
   })
 
   it('animates opacity and transform alone, every part on one loop', () => {
-    const loops = nameplate.matchAll(/animation:\w+ (\w+) linear infinite/g).map(([, loop]) => loop)
-    const properties = keyframes.flatMap(({ frames }) => frames.match(/(?<=[{;])[a-z-]+(?=:)/g))
+    const loops = animations(media('(prefers-reduced-motion:no-preference)')).map(
+      ({ value }) => /^\w+ (\w+) linear infinite$/.exec(value)?.[1]
+    )
+    const properties = keyframes.flatMap(({ frames }) =>
+      frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl').map(({ prop }) => prop))
+    )
 
+    expect(loops.length).toBeGreaterThan(0)
+    expect(loops).not.toContain(undefined)
     expect(new Set(loops).size).toBe(1)
     expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']))
   })
 
   it.for(keyframes)('ends the keyframes $name on the values they open on', ({ frames }) => {
-    expect(frames).toMatch(/^0%,(?:[\d.]+%,)*100%\{/)
+    const opening = frames.filter(frame => frame.selectors.includes('0%'))
+    const closing = frames.filter(frame => frame.selectors.includes('100%'))
+
+    expect(opening).toHaveLength(1)
+    expect(closing).toEqual(opening)
   })
 
   it('switches its colors and plates when the reader’s browser reports a dark scheme', () => {
-    const [dark] = nameplate.match(/@media \(prefers-color-scheme:dark\)\{(?:[^{}]*\{[^{}]*\})*\}/)!
-    const colors = dark.matchAll(/--c\d+:([^;}]+)/g).map(([, color]) => color)
+    const dark = media('(prefers-color-scheme:dark)')
+    const lightColors = colorsOf(sheet)
+    const darkColors = colorsOf(dark)
 
-    expect(new Set(colors).size).toBeGreaterThanOrEqual(2)
-    expect(dark).toContain('.lt{display:none}')
-    expect(dark).toContain('.dk{display:inline}')
+    expect(lightColors.size).toBeGreaterThanOrEqual(2)
+    expect(new Set(darkColors.keys())).toEqual(new Set(lightColors.keys()))
+    expect(new Set(darkColors.values()).size).toBeGreaterThanOrEqual(2)
+
+    for (const [name, value] of lightColors) expect(darkColors.get(name)).not.toBe(value)
+
+    expect(declarations(sheet, '.dk').get('display')).toBe('none')
+    expect(declarations(dark, '.lt').get('display')).toBe('none')
+    expect(declarations(dark, '.dk').get('display')).toBe('inline')
   })
 
   it('loads nothing from outside itself', () => {
