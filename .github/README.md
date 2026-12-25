@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://luxout.fyi/logo/lockup-dark.svg">
-    <img alt="Luxout. An outdoor light sensor for Apple Home." src="https://luxout.fyi/logo/lockup-light.svg" width="560">
+    <source media="(prefers-color-scheme: dark)" srcset="https://luxout.fyi/readme/nameplate-dark.svg">
+    <img alt="Luxout. An outdoor light sensor for Apple Home." src="https://luxout.fyi/readme/nameplate-light.svg" width="900">
   </picture>
 </p>
 
