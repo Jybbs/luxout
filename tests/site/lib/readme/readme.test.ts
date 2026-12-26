@@ -137,6 +137,11 @@ describe('the tracked README files', () => {
 })
 
 describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, markup, media, scheme, svg }) => {
+  it('is well-formed XML in the SVG namespace', () => {
+    expect(svg.ownerDocument.querySelector('parsererror')).toBeNull()
+    expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg')
+  })
+
   it('scales the entire scene with the image', () => {
     const width = Number(svg.getAttribute('width'))
     const height = Number(svg.getAttribute('height'))
