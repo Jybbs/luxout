@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 import { formatRgb } from 'culori'
+import { Window } from 'happy-dom'
 import { type Container, type Declaration, type Rule, parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
@@ -38,10 +39,12 @@ const nameplateAddress = (scheme: Scheme) => `/readme/nameplate-${scheme}.svg`
 const nameplates = await Promise.all(
   SCHEMES.map(async scheme => {
     const markup = await readFile(site(nameplateAddress(scheme)), 'utf8')
-    const sheet = parse(/<style>([\s\S]*?)<\/style>/.exec(markup)?.[1] ?? '')
+    const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    const sheet = parse(svg.querySelector('style')?.textContent ?? '')
     const rules = sheet.nodes.filter(node => node.type === 'atrule')
 
     return {
+      declared: animations(sheet),
       keyframes: rules
         .filter(rule => rule.name === 'keyframes')
         .map(rule => ({
@@ -51,7 +54,7 @@ const nameplates = await Promise.all(
       markup,
       media: rules.filter(rule => rule.name === 'media'),
       scheme,
-      sheet
+      svg
     }
   })
 )
@@ -133,7 +136,16 @@ describe('the tracked README files', () => {
   })
 })
 
-describe.each(nameplates)('the $scheme nameplate', ({ keyframes, markup, media, scheme, sheet }) => {
+describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, markup, media, scheme, svg }) => {
+  it('scales the entire scene with the image', () => {
+    const width = Number(svg.getAttribute('width'))
+    const height = Number(svg.getAttribute('height'))
+
+    expect(width).toBeGreaterThan(0)
+    expect(height).toBeGreaterThan(0)
+    expect(svg.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`)
+  })
+
   it.for(['sky', 'land'])('draws the %s of the wordmark as the title draws it', async clip => {
     const title = await readFile(site(addressOf('title', scheme)), 'utf8')
     const expected = wordmark(clip, title)
@@ -151,12 +163,25 @@ describe.each(nameplates)('the $scheme nameplate', ({ keyframes, markup, media, 
     expect(media.map(({ params }) => params)).toEqual(['(prefers-reduced-motion:no-preference)'])
     expect(keyframes.length).toBeGreaterThan(0)
     expect(animations(media[0]!)).toHaveLength(keyframes.length)
-    expect(animations(sheet)).toHaveLength(keyframes.length)
+    expect(declared).toHaveLength(keyframes.length)
     expect(markup.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/animation|<animate|<set\b/)
   })
 
+  it('applies each set of keyframes to a part of the drawing', () => {
+    const names = declared
+      .filter(
+        ({ parent, prop }) =>
+          prop === 'animation' &&
+          parent?.type === 'rule' &&
+          parent.selectors.every(selector => svg.querySelector(selector))
+      )
+      .flatMap(({ value }) => value.split(' ', 1))
+
+    expect(names.toSorted()).toEqual(keyframes.map(({ name }) => name).toSorted())
+  })
+
   it('animates opacity and transform alone, every part on one loop', () => {
-    const loops = animations(sheet).map(({ value }) => /^\w+ (\w+) linear infinite$/.exec(value)?.[1])
+    const loops = declared.map(({ value }) => /^\w+ ([1-9]\d*ms) linear infinite$/.exec(value)?.[1])
     const properties = keyframes.flatMap(({ frames }) =>
       frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl').map(({ prop }) => prop))
     )
