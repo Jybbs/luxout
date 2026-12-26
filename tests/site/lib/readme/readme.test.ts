@@ -14,6 +14,7 @@ import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { SVG_NAMESPACE } from '../../../../site/.vitepress/lib/daylight/svg.ts'
 import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
@@ -139,7 +140,7 @@ describe('the tracked README files', () => {
 describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, markup, media, scheme, svg }) => {
   it('is well-formed XML in the SVG namespace', () => {
     expect(svg.ownerDocument.querySelector('parsererror')).toBeNull()
-    expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg')
+    expect(svg.namespaceURI).toBe(SVG_NAMESPACE)
   })
 
   it('scales the entire scene with the image', () => {
