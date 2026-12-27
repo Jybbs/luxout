@@ -24,6 +24,10 @@ import { vitepress } from '../../common/paths.ts'
 import { renderer } from '../../common/renderer.ts'
 
 /**
+ * Gives the width in pixels of the line framing each nameplate and dividing it.
+ */
+const FRAME = 2
+/**
  * Names the page color GitHub gives each scheme.
  */
 const GROUNDS = { dark: '#0d1117', light: '#ffffff' } as const satisfies Record<Scheme, string>
@@ -43,19 +47,29 @@ const nameplates = await Promise.all(
     const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
     const sheet = parse(svg.querySelector('style')?.textContent ?? '')
     const rules = sheet.nodes.filter(node => node.type === 'atrule')
+    const keyframes = rules
+      .filter(rule => rule.name === 'keyframes')
+      .map(rule => ({
+        frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
+        name: rule.params
+      }))
 
     return {
+      courses: keyframes.flatMap(({ frames, name }) => courses(frames, name)),
       declared: animations(sheet),
-      keyframes: rules
-        .filter(rule => rule.name === 'keyframes')
-        .map(rule => ({
-          frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
-          name: rule.params
-        })),
+      height: Number(svg.getAttribute('height')),
+      keyframes,
       markup,
       media: rules.filter(rule => rule.name === 'media'),
       scheme,
-      svg
+      sheet,
+      svg,
+      title: await readFile(site(addressOf('title', scheme)), 'utf8'),
+      topmost: [...svg.children].slice(-2).map(part => ({
+        attributes: Object.fromEntries(part.getAttributeNames().map(name => [name, part.getAttribute(name)])),
+        tag: part.localName
+      })),
+      width: Number(svg.getAttribute('width'))
     }
   })
 )
@@ -73,6 +87,28 @@ function animations(container: Container): Declaration[] {
     found.push(declaration)
   })
   return found
+}
+
+/**
+ * Lists the values each property of one set of keyframes takes across its
+ * frames, each value read as its numbers alone.
+ */
+function courses(frames: Rule[], name: string): { name: string; prop: string; values: string[] }[] {
+  const declarations = frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl'))
+
+  return [...new Set(declarations.map(({ prop }) => prop))].map(prop => ({
+    name,
+    prop,
+    values: declarations
+      .filter(declaration => declaration.prop === prop)
+      .map(({ value }) =>
+        value
+          .matchAll(/-?[\d.]+/g)
+          .map(([figure]) => Number(figure))
+          .toArray()
+          .join(' ')
+      )
+  }))
 }
 
 function wordmark(clip: string, markup: string): { ink: string | undefined; outlines: string[] } {
@@ -137,23 +173,21 @@ describe('the tracked README files', () => {
   })
 })
 
-describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, markup, media, scheme, svg }) => {
+describe.each(nameplates)('the $scheme nameplate', nameplate => {
+  const { declared, height, keyframes, markup, media, scheme, sheet, svg, title, topmost, width } = nameplate
+
   it('is well-formed XML in the SVG namespace', () => {
     expect(svg.ownerDocument.querySelector('parsererror')).toBeNull()
     expect(svg.namespaceURI).toBe(SVG_NAMESPACE)
   })
 
   it('scales the entire scene with the image', () => {
-    const width = Number(svg.getAttribute('width'))
-    const height = Number(svg.getAttribute('height'))
-
     expect(width).toBeGreaterThan(0)
     expect(height).toBeGreaterThan(0)
     expect(svg.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`)
   })
 
-  it.for(['sky', 'land'])('draws the %s of the wordmark as the title draws it', async clip => {
-    const title = await readFile(site(addressOf('title', scheme)), 'utf8')
+  it.for(['sky', 'land'])('draws the %s of the wordmark as the title draws it', clip => {
     const expected = wordmark(clip, title)
 
     expect(expected.ink).toBeDefined()
@@ -163,6 +197,50 @@ describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, marku
 
   it('opens on the page color GitHub gives its scheme', () => {
     expect(/<rect\b[^>]* fill="([^"]+)"/.exec(markup)?.[1]).toBe(formatRgb(GROUNDS[scheme]))
+  })
+
+  it('frames the whole image in the title’s ink, above every other part', () => {
+    expect(topmost[1]).toStrictEqual({
+      attributes: {
+        fill: 'none',
+        height: `${height - FRAME}`,
+        stroke: wordmark('sky', title).ink,
+        'stroke-width': `${FRAME}px`,
+        width: `${width - FRAME}`,
+        x: `${FRAME / 2}`,
+        y: `${FRAME / 2}`
+      },
+      tag: 'rect'
+    })
+  })
+
+  it('divides the wordmark from the scene in the title’s ink, above all but the frame', () => {
+    const edge = svg.querySelector(`#box-${scheme} rect`)?.getAttribute('x')
+
+    expect(topmost[0]).toStrictEqual({
+      attributes: {
+        d: `M0 0V${height - 2 * FRAME}`,
+        stroke: wordmark('sky', title).ink,
+        'stroke-width': `${FRAME}px`,
+        transform: `translate(${edge} ${FRAME})`
+      },
+      tag: 'path'
+    })
+  })
+
+  it('leaves the still drawing to its attributes, styling nothing but the animations', () => {
+    const still = sheet.clone()
+    const styled: string[] = []
+
+    still.walkAtRules('keyframes', rule => {
+      rule.remove()
+    })
+    still.walkDecls(({ prop }) => {
+      styled.push(prop)
+    })
+
+    expect(new Set(styled)).toEqual(new Set(['animation']))
+    expect(markup).not.toMatch(/\sstyle=|var\(/)
   })
 
   it('moves by CSS alone, and only where reduced motion is not asked for', () => {
@@ -205,6 +283,13 @@ describe.each(nameplates)('the $scheme nameplate', ({ declared, keyframes, marku
     expect(opening).toHaveLength(1)
     expect(closing).toEqual(opening)
   })
+
+  it.for(nameplate.courses)(
+    'moves the $prop of the keyframes $name off the value it opens on',
+    ({ values }) => {
+      expect(new Set(values).size).toBeGreaterThan(1)
+    }
+  )
 
   it('loads nothing from outside itself', () => {
     expect(markup).not.toMatch(/<(?:foreignObject|image|script)\b|@import|href=|url\((?!#)/)
