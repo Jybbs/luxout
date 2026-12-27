@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
+import { formatRgb } from 'culori'
+import { Window } from 'happy-dom'
+import { type Container, type Declaration, type Rule, parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 
@@ -11,13 +14,23 @@ import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
 import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
+import { SVG_NAMESPACE } from '../../../../site/.vitepress/lib/daylight/svg.ts'
 import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
-import { SCHEMES } from '../../../../site/.vitepress/lib/theme/tokens.ts'
+import { DARK, SCHEMES, type Scheme } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
 import { vitepress } from '../../common/paths.ts'
 import { renderer } from '../../common/renderer.ts'
+
+/**
+ * Gives the width in pixels of the line framing each nameplate and dividing it.
+ */
+const FRAME = 2
+/**
+ * Names the page color GitHub gives each scheme.
+ */
+const GROUNDS = { dark: '#0d1117', light: '#ffffff' } as const satisfies Record<Scheme, string>
 
 const forms = startCards.START_CARDS.flatMap(card => SCHEMES.map(scheme => ({ card, scheme })))
 const cards = await startCards.StartCards.read(vitepress)
@@ -27,12 +40,90 @@ const seal = await Seal.read(vitepress)
 const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
+const nameplateAddress = (scheme: Scheme) => `/readme/nameplate-${scheme}.svg`
+const nameplates = await Promise.all(
+  SCHEMES.map(async scheme => {
+    const markup = await readFile(site(nameplateAddress(scheme)), 'utf8')
+    const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    const sheet = parse(svg.querySelector('style')?.textContent ?? '')
+    const rules = sheet.nodes.filter(node => node.type === 'atrule')
+    const keyframes = rules
+      .filter(rule => rule.name === 'keyframes')
+      .map(rule => ({
+        frames: (rule.nodes ?? []).filter((node): node is Rule => node.type === 'rule'),
+        name: rule.params
+      }))
+
+    return {
+      courses: keyframes.flatMap(({ frames, name }) => courses(frames, name)),
+      declared: animations(sheet),
+      height: Number(svg.getAttribute('height')),
+      keyframes,
+      markup,
+      media: rules.filter(rule => rule.name === 'media'),
+      scheme,
+      sheet,
+      svg,
+      title: await readFile(site(addressOf('title', scheme)), 'utf8'),
+      topmost: [...svg.children].slice(-2).map(part => ({
+        attributes: Object.fromEntries(part.getAttributeNames().map(name => [name, part.getAttribute(name)])),
+        tag: part.localName
+      })),
+      width: Number(svg.getAttribute('width'))
+    }
+  })
+)
 const pages = new Set(
   readme
     .matchAll(/(?:href="|\]\()(https:\/\/luxout\.fyi\/[^")]+)/g)
     .map(([, link]) => link!)
     .filter(link => !/\.\w+$/.test(new URL(link).pathname))
 )
+
+function animations(container: Container): Declaration[] {
+  const found: Declaration[] = []
+
+  container.walkDecls(/^animation(?:$|-)/, declaration => {
+    found.push(declaration)
+  })
+  return found
+}
+
+/**
+ * Lists the values each property of one set of keyframes takes across its
+ * frames, each value read as its numbers alone.
+ */
+function courses(frames: Rule[], name: string): { name: string; prop: string; values: string[] }[] {
+  const declarations = frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl'))
+
+  return [...new Set(declarations.map(({ prop }) => prop))].map(prop => ({
+    name,
+    prop,
+    values: declarations
+      .filter(declaration => declaration.prop === prop)
+      .map(({ value }) =>
+        value
+          .matchAll(/-?[\d.]+/g)
+          .map(([figure]) => Number(figure))
+          .toArray()
+          .join(' ')
+      )
+  }))
+}
+
+function wordmark(clip: string, markup: string): { ink: string | undefined; outlines: string[] } {
+  const pattern = new RegExp(`<g\\b[^>]*clip-path="url\\(#${clip}\\)" fill="([^"]+)"[^>]*>([\\s\\S]*?)</g>`)
+  const [, ink, layer] = pattern.exec(markup) ?? []
+
+  return {
+    ink: formatRgb(ink),
+    outlines:
+      layer
+        ?.matchAll(/<path\b[^>]* d="([^"]+)"/g)
+        .map(([, path]) => path!)
+        .toArray() ?? []
+  }
+}
 
 describe('the tracked README files', () => {
   it.for(SCHEMES)(
@@ -82,14 +173,140 @@ describe('the tracked README files', () => {
   })
 })
 
-describe('the README', () => {
-  it.for(SCHEMES)('shows the %s lockup and credit from luxout.fyi', scheme => {
-    expect(readme).toContain(`${manifest.homepage}${addressOf('lockup', scheme)}`)
-    expect(readme).toContain(`${manifest.homepage}${plaqueAddress(scheme)}`)
+describe.each(nameplates)('the $scheme nameplate', nameplate => {
+  const { declared, height, keyframes, markup, media, scheme, sheet, svg, title, topmost, width } = nameplate
+
+  it('is well-formed XML in the SVG namespace', () => {
+    expect(svg.ownerDocument.querySelector('parsererror')).toBeNull()
+    expect(svg.namespaceURI).toBe(SVG_NAMESPACE)
   })
 
-  it('names the lockup in its alternative text as the drawing labels itself', () => {
-    expect(readme).toContain(`alt="${logo.lockup('light').props!['aria-label']}"`)
+  it('scales the entire scene with the image', () => {
+    expect(width).toBeGreaterThan(0)
+    expect(height).toBeGreaterThan(0)
+    expect(svg.getAttribute('viewBox')).toBe(`0 0 ${width} ${height}`)
+  })
+
+  it.for(['sky', 'land'])('draws the %s of the wordmark as the title draws it', clip => {
+    const expected = wordmark(clip, title)
+
+    expect(expected.ink).toBeDefined()
+    expect(expected.outlines).not.toEqual([])
+    expect(wordmark(`${clip}-${scheme}`, markup)).toEqual(expected)
+  })
+
+  it('opens on the page color GitHub gives its scheme', () => {
+    expect(/<rect\b[^>]* fill="([^"]+)"/.exec(markup)?.[1]).toBe(formatRgb(GROUNDS[scheme]))
+  })
+
+  it('frames the whole image in the title’s ink, above every other part', () => {
+    expect(topmost[1]).toStrictEqual({
+      attributes: {
+        fill: 'none',
+        height: `${height - FRAME}`,
+        stroke: wordmark('sky', title).ink,
+        'stroke-width': `${FRAME}px`,
+        width: `${width - FRAME}`,
+        x: `${FRAME / 2}`,
+        y: `${FRAME / 2}`
+      },
+      tag: 'rect'
+    })
+  })
+
+  it('divides the wordmark from the scene in the title’s ink, above all but the frame', () => {
+    const edge = svg.querySelector(`#box-${scheme} rect`)?.getAttribute('x')
+
+    expect(topmost[0]).toStrictEqual({
+      attributes: {
+        d: `M0 0V${height - 2 * FRAME}`,
+        stroke: wordmark('sky', title).ink,
+        'stroke-width': `${FRAME}px`,
+        transform: `translate(${edge} ${FRAME})`
+      },
+      tag: 'path'
+    })
+  })
+
+  it('leaves the still drawing to its attributes, styling nothing but the animations', () => {
+    const still = sheet.clone()
+    const styled: string[] = []
+
+    still.walkAtRules('keyframes', rule => {
+      rule.remove()
+    })
+    still.walkDecls(({ prop }) => {
+      styled.push(prop)
+    })
+
+    expect(new Set(styled)).toEqual(new Set(['animation']))
+    expect(markup).not.toMatch(/\sstyle=|var\(/)
+  })
+
+  it('moves by CSS alone, and only where reduced motion is not asked for', () => {
+    expect(media.map(({ params }) => params)).toEqual(['(prefers-reduced-motion:no-preference)'])
+    expect(keyframes.length).toBeGreaterThan(0)
+    expect(animations(media[0]!)).toHaveLength(keyframes.length)
+    expect(declared).toHaveLength(keyframes.length)
+    expect(markup.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/animation|<animate|<set\b/)
+  })
+
+  it('applies each set of keyframes to a part of the drawing', () => {
+    const names = declared
+      .filter(
+        ({ parent, prop }) =>
+          prop === 'animation' &&
+          parent?.type === 'rule' &&
+          parent.selectors.every(selector => svg.querySelector(selector))
+      )
+      .flatMap(({ value }) => value.split(' ', 1))
+
+    expect(names.toSorted()).toEqual(keyframes.map(({ name }) => name).toSorted())
+  })
+
+  it('animates opacity and transform alone, every part on one loop', () => {
+    const loops = declared.map(({ value }) => /^\w+ ([1-9]\d*ms) linear infinite$/.exec(value)?.[1])
+    const properties = keyframes.flatMap(({ frames }) =>
+      frames.flatMap(frame => frame.nodes.filter(node => node.type === 'decl').map(({ prop }) => prop))
+    )
+
+    expect(loops.length).toBeGreaterThan(0)
+    expect(loops).not.toContain(undefined)
+    expect(new Set(loops).size).toBe(1)
+    expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']))
+  })
+
+  it.for(keyframes)('ends the keyframes $name on the values they open on', ({ frames }) => {
+    const opening = frames.filter(frame => frame.selectors.includes('0%'))
+    const closing = frames.filter(frame => frame.selectors.includes('100%'))
+
+    expect(opening).toHaveLength(1)
+    expect(closing).toEqual(opening)
+  })
+
+  it.for(nameplate.courses)(
+    'moves the $prop of the keyframes $name off the value it opens on',
+    ({ values }) => {
+      expect(new Set(values).size).toBeGreaterThan(1)
+    }
+  )
+
+  it('loads nothing from outside itself', () => {
+    expect(markup).not.toMatch(/<(?:foreignObject|image|script)\b|@import|href=|url\((?!#)/)
+  })
+})
+
+describe('the README', () => {
+  it('opens on the nameplate from luxout.fyi, named as the lockup labels itself', () => {
+    const [opening] = readme.match(/<picture>[\s\S]*?<\/picture>/)!
+
+    expect(opening).toContain(`media="${DARK}" srcset="${manifest.homepage}${nameplateAddress('dark')}"`)
+    expect(opening).toContain(` src="${manifest.homepage}${nameplateAddress('light')}"`)
+    expect(opening).toContain(`alt="${logo.lockup('light').props!['aria-label']}"`)
+  })
+
+  it.for(SCHEMES)('shows the %s credit from luxout.fyi', scheme => {
+    expect(readme).toContain(`${manifest.homepage}${plaqueAddress(scheme)}`)
   })
 
   it('names the credit in the plaque’s alternative text', () => {
