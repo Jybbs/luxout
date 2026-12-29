@@ -166,12 +166,12 @@ jobs:
           - name     : 🕯️ Node 22
             packages : root
             task     : plugin:test:22
-            tools    : bun jq node@22.23.5
+            tools    : bun jq node@22.24.0
 
           - name     : 💡 Node 24
             packages : root
             task     : plugin:test:24
-            tools    : bun jq node@24.22.3
+            tools    : bun jq node@24.24.0
 
           - name     : 🚩 Types
             packages : root

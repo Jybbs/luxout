@@ -329,19 +329,24 @@ test('skips an hourly fetch that falls while a retry still waits on its answer',
   ])
 })
 
-test('defers an hourly fetch that falls while the one before it still runs until that one settles', async ({
+test('skips an hourly fetch that falls while the one before it still runs', async ({
   log,
   reading,
   shutdown,
   store
 }) => {
-  const { fetch, sent } = served(refusal, HOUR + MINUTE)
+  const { fetch, sent } = served(answer, HOUR + MINUTE)
 
   await store.write(held)
+  vi.spyOn(store, 'write').mockResolvedValue()
   await scheduled(fetch, log, reading, store).start(shutdown.signal)
   await vi.advanceTimersByTimeAsync(HOUR + 31 * MINUTE)
 
-  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T03:38:20.000Z'])
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z'])
+
+  await vi.advanceTimersByTimeAsync(HOUR)
+
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T04:37:20.000Z'])
 })
 
 test('keeps fetching each hour after the held window runs out, until a fetch succeeds', async ({

@@ -547,7 +547,7 @@ describe.concurrent('trigger and selection checks', () => {
       files: {
         'a/after.json': '{}\n',
         'a/b/base.json': '{ "files": [], "references": [{ "path": "./inherited.json" }] }\n',
-        'a/b/deep.json': '{}\n',
+        'a/b/deep.json': '{ "include": ["c"], "references": [{ "path": "./tsconfig.json" }] }\n',
         'a/b/include.json': '{ "include": ["c"] }\n',
         'a/b/inherited.json': '{}\n',
         'a/b/other.json': '{ "extends": "./include.json", "references": [{ "path": "./deep.json" }] }\n',
@@ -563,12 +563,29 @@ describe.concurrent('trigger and selection checks', () => {
 
       tsconfigs: [
         'a/b/base.json',
+        'a/b/deep.json',
         'a/b/include.json',
         'a/b/other.json',
         'a/b/tsconfig.json',
         'a/ref.json',
         'a/tsconfig.json'
       ]
+    },
+    {
+      module: 'a/b/x.ts',
+      name: 'stops at a nested reference that claims a module',
+
+      files: {
+        'a/b/base.json': '{ "files": [] }\n',
+        'a/b/deep.json': '{}\n',
+        'a/b/include.json': '{ "include": ["c"] }\n',
+        'a/b/other.json': '{ "extends": "./include.json", "references": [{ "path": "./deep.json" }] }\n',
+        'a/b/tsconfig.json': '{ "extends": "./base.json", "references": [{ "path": "./other" }] }\n',
+        'a/b/x.ts': 'export const x = 1\n',
+        'a/tsconfig.json': '{}\n'
+      },
+
+      tsconfigs: ['a/b/deep.json', 'a/b/other.json', 'a/b/tsconfig.json']
     }
   ])('$name', async ({ files, module, tsconfigs }, { expect, scratch }) => {
     await plant(scratch, files)

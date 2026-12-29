@@ -376,19 +376,39 @@ function parsed(file: string): Tsconfig {
 }
 
 /**
+ * Lists each config `file` tests in post-order: the configs each entry of
+ * `references` reaches, in order, then `file` itself, skipping a path `seen`
+ * already holds so a reference cycle terminates. Each entry also carries the
+ * referencing configs opened to reach it.
+ */
+function references(
+  file: string,
+  ancestors: string[] = [],
+  seen = new Set<string>()
+): { config: string; parents: string[] }[] {
+  if (seen.has(file)) return []
+
+  seen.add(file)
+
+  const dir = dirname(file)
+  const children = (parsed(file).references ?? []).map(reference => named(resolve(dir, reference.path)))
+  const branch = [...ancestors, file]
+
+  return [...children.flatMap(child => references(child, branch, seen)), { config: file, parents: ancestors }]
+}
+
+/**
  * Lists the path a `tsconfig.json` takes in `dir` and each directory above it,
  * beside each config the transform tests there and its `extends` chain. The
- * transform tests the configs its `references` names, in order, then the
+ * transform tests the configs its `references` reach, in post-order, then the
  * `tsconfig.json` itself, and stops at the first config in `applied`.
  */
 function tested(applied: string[], dir: string, extender: Experimental.ResolverFactory): string[] {
   const path = join(dir, 'tsconfig.json')
-  const configs = statSync(path, { throwIfNoEntry: false })?.isFile()
-    ? [...(parsed(path).references ?? []).map(reference => named(resolve(dir, reference.path))), path]
-    : []
-  const claimed = configs.findIndex(config => applied.includes(config))
+  const configs = statSync(path, { throwIfNoEntry: false })?.isFile() ? references(path) : []
+  const claimed = configs.findIndex(({ config }) => config === applied[0])
   const tests = claimed >= 0 ? configs.slice(0, claimed + 1) : configs
-  const reads = [path, ...tests.flatMap(config => chain(config, extender))]
+  const reads = [path, ...tests.flatMap(({ config, parents }) => [...parents, ...chain(config, extender)])]
 
   return claimed >= 0 || dir === dirname(dir) ? reads : [...reads, ...tested(applied, dirname(dir), extender)]
 }

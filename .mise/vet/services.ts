@@ -33,7 +33,7 @@ class Accessory {
   readonly services: ServiceType[]
 
   constructor(services: ServiceType[]) {
-    this.information = services[0]?.accessoryInformation
+    this.information = services[0]!.accessoryInformation
     this.name = String(this.information.Name)
     this.services = services
   }
@@ -89,8 +89,9 @@ export class Exposure {
     const client = new HapClient({ config: { autoStartDiscovery: false }, logger: {}, pin: PIN })
     const failed = Promise.withResolvers<never>()
     const instance = {
-      configurationNumber: 0,
+      configurationNumber: '0',
       connectionFailedCount: 0,
+      displayName: 'bridge',
       ipAddress: '127.0.0.1',
       name: 'bridge',
       port: port,
