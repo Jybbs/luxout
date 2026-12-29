@@ -376,25 +376,28 @@ function parsed(file: string): Tsconfig {
 }
 
 /**
- * Lists each config `file` tests in post-order: the configs each entry of
+ * Yields each config `file` tests in post-order: the configs each entry of
  * `references` reaches, in order, then `file` itself, skipping a path `seen`
  * already holds so a reference cycle terminates. Each entry also carries the
  * referencing configs opened to reach it.
  */
-function references(
+function* references(
   file: string,
   ancestors: string[] = [],
   seen = new Set<string>()
-): { config: string; parents: string[] }[] {
-  if (seen.has(file)) return []
+): Generator<{ config: string; parents: string[] }> {
+  if (seen.has(file)) return
 
   seen.add(file)
 
   const dir = dirname(file)
-  const children = (parsed(file).references ?? []).map(reference => named(resolve(dir, reference.path)))
   const branch = [...ancestors, file]
 
-  return [...children.flatMap(child => references(child, branch, seen)), { config: file, parents: ancestors }]
+  for (const { path } of parsed(file).references ?? []) {
+    yield* references(named(resolve(dir, path)), branch, seen)
+  }
+
+  yield { config: file, parents: ancestors }
 }
 
 /**
@@ -406,11 +409,15 @@ function references(
 function tested(applied: string[], dir: string, extender: Experimental.ResolverFactory): string[] {
   const path = join(dir, 'tsconfig.json')
   const configs = statSync(path, { throwIfNoEntry: false })?.isFile() ? references(path) : []
-  const claimed = configs.findIndex(({ config }) => config === applied[0])
-  const tests = claimed >= 0 ? configs.slice(0, claimed + 1) : configs
-  const reads = [path, ...tests.flatMap(({ config, parents }) => [...parents, ...chain(config, extender)])]
+  const reads = [path]
 
-  return claimed >= 0 || dir === dirname(dir) ? reads : [...reads, ...tested(applied, dirname(dir), extender)]
+  for (const { config, parents } of configs) {
+    reads.push(...parents, ...chain(config, extender))
+
+    if (config === applied[0]) return reads
+  }
+
+  return dir === dirname(dir) ? reads : [...reads, ...tested(applied, dirname(dir), extender)]
 }
 
 /**
