@@ -160,7 +160,13 @@ describe('the tracked README files', () => {
   it.for(forms)('draw the $scheme symbol beside $card.word', async ({ card, scheme }) => {
     const markup = await renderToString(cards.draw(card, scheme))
 
-    expect(markup).toContain(await renderToString(markAt(scheme, 392, 48, 80)))
+    const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    const symbol = svg.querySelector('svg')!
+
+    expect(['x', 'y', 'width', 'height'].map(name => Number(symbol.getAttribute(name)))).toEqual([
+      392, 48, 80, 80
+    ])
+    expect(symbol.querySelector('.side-rays')).not.toBeNull()
     expect(markup).not.toMatch(/<circle|<clipPath/)
   })
 

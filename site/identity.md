@@ -10,7 +10,7 @@ Each color is set on each ground in the use its contrast there admits under [WCA
 
 | **Color** | **Hex** | **Token** | **Meaning** | **On Cararra** | **On Near Black** |
 |---|---|---|---|---|---|
-| Eureka | `#e8c840` | `--luxout-primary` | The clear-sky curve, the sun and rays, and links on the dark ground | Fill at 1.46:1 | Text at 10.58:1 |
+| Eureka | `#e8c840` | `--luxout-primary` | The clear-sky curve, the sun and rays, the wordmark’s glow, and links on the dark ground | Fill at 1.46:1 | Text at 10.58:1 |
 | Toronto | `#5069ad` | `--luxout-accent-1` | The estimate the plugin writes, and links on the light ground | Text at 4.69:1 | Mark at 3.29:1 |
 | Seacaller | `#4b8488` | `--luxout-accent-2` | Open-Meteo's forecast | Mark at 3.75:1 | Mark at 4.11:1 |
 | Ube | `#8a80cb` | `--luxout-accent-3` | The sun's geometry | Mark at 3.08:1 | Text at 5.00:1 |

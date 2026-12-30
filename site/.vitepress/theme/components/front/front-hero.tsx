@@ -187,11 +187,7 @@ export const FrontHero = defineComponent({
           </div>
           <h1 class="front-title">
             <span class="sr-only">{frontmatter.value.hero.name}</span>
-            <span
-              aria-hidden
-              class="front-title-art block dark:hidden"
-              innerHTML={hero.schemes.light.title}
-            />
+            <span aria-hidden class="front-title-art dark:hidden" innerHTML={hero.schemes.light.title} />
             <span aria-hidden class="front-title-art hidden dark:block" innerHTML={hero.schemes.dark.title} />
           </h1>
         </div>

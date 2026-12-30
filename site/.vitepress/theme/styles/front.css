@@ -231,7 +231,7 @@
     }
 
     .front-arc {
-      --front-rise: 2rem;
+      --front-rise: 1rem;
     }
   }
 }

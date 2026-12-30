@@ -3,7 +3,6 @@ import { getByRole } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
-import { LETTER, NEEDLE, SIDES, SUN } from '../../../../../src/ui/public/symbol.ts'
 import { positionOf } from '../../../../../site/.vitepress/lib/front/facts.ts'
 import { useFrontMinute } from '../../../../../site/.vitepress/lib/front/minute.ts'
 import { useMotion } from '../../../../../site/.vitepress/lib/motion/motion.ts'
@@ -44,9 +43,11 @@ test('names the site in the hero’s heading under its drawn title', ({ mount })
 
 test.for(['light', 'dark'] as const)('draws the %s symbol on the arc', (scheme, { mount }) => {
   const arc = mount(Home).querySelector('.front-arc')!
-  const paths = arc.querySelectorAll(`.front-symbol-${scheme} path`)
+  const symbol = arc.querySelector(`.front-symbol-${scheme} svg`)!
 
-  expect([...paths].map(path => path.getAttribute('d'))).toEqual([LETTER, NEEDLE, SIDES, SUN])
+  expect(symbol.getAttribute('width')).toBe('32')
+  expect(symbol.getAttribute('height')).toBe('32')
+  expect(symbol.querySelector('.side-rays')?.hasAttribute('stroke')).toBe(scheme === 'light')
 })
 
 test('colors the sky in each scheme by the reading at noon before any scroll', ({ mount }) => {

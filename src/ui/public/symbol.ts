@@ -1,9 +1,12 @@
 /**
  * The letter and its sun are drawn in 64 units, then centered in a 32-unit square.
  */
-export const VIEW_BOX = '0 0 32 32'
+export const BOX_SIZE = 32
+export const GRID = 2 * BOX_SIZE
+export const VIEW_BOX = `0 0 ${BOX_SIZE} ${BOX_SIZE}`
 export const TRANSFORM = 'scale(.5) translate(-3.5 0)'
 export const SMALL = 16
+export const RAYS = { step: 30, needle: 38, side: 24 } as const
 const INK = { dark: '#f2f1ee', light: '#1a1a1a' }
 const SUNLIGHT = '#e8c840'
 
@@ -39,7 +42,7 @@ export function symbolPaths(scheme: keyof typeof INK, size?: number): Record<str
   return [
     { d: LETTER, fill: ink },
     { ...gold, d: NEEDLE },
-    ...(size === SMALL ? [] : [{ ...gold, class: 'side-rays', d: SIDES }]),
+    ...(size !== undefined && size <= SMALL ? [] : [{ ...gold, class: 'side-rays', d: SIDES }]),
     { ...gold, d: SUN }
   ]
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { noop } from '@vueuse/core'
 import { type VNode, cloneVNode, h } from 'vue'
 
-import { SMALL, TRANSFORM, VIEW_BOX, symbolPaths } from '../../../../src/ui/public/symbol.ts'
+import { BOX_SIZE, SMALL, TRANSFORM, VIEW_BOX, symbolPaths } from '../../../../src/ui/public/symbol.ts'
 import { Faces, MONO } from '../cards/faces.ts'
 import { pageOpening } from '../config/pages.ts'
 import { SVG_NAMESPACE } from '../daylight/svg.ts'
@@ -135,9 +135,8 @@ export class Logo {
   }
 
   /**
-   * Draws the symbol and title over the tagline in capitals,
-   * tracked to the combined width, the drawing cropped from
-   * the top of the glow to half the tagline's size below its baseline.
+   * Spaces the capitals across the symbol and title, cropping from the higher
+   * of the symbol and the title's glow to half an em below the tagline.
    */
   lockup(scheme: Scheme): VNode {
     const { glow, ink, lockup, word } = this.#construction
@@ -148,7 +147,10 @@ export class Logo {
     const right = shares.right * lockup.width
     const horizon = shares.horizon * lockup.width
     const baseline = horizon + shares.sun * lockup.below * lockup.width
-    const top = Math.floor(horizon - shares.sun * glow.radius * lockup.width)
+    const symbolTop = horizon - 60
+    const titleLeft = left + 112
+    const width = this.#titleWidth(titleLeft, right)
+    const top = Math.floor(Math.min(symbolTop, horizon - shares.sun * glow.radius * width))
     const height = Math.ceil(baseline + lockup.size / 2) - top
     const capitals = tagline.toUpperCase().replace(/\.$/, '')
     const plain = faces.set(MONO, lockup.size, capitals).ink
@@ -165,8 +167,8 @@ export class Logo {
         xmlns: SVG_NAMESPACE
       },
       [
-        markAt(scheme, left, horizon - 60, 92),
-        this.titleAcross(left + 112, right, scheme, horizon),
+        markAt(scheme, left, symbolTop, 92),
+        this.titleAcross(titleLeft, right, scheme, horizon),
         faces.say(
           capitals,
           { ...MONO, track },
@@ -202,7 +204,7 @@ export class Logo {
    */
   titleAcross(left: number, right: number, scheme: Scheme, y: number): VNode {
     const shares = this.shares
-    const across = (right - left) / (shares.right - shares.left)
+    const across = this.#titleWidth(left, right)
 
     return cloneVNode(this.title(scheme), {
       height: tenth(shares.height * across),
@@ -213,12 +215,10 @@ export class Logo {
   }
 
   #mark(scheme: Scheme, ground?: string): VNode {
-    const small =
-      `svg[width="${SMALL}"] .side-rays{display:none}` +
-      `@media (max-width:${SMALL}px){.side-rays{display:none}}`
+    const small = `@media (max-width:${SMALL}px){.side-rays{display:none}}`
 
     return h('svg', { viewBox: VIEW_BOX, xmlns: SVG_NAMESPACE }, [
-      ...(ground ? [h('rect', { fill: ground, height: 32, width: 32, x: 0, y: 0 })] : []),
+      ...(ground ? [h('rect', { fill: ground, height: BOX_SIZE, width: BOX_SIZE, x: 0, y: 0 })] : []),
       h('style', { innerHTML: small }),
       symbolGroup(scheme)
     ])
@@ -272,6 +272,12 @@ export class Logo {
         ])
       ])
     ])
+  }
+
+  #titleWidth(left: number, right: number): number {
+    const shares = this.shares
+
+    return (right - left) / (shares.right - shares.left)
   }
 }
 

@@ -26,9 +26,9 @@ export interface Construction {
  *   the gap measured from the o's center to each end of the break.
  * - `horizon.stroke` is the horizon's thickness in font sizes.
  * - `ink` and `sun` name the tokens each color reads.
- * - `lockup` sets the title `width` pixels wide over the tagline, set at
- *   `size` pixels with its baseline `below` the o's half-widths under the
- *   horizon.
+ * - `lockup.width` spans the symbol, title, and margins in pixels.
+ * - `lockup.size` sets the tagline in pixels, and `lockup.below` sets its
+ *   baseline below the horizon in multiples of the o's half-width at full width.
  */
 export const CONSTRUCTION: Construction = {
   below: { dark: 0.38, light: 0.3 },

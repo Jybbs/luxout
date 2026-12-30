@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import type { VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import { LETTER, NEEDLE, SIDES, SUN, TRANSFORM, VIEW_BOX } from '../../../../src/ui/public/symbol.ts'
+import { LETTER, NEEDLE, SIDES, SUN } from '../../../../src/ui/public/symbol.ts'
+import { colorsOf } from '../../../../site/.vitepress/lib/identity/identity.ts'
 import {
   ASSETS,
   FORMS,
@@ -24,6 +25,7 @@ const forms = ASSETS.flatMap(asset => SCHEMES.map(scheme => ({ asset, scheme }))
 const grounded = FORMS.flatMap(form => SCHEMES.map(scheme => ({ form, scheme })))
 const logo = await Logo.read(vitepress)
 const tokens = await Tokens.read(vitepress)
+const palette = colorsOf(tokens)
 
 it('declares each outline only in the shared symbol module', async () => {
   const cwd = join(site, '..')
@@ -60,10 +62,14 @@ it('uses the outlined o only within the complete wordmark in every shipped SVG',
   expect(isolated).toEqual([])
 })
 
-it.each(SCHEMES)('keeps just the letter, needle, and sun when embedding a 16 px %s symbol', async scheme => {
-  const drawing = await renderToString(markAt(scheme, 0, 0, 16))
+it.each(SCHEMES)('includes side rays only above 16 px in the embedded %s symbol', async scheme => {
+  for (const size of [12, 16, 17]) {
+    const drawing = await renderToString(markAt(scheme, 0, 0, size))
+    const svg = new new Window().DOMParser().parseFromString(drawing, 'image/svg+xml')
 
-  expect([...drawing.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d)).toEqual([LETTER, NEEDLE, SUN])
+    expect(svg.querySelectorAll('.side-rays')).toHaveLength(size > 16 ? 1 : 0)
+    expect(svg.querySelectorAll('path')).toHaveLength(size > 16 ? 4 : 3)
+  }
 })
 
 describe('the tracked logo files', () => {
@@ -96,15 +102,19 @@ it.for(grounded)(
   }
 )
 
-it.each(SCHEMES)('draws only the letter, needle, side rays, and sun in the %s symbol', async scheme => {
+it.each(SCHEMES)('gives the letter and sun at least 3:1 contrast on the %s ground', async scheme => {
   const markup = await renderToString(logo.mark(scheme))
   const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
   const paths = [...svg.querySelectorAll('path')]
   const ink = tokens.color(scheme === 'light' ? '--luxout-dark' : '--luxout-ground', scheme)
 
-  expect(svg.getAttribute('viewBox')).toBe(VIEW_BOX)
-  expect(svg.querySelector('g')!.getAttribute('transform')).toBe(TRANSFORM)
-  expect(paths.map(path => path.getAttribute('d'))).toEqual([LETTER, NEEDLE, SIDES, SUN])
+  expect(paths).toHaveLength(4)
+  for (const path of paths) {
+    const edge = path.getAttribute('stroke') ?? path.getAttribute('fill')
+    const swatch = palette.find(color => color.hex === edge)!
+
+    expect(swatch.contrast[scheme]).toBeGreaterThanOrEqual(3)
+  }
   expect(paths[0]!.getAttribute('fill')).toBe(ink)
   for (const path of paths.slice(1)) {
     expect(path.getAttribute('fill')).toBe(tokens.color('--luxout-primary', scheme))
@@ -113,7 +123,7 @@ it.each(SCHEMES)('draws only the letter, needle, side rays, and sun in the %s sy
   expect(svg.querySelector('circle, rect, line, radialGradient, clipPath')).toBeNull()
 })
 
-it.each(SCHEMES)('hides just the side rays at 16 px in the %s image and inline', async scheme => {
+it.each(SCHEMES)('hides just the side rays at 16 px and below in the %s image', async scheme => {
   const svg = new new Window().DOMParser().parseFromString(
     await renderToString(logo.mark(scheme)),
     'image/svg+xml'
@@ -130,23 +140,30 @@ it.each(SCHEMES)('hides just the side rays at 16 px in the %s image and inline',
       hidden.push([media?.type === 'atrule' ? media.params : '', rule.selector])
     }
   })
-  expect(hidden).toEqual([
-    ['', 'svg[width="16"] .side-rays'],
-    ['(max-width:16px)', '.side-rays']
-  ])
-  expect([...svg.querySelectorAll('.side-rays')].map(path => path.getAttribute('d'))).toEqual([SIDES])
+  expect(hidden).toEqual([['(max-width:16px)', '.side-rays']])
+  expect(svg.querySelectorAll('.side-rays')).toHaveLength(1)
 })
 
 it.each(SCHEMES)('pairs the %s symbol with the title in the header and lockup', async scheme => {
-  const symbol = await renderToString(logo.mark(scheme))
-  const group = symbol.slice(symbol.indexOf('<g '), symbol.lastIndexOf('</svg>'))
-
   for (const drawing of [logo.header(scheme), logo.lockup(scheme)]) {
     const markup = await renderToString(drawing)
 
-    expect(markup).toContain(group)
+    expect(markup).toContain('class="side-rays"')
     expect(markup).toContain('id="sky"')
   }
+})
+
+it('crops the lockup at the top of the glow in the placed title', async () => {
+  const drawing = await renderToString(logo.lockup('light'))
+  const svg = new new Window().DOMParser().parseFromString(drawing, 'image/svg+xml').documentElement
+  const glow = svg.querySelector('circle')!
+  const title = glow.closest('svg')!
+  const [, y, width] = title.getAttribute('viewBox')!.split(' ').map(Number)
+  const scale = Number(title.getAttribute('width')) / width!
+  const top = -Number(glow.getAttribute('cy')) - Number(glow.getAttribute('r'))
+  const placed = Number(title.getAttribute('y')) + (top - y!) * scale
+
+  expect(Number(svg.getAttribute('viewBox')!.split(' ')[1])).toBe(Math.floor(placed))
 })
 
 it('places the title in a larger drawing, its height following the span its ink covers', () => {

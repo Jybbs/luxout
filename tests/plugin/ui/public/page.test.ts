@@ -86,6 +86,60 @@ it.each([
   expect(paths[3]!.getAttribute('stroke')).toBe(edge)
 })
 
+it('keeps the symbol’s outlines in drawing order', async () => {
+  await open()
+
+  const svg = screen.getByRole('img', { name: 'Luxout' })
+  const paths = Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d')!.split(/(?=[A-Z])/))
+
+  expect(svg.getAttribute('viewBox')).toBe('0 0 32 32')
+  expect(svg.querySelector('g')!.getAttribute('transform')).toBe('scale(.5) translate(-3.5 0)')
+  expect(paths).toMatchInlineSnapshot(`
+    [
+      [
+        "M9.2 12",
+        "C9.2 5.8 16.5 2 25.5 2",
+        "C31 2 34.2 3.2 33.4 6",
+        "L24.7 38",
+        "C21.7 49 31 54.4 47 54",
+        "C54 53.5 59 49.5 62 43",
+        "C61.5 55 54 62 45 62",
+        "C34 62 27 55 18 55",
+        "C14 55 11 56.5 8.5 59",
+        "C11.5 54 13 45 15.5 35",
+        "L22.3 10",
+        "C22.8 7 16.4 5.4 16.4 12",
+        "A3.6 3.6 0 0 1 9.2 12",
+        "Z",
+      ],
+      [
+        "M60.4 16.9",
+        "A1 1 0 0 0 58.67 15.9",
+        "L47.28 33.02",
+        "A2.3 2.3 0 1 0 51.26 35.32",
+        "Z",
+      ],
+      [
+        "M41.98 25.11",
+        "A1 1 0 0 0 40.02 25.11",
+        "L38.74 31.66",
+        "A2.3 2.3 0 1 0 43.26 31.66",
+        "Z",
+        "M61.75 37.66",
+        "A1 1 0 0 0 60.77 35.96",
+        "L54.45 38.13",
+        "A2.3 2.3 0 1 0 56.71 42.04",
+        "Z",
+      ],
+      [
+        "M30 48.5",
+        "A11 11 0 0 1 52 48.5",
+        "Z",
+      ],
+    ]
+  `)
+})
+
 it('reads the lighting mode again when Homebridge changes the body class', async () => {
   const { mode } = await open()
   const svg = screen.getByRole('img', { name: 'Luxout' })

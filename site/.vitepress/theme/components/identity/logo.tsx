@@ -2,7 +2,7 @@ import * as toggle from '@zag-js/toggle'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import { type VNode, computed, defineComponent, shallowRef, useId } from 'vue'
 
-import { SMALL, SUN, TRANSFORM, VIEW_BOX } from '../../../../../src/ui/public/symbol.ts'
+import { BOX_SIZE, GRID, RAYS, SMALL, SUN, TRANSFORM, VIEW_BOX } from '../../../../../src/ui/public/symbol.ts'
 import { data } from '../../../lib/identity/identity.data.ts'
 import type { Scheme } from '../../../lib/theme/tokens.ts'
 import { PlotSlider } from '../../controls/plot-slider.tsx'
@@ -18,14 +18,13 @@ const GEOMETRY = 'var(--luxout-accent-3)'
  * The sizes the mark is shown at on each ground, the sizes a browser draws a
  * favicon at in a tab, a bookmark, and a shortcut.
  */
-const SIZES = [SMALL, 32, 48] as const
+const SIZES = [SMALL, BOX_SIZE, 48] as const
 /**
  * The first point and radius of the semicircular arc set the center of
  * the circle the construction completes below the sun.
  */
 const [left, base, radius] = SUN.match(/[\d.]+/g)!.map(Number)
 const center = left! + radius!
-const RAY_STEP = 30
 
 /**
  * Holds the specimen's two settings: whether the construction lies over the
@@ -155,8 +154,8 @@ function inlined(svg: string): string {
 function key(): VNode {
   const parts = [
     ['Sun', `${radius} unit radius`],
-    ['Rays', `${RAY_STEP}° apart`],
-    ['Needle', `${RAY_STEP}° from vertical`]
+    ['Rays', `${RAYS.step}° apart`],
+    ['Needle', `${RAYS.step}° from vertical`]
   ]
 
   return (
@@ -192,15 +191,11 @@ function overlay(shown: boolean): VNode {
       viewBox={VIEW_BOX}
     >
       <g transform={TRANSFORM} stroke-width={0.55}>
-        <path d={`M0 ${base}H64`} stroke-dasharray="2 1" />
+        <path d={`M0 ${base}H${GRID}`} stroke-dasharray="2 1" />
         <circle cx={center} cy={base} r={radius} stroke-dasharray="1 1" />
         <g transform={`translate(${center} ${base})`}>
-          {...[0, RAY_STEP, 2 * RAY_STEP].map(angle => (
-            <path
-              d={angle === RAY_STEP ? 'M0 0V-38' : 'M0 0V-24'}
-              transform={`rotate(${angle})`}
-              stroke-dasharray="2 1"
-            />
+          {...[RAYS.side, RAYS.needle, RAYS.side].map((length, index) => (
+            <path d={`M0 0V-${length}`} transform={`rotate(${index * RAYS.step})`} stroke-dasharray="2 1" />
           ))}
         </g>
       </g>
