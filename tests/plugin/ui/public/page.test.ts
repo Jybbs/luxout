@@ -14,7 +14,6 @@ import schema from '../../../../config.schema.json' with { type: 'json' }
 import { Geocoder } from '../../../../src/ui/geocoder.js'
 import { LocationService } from '../../../../src/ui/location.js'
 import { LocationPage } from '../../../../src/ui/public/page.js'
-import { TRANSFORM, VIEW_BOX, symbolPaths } from '../../../../src/ui/public/symbol.js'
 import { answering } from '../../common/fetch.js'
 import { boston } from '../../common/places.js'
 import search from '../fixtures/search.json' with { type: 'json' }
@@ -73,19 +72,30 @@ beforeEach(async () => {
   document.body.innerHTML = await readFile(markup, 'utf8')
 })
 
-it.each(['light', 'dark'] as const)('draws the %s symbol above the settings', async scheme => {
-  await open()
+it.each([
+  ['light', '#1a1a1a', '#1a1a1a'],
+  ['dark', '#f2f1ee', null]
+] as const)('draws the symbol in Homebridge’s %s mode', async (lighting, ink, edge) => {
+  await open({ lighting })
 
   const svg = screen.getByRole('img', { name: 'Luxout' })
-  const group = svg.querySelector(`g.${scheme}`)!
+  const paths = svg.querySelectorAll('path')
 
-  expect(svg.getAttribute('viewBox')).toBe(VIEW_BOX)
-  expect(group.getAttribute('transform')).toBe(TRANSFORM)
-  expect(
-    Array.from(group.children, path =>
-      Object.fromEntries(Array.from(path.attributes, ({ name, value }) => [name, value]))
-    )
-  ).toEqual(symbolPaths(scheme))
+  expect(paths).toHaveLength(4)
+  expect(paths[0]!.getAttribute('fill')).toBe(ink)
+  expect(paths[3]!.getAttribute('stroke')).toBe(edge)
+})
+
+it('reads the lighting mode again when Homebridge changes the body class', async () => {
+  const { mode } = await open()
+  const svg = screen.getByRole('img', { name: 'Luxout' })
+
+  mode.mockResolvedValue('dark')
+  document.body.classList.add('theme')
+  await setImmediate()
+
+  expect(svg.querySelector('path')!.getAttribute('fill')).toBe('#f2f1ee')
+  expect(svg.querySelectorAll('g')).toHaveLength(1)
 })
 
 it('shows the generated form below the page as it opens', async () => {
@@ -823,12 +833,14 @@ async function labels(): Promise<string[]> {
 async function open({
   blocks = [BOSTON] as PluginConfig[],
   fetch = answering(Response.json(search)),
-  language = 'en'
+  language = 'en',
+  lighting = 'light' as 'light' | 'dark'
 } = {}) {
   const homebridge = new Homebridge(blocks, fetch, language)
   const spies = {
     form: vi.spyOn(homebridge, 'showSchemaForm'),
     hide: vi.spyOn(homebridge, 'hideSpinner'),
+    mode: vi.spyOn(homebridge, 'userCurrentLightingMode').mockResolvedValue(lighting),
     show: vi.spyOn(homebridge, 'showSpinner'),
     toast: vi.spyOn(homebridge.toast, 'error'),
     update: vi.spyOn(homebridge, 'updatePluginConfig')

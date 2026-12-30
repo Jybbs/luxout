@@ -82,7 +82,6 @@ export class LocationPage {
     homebridge: IHomebridgePluginUi,
     language: string
   ) {
-    drawSymbol(find(document, '#symbol', SVGSVGElement))
     this.#alias = alias
     this.#block = PluginBlock.from(alias, blocks)
     this.#baseline = this.#block
@@ -98,6 +97,7 @@ export class LocationPage {
     this.#query = find(document, '#query', HTMLInputElement)
     this.#template = find(find(document, '#option', HTMLTemplateElement).content, 'li', HTMLLIElement)
     this.#unkept = find(document, '#unkept', HTMLElement)
+    followLighting(find(document, '#symbol', SVGSVGElement), homebridge, this.#fail)
 
     find(document, '#search', HTMLFormElement).addEventListener('submit', event => {
       event.preventDefault()
@@ -315,27 +315,6 @@ export class LocationPage {
   }
 }
 
-function drawSymbol(svg: SVGSVGElement): void {
-  const document = svg.ownerDocument
-  const groups = (['light', 'dark'] as const).map(scheme => {
-    const group = document.createElementNS(svg.namespaceURI, 'g')
-
-    group.setAttribute('class', scheme)
-    group.setAttribute('transform', TRANSFORM)
-    for (const attributes of symbolPaths(scheme)) {
-      const path = document.createElementNS(svg.namespaceURI, 'path')
-
-      for (const [key, value] of Object.entries(attributes)) path.setAttribute(key, value)
-      group.append(path)
-    }
-
-    return group
-  })
-
-  svg.setAttribute('viewBox', VIEW_BOX)
-  svg.replaceChildren(...groups)
-}
-
 function figure(degrees: number): string {
   return String(degrees).replace('-', MINUS)
 }
@@ -346,6 +325,45 @@ function find<T extends Element>(root: ParentNode, selector: string, type: abstr
   if (node instanceof type) return node
 
   throw new TypeError(`The page holds no ${selector}`)
+}
+
+/**
+ * Reads the lighting mode again when Homebridge updates the body's classes.
+ * Only the latest reply sets the colors.
+ */
+function followLighting(
+  svg: SVGSVGElement,
+  homebridge: IHomebridgePluginUi,
+  fail: (error: unknown) => void
+): void {
+  const document = svg.ownerDocument
+  let latest = 0
+  const draw = async () => {
+    const request = ++latest
+    const scheme = await homebridge.userCurrentLightingMode()
+
+    if (request !== latest) return
+
+    document.body.dataset.lighting = scheme
+    const group = document.createElementNS(svg.namespaceURI, 'g')
+
+    group.setAttribute('transform', TRANSFORM)
+    for (const attributes of symbolPaths(scheme)) {
+      const path = document.createElementNS(svg.namespaceURI, 'path')
+
+      for (const [key, value] of Object.entries(attributes)) path.setAttribute(key, value)
+      group.append(path)
+    }
+
+    svg.replaceChildren(group)
+  }
+  const refresh = () => {
+    draw().catch(fail)
+  }
+
+  svg.setAttribute('viewBox', VIEW_BOX)
+  new MutationObserver(refresh).observe(document.body, { attributeFilter: ['class'], attributes: true })
+  refresh()
 }
 
 export function message(error: unknown): string {
