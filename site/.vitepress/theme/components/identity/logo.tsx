@@ -2,6 +2,7 @@ import * as toggle from '@zag-js/toggle'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import { type VNode, computed, defineComponent, shallowRef, useId } from 'vue'
 
+import { SMALL, SUN, TRANSFORM, VIEW_BOX } from '../../../../../src/ui/public/symbol.ts'
 import { data } from '../../../lib/identity/identity.data.ts'
 import type { Scheme } from '../../../lib/theme/tokens.ts'
 import { PlotSlider } from '../../controls/plot-slider.tsx'
@@ -17,38 +18,18 @@ const GEOMETRY = 'var(--luxout-accent-3)'
  * The sizes the mark is shown at on each ground, the sizes a browser draws a
  * favicon at in a tab, a bookmark, and a shortcut.
  */
-const SIZES = [16, 32, 48] as const
+const SIZES = [SMALL, 32, 48] as const
 /**
- * The parts of the title's construction, read back from the title the site
- * serves: its frame, the sun's center and the glow's radius from the glow's
- * gradient, and the horizon's two stretches on either side of the break.
+ * The first point and radius of the semicircular arc set the center of
+ * the circle the construction completes below the sun.
  */
-const TITLE = (() => {
-  const svg = svgs.title.light
-  const numbers = (tag: string) =>
-    [...svg.matchAll(new RegExp(`<${tag} ([^>]*)>`, 'g'))].map(([, attributes]) =>
-      Object.fromEntries(
-        [...attributes!.matchAll(/([\w-]+)="(-?[\d.]+)"/g)].map(([, name, value]) => [name, Number(value)])
-      )
-    )
-  const [left, top, width, height] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number)
-  const glow = numbers('radialGradient')[0]!
-  const [before, after] = numbers('rect').slice(-2)
-
-  return {
-    box: { height: height!, left: left!, top: top!, width: width! },
-    sun: { cx: glow.cx!, cy: -glow.cy!, glow: glow.r!, r: glow.r! / construction.glow.radius },
-    horizon: {
-      from: before!.x!,
-      gap: [before!.x! + before!.width!, after!.x!] as const,
-      to: after!.x! + after!.width!
-    }
-  }
-})()
+const [left, base, radius] = SUN.match(/[\d.]+/g)!.map(Number)
+const center = left! + radius!
+const RAY_STEP = 30
 
 /**
  * Holds the specimen's two settings: whether the construction lies over the
- * title, and how far the divider stands from Cararra toward Near Black, as a
+ * symbol, and how far the divider stands from Cararra toward Near Black, as a
  * share out of 100, beside whether the last move came from a key and so eases.
  */
 class Grounds {
@@ -85,7 +66,7 @@ class Grounds {
   }
 
   /**
-   * The switch laying the construction over the title, beside its key once
+   * The switch laying the construction over the symbol, beside its key once
    * laid.
    */
   head(): VNode {
@@ -121,7 +102,7 @@ class Grounds {
 /**
  * The title and the marks on both grounds at once, Near Black wiping across
  * Cararra from the left as a reader drags the divider or moves it by the
- * arrow keys, under the switch laying the construction over the title.
+ * arrow keys, under the switch laying the construction over the symbol.
  */
 export const LogoWipe = defineComponent({
   name: 'LogoWipe',
@@ -169,14 +150,13 @@ function inlined(svg: string): string {
 }
 
 /**
- * The key to the construction, each part beside its measure in the o's
- * half-widths, as the construction declares it.
+ * Names the guides over the letter and the sun.
  */
 function key(): VNode {
   const parts = [
-    ['Horizon', `${Math.round(construction.horizon.opacity * 100)}% ink`],
-    ['Break', `${construction.horizon.gap}× the o`],
-    ['Glow', `${construction.glow.radius}× the o`]
+    ['Sun', `${radius} unit radius`],
+    ['Rays', `${RAY_STEP}° apart`],
+    ['Needle', `${RAY_STEP}° from vertical`]
   ]
 
   return (
@@ -196,13 +176,10 @@ function key(): VNode {
 }
 
 /**
- * The construction laid over the title in its own units: the horizon running
- * the word, the break's two ends, the o's half-width, and the glow's reach
- * above the horizon, the only half of its circle the glow fills.
+ * Completes the sun's circle, extends its base, and traces the three
+ * directions from its center in the symbol's own coordinate system.
  */
 function overlay(shown: boolean): VNode {
-  const { box, horizon, sun } = TITLE
-
   return (
     <svg
       aria-hidden
@@ -212,35 +189,21 @@ function overlay(shown: boolean): VNode {
       ]}
       fill="none"
       stroke={GEOMETRY}
-      viewBox={`${box.left} ${box.top} ${box.width} ${box.height}`}
+      viewBox={VIEW_BOX}
     >
-      <path
-        d={`M${horizon.from} ${sun.cy}H${horizon.to}`}
-        stroke-dasharray="4 4"
-        stroke-width={1.5}
-        vector-effect="non-scaling-stroke"
-      />
-      {...horizon.gap.map(x => (
-        <path
-          d={`M${x} ${sun.cy - sun.r * 0.6}V${sun.cy + sun.r * 0.6}`}
-          stroke-width={2}
-          vector-effect="non-scaling-stroke"
-        />
-      ))}
-      <circle
-        cx={sun.cx}
-        cy={sun.cy}
-        r={sun.r}
-        stroke-dasharray="2 3"
-        stroke-width={1.5}
-        vector-effect="non-scaling-stroke"
-      />
-      <path
-        d={`M${sun.cx - sun.glow} ${sun.cy}A${sun.glow} ${sun.glow} 0 0 1 ${sun.cx + sun.glow} ${sun.cy}`}
-        stroke-dasharray="6 4"
-        stroke-width={1.5}
-        vector-effect="non-scaling-stroke"
-      />
+      <g transform={TRANSFORM} stroke-width={0.55}>
+        <path d={`M0 ${base}H64`} stroke-dasharray="2 1" />
+        <circle cx={center} cy={base} r={radius} stroke-dasharray="1 1" />
+        <g transform={`translate(${center} ${base})`}>
+          {...[0, RAY_STEP, 2 * RAY_STEP].map(angle => (
+            <path
+              d={angle === RAY_STEP ? 'M0 0V-38' : 'M0 0V-24'}
+              transform={`rotate(${angle})`}
+              stroke-dasharray="2 1"
+            />
+          ))}
+        </g>
+      </g>
     </svg>
   )
 }
@@ -253,8 +216,7 @@ function sizes(): VNode {
 }
 
 /**
- * One ground's specimen: the title with the construction over it, then the
- * mark at each favicon size.
+ * Shows the symbol with its guides beside the title, then at each tab size.
  */
 function specimen(scheme: Scheme, shown: boolean): VNode {
   return (
@@ -265,13 +227,20 @@ function specimen(scheme: Scheme, shown: boolean): VNode {
       ]}
       style={onGround(scheme)}
     >
-      <div class="relative w-full max-w-[26rem]">
+      <div class="grid w-full max-w-[26rem] grid-cols-[40%_60%] items-center">
+        <div class="relative">
+          <img
+            alt={`The lettered L and half sun on ${GROUND[scheme].name}`}
+            class="block h-auto w-full"
+            src={inlined(svgs.mark[scheme])}
+          />
+          {overlay(shown)}
+        </div>
         <img
           alt={`${construction.word.toLowerCase()}, the title on ${GROUND[scheme].name}`}
           class="block h-auto w-full"
           src={inlined(svgs.title[scheme])}
         />
-        {overlay(shown)}
       </div>
       <div class="flex items-end gap-5 pb-2 @lg:flex-col @lg:items-center @lg:pb-0">
         {...SIZES.map(size => (

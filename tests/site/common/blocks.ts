@@ -9,6 +9,7 @@ import {
 } from '../../../src/daylight/clear-sky.ts'
 import type { CLOUD_TUNING } from '../../../src/daylight/cloud-factor.ts'
 import { PEREZ_FLOOR } from '../../../src/daylight/perez.ts'
+import { SMALL } from '../../../src/ui/public/symbol.ts'
 import type { REQUEST_TUNING } from '../../../src/weather/client.ts'
 import type { Section } from '../../../site/.vitepress/lib/config/sections.ts'
 import type { Source } from '../../../site/.vitepress/lib/config/sources.ts'
@@ -354,29 +355,26 @@ export function logoForms(identity: Identity): string {
 /**
  * Writes the table of the parts the logo's construction places.
  */
-export function logoTable({
-  logo: {
-    construction: { below, glow, horizon }
-  }
-}: Identity): string {
-  const percent = (share: number) => `${Math.round(share * 100)}%`
+export function logoTable({ colors, grounds, logo }: Identity): string {
+  const { ink, sun } = logo.construction
+  const contrast = (token: string, scheme: Scheme) =>
+    `${colors.find(color => color.token === token)!.contrast[scheme].toFixed(2)}:1`
+  const gold = colors.find(color => color.token === sun)!
 
   return markdownTable(
     ['Part', 'Construction'],
     [
+      ['L', 'The stem starts with a ball and ends in a wave beneath the half sun'],
+      ['Rays', `At ${SMALL} pixels, only the meter needle remains above the sun`],
       [
-        'Horizon',
-        `The ink at ${percent(horizon.opacity)} opacity, across the title from its first letter to its last`
-      ],
-      ['Break', `The horizon stops ${horizon.gap} times the sun's radius either side of its center`],
-      [
-        'Glow',
-        `The sun's color fading out ${glow.radius} times its radius from its center, above the horizon alone`
+        `On ${grounds.light.name}`,
+        `The L and the edge around the sun and rays have ${contrast(ink.light, 'light')} contrast. ` +
+          `The ${gold.name} fill has ${contrast(sun, 'light')} contrast`
       ],
       [
-        'Below',
-        `The letters under the horizon at ${percent(below.light)} of the ink on the light ground and ` +
-          `${percent(below.dark)} on the dark`
+        `On ${grounds.dark.name}`,
+        `The L has ${contrast(ink.dark, 'dark')} contrast, and the ${gold.name} sun and rays have ` +
+          `${contrast(sun, 'dark')} contrast without an edge`
       ]
     ]
   )
