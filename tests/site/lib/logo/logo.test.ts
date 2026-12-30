@@ -1,9 +1,12 @@
 import { join } from 'node:path'
 
+import { Window } from 'happy-dom'
+import { parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
 import type { VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import { LETTER, NEEDLE, SIDES, SUN, TRANSFORM, VIEW_BOX } from '../../../../src/ui/public/symbol.ts'
 import {
   ASSETS,
   FORMS,
@@ -45,9 +48,62 @@ it.for(grounded)(
 
     expect([ground!.type, ground!.props!.fill]).toEqual(['rect', tokens.color('--color-ground', scheme)])
     expect(`${x} ${y} ${width} ${height}`).toBe(drawing.props!.viewBox)
-    expect((logo[form](scheme).children as VNode[])[0]!.type).toBe('defs')
+    expect((logo[form](scheme).children as VNode[]).some(child => child.type === 'rect')).toBe(false)
   }
 )
+
+it.each(SCHEMES)('draws only the letter, needle, side rays, and sun in the %s symbol', async scheme => {
+  const markup = await renderToString(logo.mark(scheme))
+  const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+  const paths = [...svg.querySelectorAll('path')]
+  const ink = tokens.color(scheme === 'light' ? '--luxout-dark' : '--luxout-ground', scheme)
+
+  expect(svg.getAttribute('viewBox')).toBe(VIEW_BOX)
+  expect(svg.querySelector('g')!.getAttribute('transform')).toBe(TRANSFORM)
+  expect(paths.map(path => path.getAttribute('d'))).toEqual([LETTER, NEEDLE, SIDES, SUN])
+  expect(paths[0]!.getAttribute('fill')).toBe(ink)
+  for (const path of paths.slice(1)) {
+    expect(path.getAttribute('fill')).toBe(tokens.color('--luxout-primary', scheme))
+    expect(path.getAttribute('stroke')).toBe(scheme === 'light' ? ink : null)
+  }
+  expect(svg.querySelector('circle, rect, line, radialGradient, clipPath')).toBeNull()
+})
+
+it.each(SCHEMES)('hides just the side rays at 16 px in the %s image and inline', async scheme => {
+  const svg = new new Window().DOMParser().parseFromString(
+    await renderToString(logo.mark(scheme)),
+    'image/svg+xml'
+  )
+  const sheet = parse(svg.querySelector('style')!.textContent!)
+  const hidden: string[][] = []
+
+  sheet.walkDecls('display', declaration => {
+    const rule = declaration.parent!
+
+    if (rule.type === 'rule' && declaration.value === 'none') {
+      const media = rule.parent
+
+      hidden.push([media?.type === 'atrule' ? media.params : '', rule.selector])
+    }
+  })
+  expect(hidden).toEqual([
+    ['', 'svg[width="16"] .side-rays'],
+    ['(max-width:16px)', '.side-rays']
+  ])
+  expect([...svg.querySelectorAll('.side-rays')].map(path => path.getAttribute('d'))).toEqual([SIDES])
+})
+
+it.each(SCHEMES)('pairs the %s symbol with the title in the header and lockup', async scheme => {
+  const symbol = await renderToString(logo.mark(scheme))
+  const group = symbol.slice(symbol.indexOf('<g '), symbol.lastIndexOf('</svg>'))
+
+  for (const drawing of [logo.header(scheme), logo.lockup(scheme)]) {
+    const markup = await renderToString(drawing)
+
+    expect(markup).toContain(group)
+    expect(markup).toContain('id="sky"')
+  }
+})
 
 it('places the title in a larger drawing, its height following the span its ink covers', () => {
   const narrow = logo.titleAcross(60, 360, 'dark', 164).props!

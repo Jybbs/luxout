@@ -17,10 +17,10 @@ export const favicons: HeadConfig[] = SCHEMES.map(scheme => [
   }
 ])
 /**
- * Shows the title in the navigation bar in the form matching the site's scheme.
+ * Shows the symbol and title in the navigation bar in the form matching the site's scheme.
  */
-export const title: DefaultTheme.ThemeableImage = {
+export const header: DefaultTheme.ThemeableImage = {
   alt: 'luxout',
-  dark: addressOf('title', 'dark'),
-  light: addressOf('title', 'light')
+  dark: addressOf('header', 'dark'),
+  light: addressOf('header', 'light')
 }

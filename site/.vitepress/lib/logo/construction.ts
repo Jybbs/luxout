@@ -8,10 +8,9 @@ export interface Construction {
   below: Record<Scheme, number>
   frame: number
   glow: { radius: number; stops: readonly { offset: number; opacity: number }[] }
-  horizon: { gap: number; opacity: number; stroke: { mark: number; title: number } }
+  horizon: { gap: number; opacity: number; stroke: number }
   ink: Record<Scheme, string>
   lockup: { below: number; size: number; width: number }
-  mark: number
   opsz: number
   sun: string
   weight: { letters: number; sun: number }
@@ -23,9 +22,8 @@ export interface Construction {
  *
  * - `below` is the ink's opacity under the horizon in each scheme.
  * - `frame` is the title's margin past the word, in font sizes.
- * - `glow.radius`, `horizon.gap`, and `mark` are multiples of the o's
- *   half-width, the gap measured from the o's center to each end of the break
- *   and `mark` the side of the mark's square.
+ * - `glow.radius` and `horizon.gap` are multiples of the o's half-width,
+ *   the gap measured from the o's center to each end of the break.
  * - `horizon.stroke` is the horizon's thickness in font sizes.
  * - `ink` and `sun` name the tokens each color reads.
  * - `lockup` sets the title `width` pixels wide over the tagline, set at
@@ -35,10 +33,9 @@ export interface Construction {
 export const CONSTRUCTION: Construction = {
   below: { dark: 0.38, light: 0.3 },
   frame: 0.3,
-  horizon: { gap: 1.35, opacity: 0.55, stroke: { mark: 0.05, title: 0.011 } },
+  horizon: { gap: 1.35, opacity: 0.55, stroke: 0.011 },
   ink: { dark: '--luxout-ground', light: '--luxout-dark' },
   lockup: { below: 2, size: 19, width: 560 },
-  mark: 6,
   opsz: 96,
   sun: '--luxout-primary',
   weight: { letters: 600, sun: 800 },
