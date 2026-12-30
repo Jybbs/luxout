@@ -329,6 +329,27 @@ test('skips an hourly fetch that falls while a retry still waits on its answer',
   ])
 })
 
+test('retries a 503 a minute after it arrives past the next hourly fetch', async ({
+  log,
+  reading,
+  shutdown,
+  store
+}) => {
+  const { fetch, sent } = served(refusal, HOUR + MINUTE)
+
+  await store.write(held)
+  await scheduled(fetch, log, reading, store).start(shutdown.signal)
+  await vi.advanceTimersByTimeAsync(HOUR + 31 * MINUTE)
+
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z'])
+  expect(log.warn).toHaveBeenCalledExactlyOnceWith('Open-Meteo answered with an error (status 503)')
+  expect(reading.use.mock.calls).toEqual([[held]])
+
+  await vi.advanceTimersByTimeAsync(MINUTE)
+
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T03:39:20.000Z'])
+})
+
 test('skips an hourly fetch that falls while the one before it still runs', async ({
   log,
   reading,
