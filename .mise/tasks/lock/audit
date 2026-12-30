@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bash -euo pipefail
-#MISE description = "Fail on an advisory against a tool `.mise/config.toml` pins or a package any `bun.lock` holds, save each one `AUDIT_ACCEPT` names for one package in one lockfile, on a pinned tool `mise audit` leaves unchecked, on an `AUDIT_ACCEPT` entry that matches no advisory, and on an `AUDIT_IGNORE` entry whose advisory has gained a patched release"
+#MISE description = "Fail on an advisory against a tool `.mise/config.toml` pins or a package any `bun.lock` holds, save each one `AUDIT_ACCEPT` names for one package in one lockfile, on a pinned tool `mise audit` leaves unchecked, on an `AUDIT_ACCEPT` entry that is past its expiry, carries a malformed one, or matches no advisory, and on an `AUDIT_IGNORE` entry whose advisory has gained a patched release"
 
 source "$MISE_PROJECT_ROOT/.mise/lib/lock.sh"
 
@@ -63,7 +63,6 @@ advisories() {
   return "$status"
 }
 
-accepted=$(awk 'NF { print $1, $2, $3 }' <<<"${AUDIT_ACCEPT:-}")
 ids=$(
   ignored_ids \
     | jq --compact-output --raw-input --slurp 'split("\n") | map(select(. != ""))'
@@ -85,14 +84,37 @@ done
 
 messages=$(
   jq \
-    --arg accepted "$accepted" \
+    --arg accepted "${AUDIT_ACCEPT:-}" \
     --argjson ids "$ids" \
     --argjson patches "$patches" \
     --argjson status "$status" \
     --raw-output \
     '
-      ($accepted | split("\n")) as $keys
+      def expiry($now):
+        if startswith("expires=") then
+          ltrimstr("expires=") as $stamp
+          | (try ($stamp | fromdateiso8601) catch null) as $time
+          | if $time == null or ($time | todateiso8601) != $stamp then
+              "has an invalid expiry, so use expires=YYYY-MM-DDTHH:MM:SSZ"
+            elif $time <= $now then
+              "expired at \($stamp), so lift the package and delete the entry"
+              + " from `AUDIT_ACCEPT`"
+            else null
+            end
+        else null
+        end;
+
+      now as $now
+      | ($accepted | split("\n") | map(
+          [scan("\\S+")] | select(length > 0)
+          | { key: (.[:3] | join(" ")), problem: ((.[3] // "") | expiry($now)) }
+        )) as $entries
+      | ($entries | map(select(.problem == null) | .key)) as $keys
       | (
+          $entries[] | select(.problem)
+          | "`\(.key)` \(.problem) in .mise/config.toml"
+        ),
+        (
           .[]
           | select(IN(.key; $keys[]) | not)
           | (.id // "") as $id

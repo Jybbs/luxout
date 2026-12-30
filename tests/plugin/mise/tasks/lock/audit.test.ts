@@ -232,6 +232,47 @@ describe.concurrent('lock:audit', () => {
     }
   )
 
+  test('sets an advisory aside before its entry expires', async ({ expect, scratch }) => {
+    const run = await audit(scratch, {
+      accept: `${ADVISORY} engine.io tests/plugin/homebridge expires=2099-12-31T23:59:59Z Waits on a release`,
+      audit: { 'tests/plugin/homebridge': FOUND }
+    })
+
+    expect(run).toMatchObject({ status: 0, stderr: '' })
+  })
+
+  test('reports the advisory and names the expired entry to remove', async ({ expect, scratch }) => {
+    const key = `${ADVISORY} engine.io tests/plugin/homebridge`
+    const run = await audit(scratch, {
+      accept: `${key} expires=2000-01-01T00:00:00Z Waits on a release`,
+      audit: { 'tests/plugin/homebridge': FOUND }
+    })
+
+    expect(run).toMatchObject({
+      status: 1,
+      stderr:
+        `\`${key}\` expired at 2000-01-01T00:00:00Z, so lift the package and delete the entry from ` +
+        '`AUDIT_ACCEPT` in .mise/config.toml\n' +
+        `\`${ADVISORY}\` advises against \`engine.io\` in tests/plugin/homebridge, affecting <6.6.12\n`
+    })
+  })
+
+  test.for(['', 'invalid', '2099-02-29T00:00:00Z', '2099-12-31T23:59:59'])(
+    'fails on a malformed expiry of "%s"',
+    async (expiry, { expect, scratch }) => {
+      const key = `${ADVISORY} engine.io tests/plugin/homebridge`
+      const run = await audit(scratch, {
+        accept: `${key} expires=${expiry} Waits on a release`,
+        audit: { 'tests/plugin/homebridge': FOUND }
+      })
+
+      expect(run).toMatchObject({
+        status: 1,
+        stderr: expect.stringContaining(`\`${key}\` has an invalid expiry`)
+      })
+    }
+  )
+
   test('fails on a stale accepted entry, whose advisory no lockfile reports', async ({ expect, scratch }) => {
     const run = await audit(scratch, {
       accept: `${ADVISORY} engine.io tests/plugin/homebridge Reaches only a developer's machine\n`

@@ -22,10 +22,12 @@ run         = 'test -z "$(mise ls --missing --no-global --no-header)"'
 
 [env]
 AUDIT_ACCEPT = """
-GHSA-4f24-j528-49r3 node-forge tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
-GHSA-8vcw-c7rf-mfwq node-forge tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
-GHSA-9qhm-wq3j-j774 node-forge tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
-GHSA-j9p8-jr9h-jf4f node-forge tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-2c5r-wgj8-9fr5 node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-4f24-j528-49r3 node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-6jp5-wpxx-g65c node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-8vcw-c7rf-mfwq node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-9qhm-wq3j-j774 node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
+GHSA-j9p8-jr9h-jf4f node-forge tests/plugin/homebridge expires=2026-12-30T18:29:25Z Only `plugin:run` on a developer's machine starts the UI that reads it, and `node-forge` 1.5.0 waits on the three-day release window
 GHSA-r9w7-75q6-r884 cron-parser tests/plugin/homebridge Only `plugin:run` on a developer's machine starts the UI that reads it, and no UI release leaves `cron-parser` 4
 """
 AUDIT_IGNORE = ""
