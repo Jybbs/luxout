@@ -352,8 +352,8 @@ function lookups(dir: string, found?: string): string[] {
 }
 
 /**
- * Resolves a tsconfig path as rolldown does, to the `tsconfig.json` inside a
- * directory, to the file itself, or else to the path with `.json` added.
+ * Resolves a directory to its `tsconfig.json`, and adds `.json` to a missing
+ * file's path only where it lacks that extension.
  */
 function named(path: string): string {
   const stat = statSync(path, { throwIfNoEntry: false })
@@ -362,7 +362,7 @@ function named(path: string): string {
     return join(path, 'tsconfig.json')
   }
 
-  return stat?.isFile() ? path : `${path}.json`
+  return stat?.isFile() || path.endsWith('.json') ? path : `${path}.json`
 }
 
 /**
@@ -376,28 +376,21 @@ function parsed(file: string): Tsconfig {
 }
 
 /**
- * Yields each config `file` tests in post-order: the configs each entry of
- * `references` reaches, in order, then `file` itself, skipping missing files
- * and paths already in `seen`. Each entry also carries the referencing
- * configs opened to reach it.
+ * Records each path in `seen`, including missing files, and yields each
+ * existing config once, after its references in declaration order.
  */
-function* references(
-  file: string,
-  ancestors: string[] = [],
-  seen = new Set<string>()
-): Generator<{ config: string; parents: string[] }> {
-  if (seen.has(file) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return
+function* references(file: string, seen: Set<string>): Generator<string> {
+  if (seen.has(file)) return
 
   seen.add(file)
 
-  const dir = dirname(file)
-  const branch = [...ancestors, file]
+  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return
 
   for (const { path } of parsed(file).references ?? []) {
-    yield* references(named(resolve(dir, path)), branch, seen)
+    yield* references(named(resolve(dirname(file), path)), seen)
   }
 
-  yield { config: file, parents: ancestors }
+  yield file
 }
 
 /**
@@ -407,16 +400,18 @@ function* references(
  * `tsconfig.json` itself, and stops at the first config in `applied`.
  */
 function tested(applied: string[], dir: string, extender: Experimental.ResolverFactory): string[] {
-  const path = join(dir, 'tsconfig.json')
-  const reads = [path]
+  const seen = new Set<string>()
+  const reads: string[] = []
 
-  for (const { config, parents } of references(path)) {
-    reads.push(...parents, ...chain(config, extender))
+  for (const config of references(join(dir, 'tsconfig.json'), seen)) {
+    reads.push(...chain(config, extender))
 
-    if (config === applied[0]) return reads
+    if (config === applied[0]) return [...seen, ...reads]
   }
 
-  return dir === dirname(dir) ? reads : [...reads, ...tested(applied, dirname(dir), extender)]
+  if (dir !== dirname(dir)) reads.push(...tested(applied, dirname(dir), extender))
+
+  return [...seen, ...reads]
 }
 
 /**
@@ -895,11 +890,11 @@ export async function site(dir: string): Promise<Site> {
  *   The absolute path of each test file and each module outside
  *   `node_modules` it imports at any depth, beside the files read to
  *   transform and install them: each tsconfig Vite's transform tests for a
- *   module and the files its `extends` chain names, the path a
- *   `tsconfig.json` takes in each directory the transform walks, the path a
- *   `package.json` takes in each directory from the module's own up to the
- *   nearest one, and the `bun.lock` beside each `node_modules` an import
- *   resolves through.
+ *   module, including missing references, the files its `extends` chain
+ *   names, the path a `tsconfig.json` takes in each directory the transform
+ *   walks, the path a `package.json` takes in each directory from the
+ *   module's own up to the nearest one, and the `bun.lock` beside each
+ *   `node_modules` an import resolves through.
  */
 export function traced(root: string, include: string[]): Traced {
   const require = vite(root)

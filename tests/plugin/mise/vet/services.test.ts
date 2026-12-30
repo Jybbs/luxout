@@ -144,6 +144,10 @@ it('reports only the listed accessories other than the bridge when HapClient ret
 
 it.for([
   {
+    accessories: [outside(38609), sensor(3, 'Dark Outside', 0), sensor(4, '', 0)],
+    failure: 'exposes accessory 4 with no name'
+  },
+  {
     accessories: [outside(38609), sensor(3, 'Dark Outside', 0), sensor(4, 'Dusk', 0)],
     failure: 'exposes Dusk, whose entry fails validation'
   },

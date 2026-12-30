@@ -28,13 +28,15 @@ const BRIDGE = 1 // The accessory ID HAP gives the bridge itself
  * Accessory Information.
  */
 class Accessory {
-  readonly information: Record<string, unknown>
-  readonly name: string
+  readonly aid: number
+  readonly information: ServiceType['accessoryInformation']
   readonly services: ServiceType[]
 
   constructor(services: ServiceType[]) {
-    this.information = services[0]?.accessoryInformation ?? {}
-    this.name = String(this.information.Name)
+    const [first] = services as [ServiceType, ...ServiceType[]]
+
+    this.aid = first.aid
+    this.information = first.accessoryInformation
     this.services = services
   }
 
@@ -76,7 +78,7 @@ class Accessory {
  * itself.
  */
 export class Exposure {
-  readonly #accessories: Map<string, Accessory[]>
+  readonly #accessories: Map<string | undefined, Accessory[]>
   readonly #bare: number[]
 
   /**
@@ -130,7 +132,7 @@ export class Exposure {
     )
     const accessories = groups.values().map(group => new Accessory(group))
 
-    this.#accessories = Map.groupBy(accessories, ({ name }) => name)
+    this.#accessories = Map.groupBy(accessories, ({ information }) => information?.Name)
     this.#bare = listed.filter(aid => aid !== BRIDGE && !groups.has(aid))
   }
 
@@ -141,7 +143,7 @@ export class Exposure {
    * - An accessory the platform registers no sensor for, an entry that fails
    *   validation among them, one it registers that the bridge leaves out, or
    *   one it registers that the bridge exposes more than once
-   * - An accessory carrying no service `HapClient` reads
+   * - An accessory with no name or no service `HapClient` reads
    * - A mismatch `Accessory.mismatches` names
    * - A `CurrentAmbientLightLevel` on Outside outside the range its `props`
    *   declare
@@ -157,11 +159,12 @@ export class Exposure {
     const lux = level?.value
 
     return [
-      ...this.#accessories.entries().flatMap(([name, { length }]) => {
+      ...this.#accessories.entries().flatMap(([name, accessories]) => {
+        if (!name) return accessories.map(({ aid }) => `exposes accessory ${aid} with no name`)
         if (rejected.has(name)) return [`exposes ${name}, whose entry fails validation`]
         if (!names.has(name)) return [`exposes ${name}, which the platform registers no sensor for`]
 
-        return length === 1 ? [] : [`exposes ${length} accessories named ${name}`]
+        return accessories.length === 1 ? [] : [`exposes ${accessories.length} accessories named ${name}`]
       }),
       ...this.#bare.map(aid => `exposes accessory ${aid} with no service HapClient reads`),
       ...sensors.flatMap(

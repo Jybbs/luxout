@@ -542,8 +542,8 @@ describe.concurrent('trigger and selection checks', () => {
     },
     {
       module: 'a/x.ts',
-      name: 'skips a missing reference before the reference that claims the module',
-      tsconfigs: ['a/second.json', 'a/tsconfig.json'],
+      name: 'lists a missing reference before the reference that claims the module',
+      tsconfigs: ['a/missing.json', 'a/second.json', 'a/tsconfig.json'],
       files: {
         'a/second.json': '{}\n',
         'a/tsconfig.json': '{ "references": [{ "path": "./missing.json" }, { "path": "./second.json" }] }\n',
