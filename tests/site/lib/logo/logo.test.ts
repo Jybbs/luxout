@@ -130,10 +130,11 @@ it.each(SCHEMES)('opens every id and reference in the %s hero on the scheme', as
 })
 
 it('gives the title’s parts as shares of its width, the horizon below its top', () => {
-  const { height, horizon, left, line, right, sun } = logo.shares
+  const { height, horizon, left, right, sun } = logo.shares
 
   expect(left).toBeLessThan(right)
   expect(right).toBeLessThan(1)
   expect(horizon).toBeLessThan(height)
-  expect([line, sun].map(share => share > 0 && share < left + sun)).toEqual([true, true])
+  expect(sun).toBeGreaterThan(0)
+  expect(sun).toBeLessThan(height / 2)
 })

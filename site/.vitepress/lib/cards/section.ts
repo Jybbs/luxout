@@ -5,6 +5,7 @@ import { h } from 'vue'
 import { capitals, formatLux, signed } from '../daylight/format.ts'
 import type { SampleDay } from '../daylight/sample-day.ts'
 import { tenth } from '../daylight/tenth.ts'
+import { markAt } from '../logo/logo.ts'
 import * as card from './card.ts'
 import * as faces from './faces.ts'
 import type { Palette } from './palette.ts'
@@ -37,7 +38,7 @@ const STRIP = { from: 300, to: 1200, top: 606 } // The day bar's minutes and its
 const TITLE = { lead: 86, room: 640, size: 80, y: 150 }
 const WORD_GAP = 22 // The gap in pixels between the reading and its unit
 /**
- * Where the line naming the section sets its capitals, right of the short rule
+ * Where the line naming the section sets its capitals, right of the symbol
  * that opens it.
  */
 const PLACE = { baseline: 66, left: LEFT + 60, size: 30 }
@@ -97,7 +98,7 @@ export function sectionCard(
   const wall = drawing.clip(
     h('path', {
       'clip-rule': 'evenodd',
-      d: `M0 0H${card.WIDTH}V${tenth(room.foot)}H0ZM64 38H${tenth(clearX)}V78H64Z`
+      d: `M0 0H${card.WIDTH}V${tenth(room.foot)}H0ZM64 28H${tenth(clearX)}V78H64Z`
     })
   )
   const floor = drawing.clip(
@@ -167,17 +168,7 @@ export function sectionCard(
   const capLine = fonts.set(CAPS, PLACE.size, 'H').ink.top
   const quiet = sky.holding(painted, muted, 6, ink)
 
-  drawing.add(
-    card.rect(
-      {
-        height: 2,
-        width: 44,
-        x: LEFT,
-        y: PLACE.baseline - capLine / 2 - 1
-      },
-      { fill: mark }
-    )
-  )
+  drawing.add(markAt('dark', LEFT, Math.round(PLACE.baseline - capLine / 2) - 22, 44))
   drawing.say(place, CAPS, { fill: mark, size: PLACE.size, x: PLACE.left, y: PLACE.baseline })
 
   for (const [row, line] of wrapped(fonts, title).entries()) {

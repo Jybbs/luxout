@@ -74,6 +74,7 @@ class HeroScene {
     for (const [scheme, { dark, skies, tints }] of schemes) {
       home.setProperty(`--front-above-${scheme}`, dark[step] ? inks.dark : inks.light)
       home.setProperty(`--front-edge-${scheme}`, dark[step] ? inks.dark : 'none')
+      home.setProperty(`--front-on-light-${scheme}`, dark[step] ? '1' : '0')
       home.setProperty(`--front-point-${scheme}`, tints[step]!)
       home.setProperty(`--front-sky-${scheme}`, skies[step]!)
     }
@@ -121,7 +122,7 @@ class HeroScene {
   /**
    * Runs the light from noon to HomeKit's floor at one pace along its
    * logarithm over `CARRY.travel` hero heights of scroll, writing the shared
-   * minute each time the scroll moves it, and holds the minute and the glow
+   * minute each time the scroll moves it, and holds the minute and the symbol
    * where they stand while the site's drawings are paused.
    */
   #scroll(): void {
@@ -157,6 +158,7 @@ export const FrontHero = defineComponent({
       schemes.flatMap(([scheme, { dark, skies }]) => [
         [`--front-noon-above-${scheme}`, dark[step] ? inks.dark : inks.light],
         [`--front-noon-edge-${scheme}`, dark[step] ? inks.dark : 'none'],
+        [`--front-noon-on-light-${scheme}`, dark[step] ? '1' : '0'],
         [`--front-noon-sky-${scheme}`, skies[step]]
       ])
     )
@@ -168,23 +170,20 @@ export const FrontHero = defineComponent({
           ref={scene.root}
           style={{
             ...noon,
-            '--front-height': shares.height,
             '--front-horizon': shares.horizon,
             '--front-ink': shares.right - shares.left,
-            '--front-left': shares.left,
-            '--front-line': shares.line,
-            '--front-sun': shares.sun
+            '--front-left': shares.left
           }}
         >
           <div aria-hidden class="front-sky" />
-          <div aria-hidden class="front-line front-line-left" />
-          <div aria-hidden class="front-line front-line-right" />
           <div aria-hidden class="front-arc">
             <svg preserveAspectRatio="none" viewBox={`0 0 ${2 * hero.reach} 1000`}>
               {...hero.arcs.map((d, index) => <path class={`front-dots front-dots-${index}`} d={d} />)}
             </svg>
-            <span class="front-glow" />
-            <span class="front-sun" />
+            <span class="front-symbol">
+              <span class="front-symbol-light" innerHTML={hero.schemes.light.mark} />
+              <span class="front-symbol-dark" innerHTML={hero.schemes.dark.mark} />
+            </span>
           </div>
           <h1 class="front-title">
             <span class="sr-only">{frontmatter.value.hero.name}</span>

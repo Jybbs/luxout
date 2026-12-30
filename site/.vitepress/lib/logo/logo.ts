@@ -79,11 +79,11 @@ export class Logo {
 
   /**
    * Reads the depth of the title's horizon below its top, its height, its ink's
-   * two ends, its sun's radius, and the width of its horizon's line, each as a
+   * two ends, and its sun's radius, each as a
    * share of the title's width.
    */
-  get shares(): { height: number; horizon: number; left: number; line: number; right: number; sun: number } {
-    const { ascent, descent, ink, size, sun, width } = this.#word
+  get shares(): { height: number; horizon: number; left: number; right: number; sun: number } {
+    const { ascent, descent, ink, sun, width } = this.#word
 
     const margin = this.#margin
     const across = width + 2 * margin
@@ -92,7 +92,6 @@ export class Logo {
       height: (ascent - descent + 2 * margin) / across,
       horizon: (ascent + margin - sun.cy) / across,
       left: (ink.left + margin) / across,
-      line: Math.round(size * this.#construction.horizon.stroke) / across,
       right: (ink.right + margin) / across,
       sun: sun.r / across
     }

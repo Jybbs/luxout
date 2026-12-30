@@ -3,6 +3,7 @@ import { getByRole } from '@testing-library/dom'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
+import { LETTER, NEEDLE, SIDES, SUN } from '../../../../../src/ui/public/symbol.ts'
 import { positionOf } from '../../../../../site/.vitepress/lib/front/facts.ts'
 import { useFrontMinute } from '../../../../../site/.vitepress/lib/front/minute.ts'
 import { useMotion } from '../../../../../site/.vitepress/lib/motion/motion.ts'
@@ -41,6 +42,13 @@ test('names the site in the hero’s heading under its drawn title', ({ mount })
   expect(getByRole(mount(Home), 'heading', { level: 1 }).textContent).toBe('Luxout')
 })
 
+test.for(['light', 'dark'] as const)('draws the %s symbol on the arc', (scheme, { mount }) => {
+  const arc = mount(Home).querySelector('.front-arc')!
+  const paths = arc.querySelectorAll(`.front-symbol-${scheme} path`)
+
+  expect([...paths].map(path => path.getAttribute('d'))).toEqual([LETTER, NEEDLE, SIDES, SUN])
+})
+
 test('colors the sky in each scheme by the reading at noon before any scroll', ({ mount }) => {
   const home = mount(Home).querySelector<HTMLElement>('.VPHome')!
   const step = Math.round(positionOf(day, day.readings[day.noon]!) * 255)
@@ -62,7 +70,7 @@ test('carries the shared minute from noon to HomeKit’s floor as the page scrol
   expect(useFrontMinute().value).toBe(floor)
 })
 
-test('holds the minute and the glow where they stand once the site’s drawings are paused', async ({
+test('holds the minute and the symbol where they stand once the site’s drawings are paused', async ({
   mount
 }) => {
   const word = mount(Home).querySelector<HTMLElement>('.front-word')!
@@ -91,7 +99,7 @@ test('shows noon on a page that loads with the site’s drawings paused', async 
   expect(word.style.getPropertyValue('--front-fade')).toBe('1.000')
 })
 
-test('sinks the sun and its glow below the horizon once the scroll carries the light past sunset', async ({
+test('sinks the symbol below the horizon once the scroll carries the light past sunset', async ({
   mount
 }) => {
   const word = mount(Home).querySelector<HTMLElement>('.front-word')!

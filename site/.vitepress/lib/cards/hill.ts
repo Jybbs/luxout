@@ -7,7 +7,7 @@ import { type VNode, h } from 'vue'
 import { TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
 import { type SampleDay, crossings } from '../daylight/sample-day.ts'
 import { tenth } from '../daylight/tenth.ts'
-import type { Logo } from '../logo/logo.ts'
+import { type Logo, markAt } from '../logo/logo.ts'
 import * as card from './card.ts'
 import * as faces from './faces.ts'
 import type { Palette } from './palette.ts'
@@ -244,7 +244,10 @@ export function hillCard(day: SampleDay, fonts: faces.Faces, logo: Logo, palette
 
   const { chip, logo: place, tagline } = LAYOUT
 
-  drawing.add(logo.titleAcross(place.left, place.right, 'dark', place.horizon))
+  drawing.add(
+    markAt('dark', place.left, place.horizon - 88, 120),
+    logo.titleAcross(place.left + 144, place.right, 'dark', place.horizon)
+  )
 
   for (const [index, line] of ['An outdoor light sensor', 'for Apple Home.'].entries()) {
     drawing.say(line, TAGLINE, {

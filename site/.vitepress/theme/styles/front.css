@@ -2,6 +2,7 @@
   :is(.VPHome, .front-word) {
     --front-above: var(--front-above-light, var(--front-noon-above-light, var(--luxout-dark)));
     --front-edge: var(--front-edge-light, var(--front-noon-edge-light, none));
+    --front-on-light: var(--front-on-light-light, var(--front-noon-on-light-light, 1));
     --front-point: var(--front-point-light, var(--vp-c-bg));
     --front-sky: var(--front-sky-light, var(--front-noon-sky-light, var(--luxout-ground)));
   }
@@ -9,6 +10,7 @@
   .dark :is(.VPHome, .front-word) {
     --front-above: var(--front-above-dark, var(--front-noon-above-dark, var(--luxout-ground)));
     --front-edge: var(--front-edge-dark, var(--front-noon-edge-dark, none));
+    --front-on-light: var(--front-on-light-dark, var(--front-noon-on-light-dark, 1));
     --front-point: var(--front-point-dark, var(--vp-c-bg));
     --front-sky: var(--front-sky-dark, var(--front-noon-sky-dark, var(--luxout-dark)));
   }
@@ -61,25 +63,6 @@
     opacity: var(--front-fade, 1);
   }
 
-  .front-line {
-    position: absolute;
-    top: calc(var(--front-y-at) - var(--front-word) * var(--front-line) / 2);
-    width: calc(50vw - 50%);
-    height: calc(var(--front-word) * var(--front-line));
-    background: color-mix(in srgb, var(--vp-c-text-1) 55%, transparent);
-    mask-image: linear-gradient(var(--front-toward), transparent, black 40%);
-  }
-
-  .front-line-left {
-    --front-toward: to right;
-    right: 100%;
-  }
-
-  .front-line-right {
-    --front-toward: to left;
-    left: 100%;
-  }
-
   .front-arc {
     --front-rise: 2.25rem;
     position: absolute;
@@ -109,34 +92,27 @@
     vector-effect: non-scaling-stroke;
   }
 
-  .front-glow,
-  .front-sun {
+  .front-symbol {
     position: absolute;
     top: calc(var(--front-y, 0) * 100%);
     left: calc(var(--front-x, 0.5) * 100%);
+    display: grid;
     translate: -50% -50%;
-  }
-
-  .front-glow {
-    width: calc(2 * max(5.5 * var(--front-sun) * var(--front-word), 13cqi));
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-sky) 55%, transparent),
-      color-mix(in srgb, var(--color-sky) 24%, transparent) 30%,
-      color-mix(in srgb, var(--color-sky) 6%, transparent) 70%,
-      transparent
-    );
+    line-height: 0;
+    background: var(--front-sky);
     opacity: var(--front-up, 1);
   }
 
-  .front-sun {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--color-sky);
-    opacity: var(--front-up, 1);
+  .front-symbol > span {
+    grid-area: 1 / 1;
+  }
+
+  .front-symbol-light {
+    opacity: var(--front-on-light);
+  }
+
+  .front-symbol-dark {
+    opacity: calc(1 - var(--front-on-light));
   }
 
   .front-title {
@@ -255,7 +231,7 @@
     }
 
     .front-arc {
-      --front-rise: 1rem;
+      --front-rise: 2rem;
     }
   }
 }
