@@ -153,7 +153,7 @@ function inlined(svg: string): string {
  */
 function key(): VNode {
   const parts = [
-    ['Sun', `${radius} unit radius`],
+    ['Sun', `${radius}-unit radius (one unit is 1/${GRID} of the drawing’s width)`],
     ['Rays', `${RAYS.step}° apart`],
     ['Needle', `${RAYS.step}° from vertical`]
   ]

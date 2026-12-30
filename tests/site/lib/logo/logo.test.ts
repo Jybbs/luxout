@@ -23,6 +23,8 @@ import { site, vitepress } from '../../common/paths.ts'
 
 const forms = ASSETS.flatMap(asset => SCHEMES.map(scheme => ({ asset, scheme })))
 const grounded = FORMS.flatMap(form => SCHEMES.map(scheme => ({ form, scheme })))
+const sizes = SCHEMES.flatMap(scheme => [12, 16, 17].map(size => ({ scheme, size })))
+const pairs = forms.filter(({ asset }) => asset === 'header' || asset === 'lockup')
 const logo = await Logo.read(vitepress)
 const tokens = await Tokens.read(vitepress)
 const palette = colorsOf(tokens)
@@ -62,15 +64,16 @@ it('uses the outlined o only within the complete wordmark in every shipped SVG',
   expect(isolated).toEqual([])
 })
 
-it.each(SCHEMES)('includes side rays only above 16 px in the embedded %s symbol', async scheme => {
-  for (const size of [12, 16, 17]) {
+it.each(sizes)(
+  'includes side rays only above 16 px in the embedded $scheme symbol at $size px',
+  async ({ scheme, size }) => {
     const drawing = await renderToString(markAt(scheme, 0, 0, size))
     const svg = new new Window().DOMParser().parseFromString(drawing, 'image/svg+xml')
 
     expect(svg.querySelectorAll('.side-rays')).toHaveLength(size > 16 ? 1 : 0)
     expect(svg.querySelectorAll('path')).toHaveLength(size > 16 ? 4 : 3)
   }
-})
+)
 
 describe('the tracked logo files', () => {
   it.for(forms)(
@@ -144,13 +147,11 @@ it.each(SCHEMES)('hides just the side rays at 16 px and below in the %s image', 
   expect(svg.querySelectorAll('.side-rays')).toHaveLength(1)
 })
 
-it.each(SCHEMES)('pairs the %s symbol with the title in the header and lockup', async scheme => {
-  for (const drawing of [logo.header(scheme), logo.lockup(scheme)]) {
-    const markup = await renderToString(drawing)
+it.each(pairs)('pairs the $scheme symbol with the title in the $asset', async ({ asset, scheme }) => {
+  const markup = await renderToString(logo[asset](scheme))
 
-    expect(markup).toContain('class="side-rays"')
-    expect(markup).toContain('id="sky"')
-  }
+  expect(markup).toContain('class="side-rays"')
+  expect(markup).toContain('id="sky"')
 })
 
 it('crops the lockup at the top of the glow in the placed title', async () => {

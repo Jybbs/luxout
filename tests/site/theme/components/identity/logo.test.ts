@@ -83,5 +83,6 @@ test('extends the sun’s base and traces the three rays from its center', ({ mo
   expect(
     [...group.querySelectorAll('g[transform^="translate"] path')].map(ray => ray.getAttribute('transform'))
   ).toEqual(['rotate(0)', 'rotate(30)', 'rotate(60)'])
+  expect(host.textContent).toContain('Sun 11-unit radius (one unit is 1/64 of the drawing’s width)')
   expect(host.textContent).toContain('Needle 30° from vertical')
 })

@@ -13,8 +13,9 @@ import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
 import { SVG_NAMESPACE } from '../../../../site/.vitepress/lib/daylight/svg.ts'
-import { Logo, addressOf, markAt } from '../../../../site/.vitepress/lib/logo/logo.ts'
+import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
+import { nameplateAddress, nameplateSymbol } from '../../../../site/.vitepress/lib/readme/nameplate.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
 import { DARK, SCHEMES, type Scheme } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
@@ -38,7 +39,6 @@ const seal = await Seal.read(vitepress)
 const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
-const nameplateAddress = (scheme: Scheme) => `/readme/nameplate-${scheme}.svg`
 const nameplates = await Promise.all(
   SCHEMES.map(async scheme => {
     const markup = await readFile(site(nameplateAddress(scheme)), 'utf8')
@@ -107,20 +107,6 @@ function courses(frames: Rule[], name: string): { name: string; prop: string; va
           .join(' ')
       )
   }))
-}
-
-/**
- * The scene and lettering live in the nameplate itself. Update the symbol
- * before the title, leaving the animation and the outlined text intact.
- */
-async function nameplateSymbol(markup: string, scheme: Scheme): Promise<string> {
-  const symbol = await renderToString(markAt(scheme, 16, 46, 48))
-  const title = /(<\/style><rect [^>]+\/>)(?:<svg [^>]*>.*?<\/svg>)?<svg x="[^"]+"/
-  const paired = markup.replace(title, `$1${symbol}<svg x="76"`)
-
-  if (!paired.includes(symbol)) throw new Error('The nameplate has no title beside the symbol')
-
-  return `${paired.trimEnd()}\n`
 }
 
 function wordmark(clip: string, markup: string): { ink: string | undefined; outlines: string[] } {

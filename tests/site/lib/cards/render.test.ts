@@ -4,11 +4,11 @@ import { join } from 'node:path'
 
 import { Resvg } from '@resvg/resvg-js'
 import { decode } from 'fast-png'
-import { expect } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { renderCards } from '../../../../site/.vitepress/lib/cards/render.ts'
 import { SECTIONS } from '../../../../site/.vitepress/lib/config/sections.ts'
-import { test } from '../../common/scratch.ts'
+import { scratchDirectory, test } from '../../common/scratch.ts'
 import { site, vitepress } from '../../common/paths.ts'
 
 const render = (pages: string[], outDir: string) =>
@@ -23,32 +23,31 @@ test('writes the site’s card and each page’s card as PNGs in the output dire
   expect([await signature('index.png'), await signature('install/home.png')]).toEqual(['PNG', 'PNG'])
 })
 
-test('paints the full symbol on both kinds of link card', async ({ scratch }) => {
-  await render(['index.md', 'install/home.md'], scratch)
+it.each([
+  { name: 'index', size: 120, x: 60, y: 76 },
+  { name: 'install/home', size: 44, x: 72, y: 33 }
+])('paints the full symbol on the $name link card', async ({ name, size, x, y }) => {
+  const scratch = await scratchDirectory()
+
+  await render([`${name}.md`], scratch)
 
   const mark = await readFile(join(site, 'public/logo/mark-dark.svg'), 'utf8')
+  const { data, width } = decode(await readFile(join(scratch, 'cards', `${name}.png`)))
+  const { pixels } = new Resvg(mark, { fitTo: { mode: 'width', value: size } }).render()
+  const ink = []
 
-  for (const [name, size, x, y] of [
-    ['index', 120, 60, 76],
-    ['install/home', 44, 72, 33]
-  ] as const) {
-    const { data, width } = decode(await readFile(join(scratch, 'cards', `${name}.png`)))
-    const { pixels } = new Resvg(mark, { fitTo: { mode: 'width', value: size } }).render()
-    const ink = []
+  for (let i = 0; i < size * size; i++) {
+    if (pixels[4 * i + 3] !== 255) continue
 
-    for (let i = 0; i < size * size; i++) {
-      if (pixels[4 * i + 3] !== 255) continue
+    const at = 4 * ((y + Math.floor(i / size)) * width + x + (i % size))
 
-      const at = 4 * ((y + Math.floor(i / size)) * width + x + (i % size))
-
-      ink.push(
-        data[at] === pixels[4 * i] && data[at + 1] === pixels[4 * i + 1] && data[at + 2] === pixels[4 * i + 2]
-      )
-    }
-
-    expect(ink.length).toBeGreaterThan(0)
-    expect({ name, mismatches: ink.filter(equal => !equal).length }).toEqual({ name, mismatches: 0 })
+    ink.push(
+      data[at] === pixels[4 * i] && data[at + 1] === pixels[4 * i + 1] && data[at + 2] === pixels[4 * i + 2]
+    )
   }
+
+  expect(ink.length).toBeGreaterThan(0)
+  expect(ink.filter(equal => !equal)).toHaveLength(0)
 })
 
 test('writes no card of its own for a page sharing the site’s card', async ({ scratch }) => {
