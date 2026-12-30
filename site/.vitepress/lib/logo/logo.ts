@@ -79,8 +79,7 @@ export class Logo {
 
   /**
    * Reads the depth of the title's horizon below its top, its height, its ink's
-   * two ends, and its sun's radius, each as a
-   * share of the title's width.
+   * two ends, and its sun's radius, each as a share of the title's width.
    */
   get shares(): { height: number; horizon: number; left: number; right: number; sun: number } {
     const { ascent, descent, ink, sun, width } = this.#word
@@ -276,11 +275,11 @@ export class Logo {
   }
 }
 
-function symbolGroup(scheme: Scheme): VNode {
+function symbolGroup(scheme: Scheme, size?: number): VNode {
   return h(
     'g',
     { transform: TRANSFORM },
-    symbolPaths(scheme).map(attributes => h('path', attributes))
+    symbolPaths(scheme, size).map(attributes => h('path', attributes))
   )
 }
 
@@ -288,7 +287,7 @@ function symbolGroup(scheme: Scheme): VNode {
  * Places the symbol in a larger drawing, with its own square viewport.
  */
 export function markAt(scheme: Scheme, x: number, y: number, size: number): VNode {
-  return h('svg', { height: size, viewBox: VIEW_BOX, width: size, x, y }, [symbolGroup(scheme)])
+  return h('svg', { height: size, viewBox: VIEW_BOX, width: size, x, y }, [symbolGroup(scheme, size)])
 }
 
 /**

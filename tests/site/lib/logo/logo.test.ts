@@ -1,3 +1,5 @@
+import { globSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { Window } from 'happy-dom'
@@ -12,7 +14,8 @@ import {
   FORMS,
   Logo,
   addressOf,
-  groundedAddressOf
+  groundedAddressOf,
+  markAt
 } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { SCHEMES, Tokens } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { site, vitepress } from '../../common/paths.ts'
@@ -21,6 +24,47 @@ const forms = ASSETS.flatMap(asset => SCHEMES.map(scheme => ({ asset, scheme }))
 const grounded = FORMS.flatMap(form => SCHEMES.map(scheme => ({ form, scheme })))
 const logo = await Logo.read(vitepress)
 const tokens = await Tokens.read(vitepress)
+
+it('declares each outline only in the shared symbol module', async () => {
+  const cwd = join(site, '..')
+  const paths = globSync(['src/**/*.ts', 'site/.vitepress/{lib,theme}/**/*.{ts,tsx}'], { cwd })
+  const sources = await Promise.all(
+    paths.map(async path => ({
+      path,
+      text: await readFile(join(cwd, path), 'utf8')
+    }))
+  )
+
+  for (const outline of [LETTER, NEEDLE, SIDES, SUN]) {
+    expect(
+      sources.filter(source => source.text.includes(outline.slice(0, 24))).map(source => source.path)
+    ).toEqual([join('src', 'ui', 'public', 'symbol.ts')])
+  }
+})
+
+it('uses the outlined o only within the complete wordmark in every shipped SVG', async () => {
+  const title = await renderToString(logo.title('light'))
+  const outlines = [...title.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d!)
+  const sun = outlines['Luxout'.indexOf('o')]!
+  const paths = globSync('**/*.svg', { cwd: site })
+  const isolated = []
+
+  expect(paths).toContain(join('public', 'logo', 'mark-light.svg'))
+  expect(sun).toBeDefined()
+  for (const path of paths) {
+    const svg = await readFile(join(site, path), 'utf8')
+
+    if (svg.includes(sun) && outlines.some(d => !svg.includes(d))) isolated.push(path)
+  }
+
+  expect(isolated).toEqual([])
+})
+
+it.each(SCHEMES)('keeps just the letter, needle, and sun when embedding a 16 px %s symbol', async scheme => {
+  const drawing = await renderToString(markAt(scheme, 0, 0, 16))
+
+  expect([...drawing.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d)).toEqual([LETTER, NEEDLE, SUN])
+})
 
 describe('the tracked logo files', () => {
   it.for(forms)(

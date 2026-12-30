@@ -23,7 +23,7 @@ export const SIDES =
 /**
  * The sun and rays have an ink edge on the light ground alone.
  */
-export function symbolPaths(scheme: keyof typeof INK): Record<string, string>[] {
+export function symbolPaths(scheme: keyof typeof INK, size?: number): Record<string, string>[] {
   const ink = INK[scheme]
   const gold: Record<string, string> = { fill: SUNLIGHT }
 
@@ -39,7 +39,7 @@ export function symbolPaths(scheme: keyof typeof INK): Record<string, string>[] 
   return [
     { d: LETTER, fill: ink },
     { ...gold, d: NEEDLE },
-    { ...gold, class: 'side-rays', d: SIDES },
+    ...(size === SMALL ? [] : [{ ...gold, class: 'side-rays', d: SIDES }]),
     { ...gold, d: SUN }
   ]
 }
