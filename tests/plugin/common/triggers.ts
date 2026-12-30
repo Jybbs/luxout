@@ -377,16 +377,16 @@ function parsed(file: string): Tsconfig {
 
 /**
  * Yields each config `file` tests in post-order: the configs each entry of
- * `references` reaches, in order, then `file` itself, skipping a path `seen`
- * already holds so a reference cycle terminates. Each entry also carries the
- * referencing configs opened to reach it.
+ * `references` reaches, in order, then `file` itself, skipping missing files
+ * and paths already in `seen`. Each entry also carries the referencing
+ * configs opened to reach it.
  */
 function* references(
   file: string,
   ancestors: string[] = [],
   seen = new Set<string>()
 ): Generator<{ config: string; parents: string[] }> {
-  if (seen.has(file)) return
+  if (seen.has(file) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return
 
   seen.add(file)
 
@@ -408,10 +408,9 @@ function* references(
  */
 function tested(applied: string[], dir: string, extender: Experimental.ResolverFactory): string[] {
   const path = join(dir, 'tsconfig.json')
-  const configs = statSync(path, { throwIfNoEntry: false })?.isFile() ? references(path) : []
   const reads = [path]
 
-  for (const { config, parents } of configs) {
+  for (const { config, parents } of references(path)) {
     reads.push(...parents, ...chain(config, extender))
 
     if (config === applied[0]) return reads

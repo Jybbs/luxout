@@ -329,7 +329,7 @@ test('skips an hourly fetch that falls while a retry still waits on its answer',
   ])
 })
 
-test('retries a 503 a minute after it arrives past the next hourly fetch', async ({
+test('defers an hourly fetch until a late 503 arrives, without sending a separate retry', async ({
   log,
   reading,
   shutdown,
@@ -341,21 +341,16 @@ test('retries a 503 a minute after it arrives past the next hourly fetch', async
   await scheduled(fetch, log, reading, store).start(shutdown.signal)
   await vi.advanceTimersByTimeAsync(HOUR + 31 * MINUTE)
 
-  expect(sent).toEqual(['2026-10-11T02:37:20.000Z'])
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T03:38:20.000Z'])
   expect(log.warn).toHaveBeenCalledExactlyOnceWith('Open-Meteo answered with an error (status 503)')
   expect(reading.use.mock.calls).toEqual([[held]])
 
   await vi.advanceTimersByTimeAsync(MINUTE)
 
-  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T03:39:20.000Z'])
+  expect(sent).toHaveLength(2)
 })
 
-test('skips an hourly fetch that falls while the one before it still runs', async ({
-  log,
-  reading,
-  shutdown,
-  store
-}) => {
+test('defers an hourly fetch until the previous one succeeds', async ({ log, reading, shutdown, store }) => {
   const { fetch, sent } = served(answer, HOUR + MINUTE)
 
   await store.write(held)
@@ -363,11 +358,25 @@ test('skips an hourly fetch that falls while the one before it still runs', asyn
   await scheduled(fetch, log, reading, store).start(shutdown.signal)
   await vi.advanceTimersByTimeAsync(HOUR + 31 * MINUTE)
 
-  expect(sent).toEqual(['2026-10-11T02:37:20.000Z'])
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T03:38:20.000Z'])
+  expect(reading.use.mock.calls).toEqual([[held], [fresh]])
 
   await vi.advanceTimersByTimeAsync(HOUR)
+  expect(sent).toHaveLength(2)
+})
 
-  expect(sent).toEqual(['2026-10-11T02:37:20.000Z', '2026-10-11T04:37:20.000Z'])
+test('drops a deferred hourly fetch at shutdown', async ({ log, reading, shutdown, store }) => {
+  const { fetch, sent } = served(answer, HOUR + MINUTE)
+
+  await store.write(held)
+  await scheduled(fetch, log, reading, store).start(shutdown.signal)
+  await vi.advanceTimersByTimeAsync(HOUR + 30 * MINUTE)
+  shutdown.abort()
+  await vi.advanceTimersByTimeAsync(MINUTE)
+
+  expect(sent).toEqual(['2026-10-11T02:37:20.000Z'])
+  expect(reading.use.mock.calls).toEqual([[held]])
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 test('keeps fetching each hour after the held window runs out, until a fetch succeeds', async ({

@@ -33,7 +33,7 @@ class Accessory {
   readonly services: ServiceType[]
 
   constructor(services: ServiceType[]) {
-    this.information = services[0]!.accessoryInformation
+    this.information = services[0]?.accessoryInformation ?? {}
     this.name = String(this.information.Name)
     this.services = services
   }
@@ -124,16 +124,14 @@ export class Exposure {
   }
 
   constructor(listed: number[], services: ServiceType[]) {
-    const shown = new Set(services.map(({ aid }) => aid))
-    const accessories = Map.groupBy(
+    const groups = Map.groupBy(
       services.filter(({ aid }) => aid !== BRIDGE),
       ({ aid }) => aid
     )
-      .values()
-      .map(group => new Accessory(group))
+    const accessories = groups.values().map(group => new Accessory(group))
 
     this.#accessories = Map.groupBy(accessories, ({ name }) => name)
-    this.#bare = listed.filter(aid => !shown.has(aid))
+    this.#bare = listed.filter(aid => aid !== BRIDGE && !groups.has(aid))
   }
 
   /**
