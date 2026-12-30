@@ -14,6 +14,7 @@ import schema from '../../../../config.schema.json' with { type: 'json' }
 import { Geocoder } from '../../../../src/ui/geocoder.js'
 import { LocationService } from '../../../../src/ui/location.js'
 import { LocationPage } from '../../../../src/ui/public/page.js'
+import { TRANSFORM, VIEW_BOX, symbolPaths } from '../../../../src/ui/public/symbol.js'
 import { answering } from '../../common/fetch.js'
 import { boston } from '../../common/places.js'
 import search from '../fixtures/search.json' with { type: 'json' }
@@ -70,6 +71,21 @@ class Homebridge extends MockHomebridgePluginUi {
 
 beforeEach(async () => {
   document.body.innerHTML = await readFile(markup, 'utf8')
+})
+
+it.each(['light', 'dark'] as const)('draws the %s symbol above the settings', async scheme => {
+  await open()
+
+  const svg = screen.getByRole('img', { name: 'Luxout' })
+  const group = svg.querySelector(`g.${scheme}`)!
+
+  expect(svg.getAttribute('viewBox')).toBe(VIEW_BOX)
+  expect(group.getAttribute('transform')).toBe(TRANSFORM)
+  expect(
+    Array.from(group.children, path =>
+      Object.fromEntries(Array.from(path.attributes, ({ name, value }) => [name, value]))
+    )
+  ).toEqual(symbolPaths(scheme))
 })
 
 it('shows the generated form below the page as it opens', async () => {

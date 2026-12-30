@@ -4,6 +4,7 @@ import { VanillaMachine, normalizeProps, spreadProps } from '@zag-js/vanilla'
 
 import { PluginBlock } from './block.js'
 import { type Coordinates, Match } from './match.js'
+import { TRANSFORM, VIEW_BOX, symbolPaths } from './symbol.js'
 
 type Answer = Omit<Match, 'label'>
 
@@ -81,6 +82,7 @@ export class LocationPage {
     homebridge: IHomebridgePluginUi,
     language: string
   ) {
+    drawSymbol(find(document, '#symbol', SVGSVGElement))
     this.#alias = alias
     this.#block = PluginBlock.from(alias, blocks)
     this.#baseline = this.#block
@@ -311,6 +313,27 @@ export class LocationPage {
     this.#stopSearch()
     return this.#keep({ latitude: Number(typed[1]), longitude: Number(typed[2]) })
   }
+}
+
+function drawSymbol(svg: SVGSVGElement): void {
+  const document = svg.ownerDocument
+  const groups = (['light', 'dark'] as const).map(scheme => {
+    const group = document.createElementNS(svg.namespaceURI, 'g')
+
+    group.setAttribute('class', scheme)
+    group.setAttribute('transform', TRANSFORM)
+    for (const attributes of symbolPaths(scheme)) {
+      const path = document.createElementNS(svg.namespaceURI, 'path')
+
+      for (const [key, value] of Object.entries(attributes)) path.setAttribute(key, value)
+      group.append(path)
+    }
+
+    return group
+  })
+
+  svg.setAttribute('viewBox', VIEW_BOX)
+  svg.replaceChildren(...groups)
 }
 
 function figure(degrees: number): string {
