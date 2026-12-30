@@ -39,7 +39,7 @@ Each face loads from its [Fontsource](https://fontsource.org/) package across th
 
 ## Logo
 
-The foot of the L curves beneath a half sun. Its three rays sit 30° apart, and the longest points like the needle of a light meter. At 32 and 48 pixels, all three rays show. At 16 pixels, only about a pixel would separate each short ray from the sun, so we keep just the needle.
+The foot of the L curves beneath a half sun. Its three rays sit 30° apart, and the longest points like the needle of a light meter. At 32 and 48 pixels, all three rays show. The 16-pixel form keeps just the needle.
 
 <!-- identity-forms -->
 

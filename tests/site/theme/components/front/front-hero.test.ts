@@ -41,6 +41,15 @@ test('names the site in the hero’s heading under its drawn title', ({ mount })
   expect(getByRole(mount(Home), 'heading', { level: 1 }).textContent).toBe('Luxout')
 })
 
+test('extends the title’s horizon on both sides at the same thickness', ({ mount }) => {
+  const word = mount(Home).querySelector<HTMLElement>('.front-word')!
+
+  expect(word.querySelector('.front-line.front-line-left')).not.toBeNull()
+  expect(word.querySelector('.front-line.front-line-right')).not.toBeNull()
+  expect(hero.shares.line).toBeGreaterThan(0)
+  expect(word.style.getPropertyValue('--front-line')).toBe(String(hero.shares.line))
+})
+
 test.for(['light', 'dark'] as const)('draws the %s symbol on the arc', (scheme, { mount }) => {
   const arc = mount(Home).querySelector('.front-arc')!
   const symbol = arc.querySelector(`.front-symbol-${scheme} svg`)!

@@ -69,31 +69,47 @@ class Homebridge extends MockHomebridgePluginUi {
 }
 
 beforeEach(async () => {
+  document.body.classList.remove('dark-mode')
   document.body.innerHTML = await readFile(markup, 'utf8')
 })
 
 it.each([
   ['light', '#1a1a1a', '#1a1a1a'],
   ['dark', '#f2f1ee', null]
-] as const)('draws the symbol in Homebridge’s %s mode', async (lighting, ink, edge) => {
-  await open({ lighting })
+] as const)('shows the %s symbol when the settings open', async (scheme, ink, edge) => {
+  document.body.classList.toggle('dark-mode', scheme === 'dark')
+  const style = document.createElement('style')
 
-  const svg = screen.getByRole('img', { name: 'Luxout' })
-  const paths = svg.querySelectorAll('path')
-
-  expect(paths).toHaveLength(4)
-  expect(paths[0]!.getAttribute('fill')).toBe(ink)
-  expect(paths[3]!.getAttribute('stroke')).toBe(edge)
-})
-
-it('keeps the symbol’s outlines in drawing order', async () => {
+  style.textContent = await readFile(join(import.meta.dirname, '../../../../src/ui/public/index.css'), 'utf8')
+  document.body.append(style)
   await open()
 
   const svg = screen.getByRole('img', { name: 'Luxout' })
-  const paths = Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d')!.split(/(?=[A-Z])/))
+  const visible = svg.querySelector(`g.${scheme}`)!
+  const hidden = svg.querySelector(`g:not(.${scheme})`)!
+  const paths = visible.querySelectorAll('path')
+
+  expect(svg.querySelectorAll('g')).toHaveLength(2)
+  expect(getComputedStyle(visible).display).not.toBe('none')
+  expect(getComputedStyle(hidden).display).toBe('none')
+  expect(paths).toHaveLength(4)
+  expect(paths[0]!.getAttribute('fill')).toBe(ink)
+  expect(paths[3]!.getAttribute('stroke')).toBe(edge)
+
+  document.body.classList.toggle('dark-mode')
+  expect(getComputedStyle(visible).display).toBe('none')
+  expect(getComputedStyle(hidden).display).not.toBe('none')
+})
+
+it.each(['light', 'dark'])('keeps the %s symbol’s outlines in drawing order', async scheme => {
+  await open()
+
+  const svg = screen.getByRole('img', { name: 'Luxout' })
+  const group = svg.querySelector(`g.${scheme}`)!
+  const paths = Array.from(group.querySelectorAll('path'), path => path.getAttribute('d')!.split(/(?=[A-Z])/))
 
   expect(svg.getAttribute('viewBox')).toBe('0 0 32 32')
-  expect(svg.querySelector('g')!.getAttribute('transform')).toBe('scale(.5) translate(-3.5 0)')
+  expect(group.getAttribute('transform')).toBe('scale(.5) translate(-3.5 0)')
   expect(paths).toMatchInlineSnapshot(`
     [
       [
@@ -138,18 +154,6 @@ it('keeps the symbol’s outlines in drawing order', async () => {
       ],
     ]
   `)
-})
-
-it('reads the lighting mode again when Homebridge changes the body class', async () => {
-  const { mode } = await open()
-  const svg = screen.getByRole('img', { name: 'Luxout' })
-
-  mode.mockResolvedValue('dark')
-  document.body.classList.add('theme')
-  await setImmediate()
-
-  expect(svg.querySelector('path')!.getAttribute('fill')).toBe('#f2f1ee')
-  expect(svg.querySelectorAll('g')).toHaveLength(1)
 })
 
 it('shows the generated form below the page as it opens', async () => {
@@ -887,14 +891,12 @@ async function labels(): Promise<string[]> {
 async function open({
   blocks = [BOSTON] as PluginConfig[],
   fetch = answering(Response.json(search)),
-  language = 'en',
-  lighting = 'light' as 'light' | 'dark'
+  language = 'en'
 } = {}) {
   const homebridge = new Homebridge(blocks, fetch, language)
   const spies = {
     form: vi.spyOn(homebridge, 'showSchemaForm'),
     hide: vi.spyOn(homebridge, 'hideSpinner'),
-    mode: vi.spyOn(homebridge, 'userCurrentLightingMode').mockResolvedValue(lighting),
     show: vi.spyOn(homebridge, 'showSpinner'),
     toast: vi.spyOn(homebridge.toast, 'error'),
     update: vi.spyOn(homebridge, 'updatePluginConfig')

@@ -63,6 +63,25 @@
     opacity: var(--front-fade, 1);
   }
 
+  .front-line {
+    position: absolute;
+    top: calc(var(--front-y-at) - var(--front-word) * var(--front-line) / 2);
+    width: calc(50vw - 50%);
+    height: calc(var(--front-word) * var(--front-line));
+    background: color-mix(in srgb, var(--vp-c-text-1) 55%, transparent);
+    mask-image: linear-gradient(var(--front-toward), transparent, black 40%);
+  }
+
+  .front-line-left {
+    --front-toward: to right;
+    right: 100%;
+  }
+
+  .front-line-right {
+    --front-toward: to left;
+    left: 100%;
+  }
+
   .front-arc {
     --front-rise: 2.25rem;
     position: absolute;

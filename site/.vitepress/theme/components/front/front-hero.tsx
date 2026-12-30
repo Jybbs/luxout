@@ -172,10 +172,13 @@ export const FrontHero = defineComponent({
             ...noon,
             '--front-horizon': shares.horizon,
             '--front-ink': shares.right - shares.left,
-            '--front-left': shares.left
+            '--front-left': shares.left,
+            '--front-line': shares.line
           }}
         >
           <div aria-hidden class="front-sky" />
+          <div aria-hidden class="front-line front-line-left" />
+          <div aria-hidden class="front-line front-line-right" />
           <div aria-hidden class="front-arc">
             <svg preserveAspectRatio="none" viewBox={`0 0 ${2 * hero.reach} 1000`}>
               {...hero.arcs.map((d, index) => <path class={`front-dots front-dots-${index}`} d={d} />)}
