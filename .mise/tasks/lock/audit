@@ -90,24 +90,28 @@ messages=$(
     --argjson status "$status" \
     --raw-output \
     '
-      def expiry($now):
-        if startswith("expires=") then
-          ltrimstr("expires=") as $stamp
+      def expiry($now; $line):
+        [.[] | select(test("\\bexpires"; "i"))] as $markers
+        | if $markers == [] then null
+        else
+          (.[0] | ltrimstr("expires=")) as $stamp
           | (try ($stamp | fromdateiso8601) catch null) as $time
-          | if $time == null or ($time | todateiso8601) != $stamp then
-              "has an invalid expiry, so use expires=YYYY-MM-DDTHH:MM:SSZ"
+          | if $markers != [.[0]] or $time == null
+              or ($time | todateiso8601) != $stamp then
+              "has an invalid expiry on line \($line) of `AUDIT_ACCEPT`, "
+              + "so use expires=YYYY-MM-DDTHH:MM:SSZ"
             elif $time <= $now then
               "expired at \($stamp), so lift the package and delete the entry"
               + " from `AUDIT_ACCEPT`"
             else null
             end
-        else null
         end;
 
       now as $now
-      | ($accepted | split("\n") | map(
-          [scan("\\S+")] | select(length > 0)
-          | { key: (.[:3] | join(" ")), problem: ((.[3] // "") | expiry($now)) }
+      | ($accepted | split("\n") | to_entries | map(
+          (.key + 1) as $line
+          | [.value | scan("\\S+")] | select(length > 0)
+          | { key: (.[:3] | join(" ")), problem: (.[3:] | expiry($now; $line)) }
         )) as $entries
       | ($entries | map(select(.problem == null) | .key)) as $keys
       | (

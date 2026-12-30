@@ -257,21 +257,33 @@ describe.concurrent('lock:audit', () => {
     })
   })
 
-  test.for(['', 'invalid', '2099-02-29T00:00:00Z', '2099-12-31T23:59:59'])(
-    'fails on a malformed expiry of "%s"',
-    async (expiry, { expect, scratch }) => {
-      const key = `${ADVISORY} engine.io tests/plugin/homebridge`
-      const run = await audit(scratch, {
-        accept: `${key} expires=${expiry} Waits on a release`,
-        audit: { 'tests/plugin/homebridge': FOUND }
-      })
+  test.for([
+    'expires = 2000-01-01T00:00:00Z',
+    'expires',
+    'expires=',
+    'expires=invalid',
+    'expires=2099-02-29T00:00:00Z',
+    'expires=2099-12-31T23:59:59',
+    'Expires=2000-01-01T00:00:00Z',
+    'expires:2000-01-01T00:00:00Z',
+    'expires2000-01-01T00:00:00Z',
+    'Waits on a release expires=2000-01-01T00:00:00Z',
+    'expires=2099-12-31T23:59:59Z expires=2000-01-01T00:00:00Z'
+  ])('reports the line with a malformed expiry of "%s"', async (expiry, { expect, scratch }) => {
+    const key = `${ADVISORY} engine.io tests/plugin/homebridge`
+    const run = await audit(scratch, {
+      accept: `\n${key} ${expiry} Waits on a release`,
+      audit: { 'tests/plugin/homebridge': FOUND }
+    })
 
-      expect(run).toMatchObject({
-        status: 1,
-        stderr: expect.stringContaining(`\`${key}\` has an invalid expiry`)
-      })
-    }
-  )
+    expect(run).toMatchObject({
+      status: 1,
+      stderr:
+        `\`${key}\` has an invalid expiry on line 2 of \`AUDIT_ACCEPT\`, ` +
+        'so use expires=YYYY-MM-DDTHH:MM:SSZ in .mise/config.toml\n' +
+        `\`${ADVISORY}\` advises against \`engine.io\` in tests/plugin/homebridge, affecting <6.6.12\n`
+    })
+  })
 
   test('fails on a stale accepted entry, whose advisory no lockfile reports', async ({ expect, scratch }) => {
     const run = await audit(scratch, {
