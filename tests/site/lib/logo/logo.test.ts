@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { Resvg } from '@resvg/resvg-js'
-import { interpolate, wcagContrast } from 'culori'
+import { wcagContrast } from 'culori'
 import { Window } from 'happy-dom'
 import { parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
@@ -27,6 +27,13 @@ const forms = ASSETS.flatMap(asset => SCHEMES.map(scheme => ({ asset, scheme }))
 const grounded = FORMS.flatMap(form => SCHEMES.map(scheme => ({ form, scheme })))
 const sizes = SCHEMES.flatMap(scheme => [12, 16, 17].map(size => ({ scheme, size })))
 const pairs = forms.filter(({ asset }) => asset === 'header' || asset === 'lockup')
+const [upper, right] = SIDES.split(/(?=M)/)
+const shapes = [
+  { name: 'sun', outline: SUN },
+  { name: 'long ray', outline: NEEDLE },
+  { name: 'upper short ray', outline: upper! },
+  { name: 'right short ray', outline: right! }
+]
 const logo = await Logo.read(vitepress)
 const tokens = await Tokens.read(vitepress)
 const palette = colorsOf(tokens)
@@ -128,17 +135,31 @@ it.each(SCHEMES)('gives the letter and sun at least 3:1 contrast on the %s groun
   expect(svg.querySelector('circle, rect, line, radialGradient, clipPath')).toBeNull()
 })
 
-it('shows the light symbol’s edge past its fill at 32 px, darker on the ground than the fill', async () => {
-  const markup = await renderToString(logo.mark('light'))
-  const draw = (svg: string) => new Resvg(svg, { fitTo: { mode: 'width', value: 32 } }).render().pixels
-  const bare = draw(markup.replaceAll(/ stroke="[^"]*"/g, ''))
-  const outside = draw(markup).filter((_, i) => i % 4 === 3 && bare[i] === 0)
-  const ground = tokens.color('--color-ground', 'light')
-  const edge = interpolate([ground, tokens.color('--luxout-dark', 'light')])(Math.max(...outside) / 255)
-  const fill = tokens.color('--luxout-primary', 'light')
+it.each(shapes)(
+  'darkens four in five of the light $name’s outline pixels at 32 px past the fill’s contrast on the ground',
+  async ({ outline }) => {
+    const markup = await renderToString(logo.mark('light'))
+    const paths = markup.match(/<path [^>]*><\/path>/g)!
+    const path = paths.find(element => element.includes(outline))!.replace(/ d="[^"]*"/, ` d="${outline}"`)
+    const drawing = markup.replace(paths.join(''), path)
+    const ground = tokens.color('--color-ground', 'light')
+    const fitTo = { mode: 'width', value: 32 } as const
+    const bare = new Resvg(drawing.replace(/ stroke="[^"]*"/, ''), { fitTo }).render().pixels
+    const edged = new Resvg(drawing, { background: ground, fitTo }).render().pixels
+    const rim = Array.from({ length: bare.length / 4 }, (_, pixel) => 4 * pixel).filter(
+      at => bare[at + 3]! > 0 && bare[at + 3]! < 255
+    )
+    const floor = wcagContrast(ground, tokens.color('--luxout-primary', 'light'))
+    const darker = rim.filter(at => {
+      const [r, g, b] = [...edged.subarray(at, at + 3)].map(channel => channel / 255)
 
-  expect(wcagContrast(ground, edge)).toBeGreaterThan(wcagContrast(ground, fill))
-})
+      return wcagContrast(ground, { b: b!, g: g!, mode: 'rgb', r: r! }) > floor
+    })
+
+    expect(rim.length).toBeGreaterThan(0)
+    expect(darker.length / rim.length).toBeGreaterThanOrEqual(0.8)
+  }
+)
 
 it.each(SCHEMES)('hides just the side rays at 16 px and below in the %s image', async scheme => {
   const svg = new new Window().DOMParser().parseFromString(
