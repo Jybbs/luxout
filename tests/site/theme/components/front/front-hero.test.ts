@@ -46,6 +46,17 @@ test('names the site in the hero’s heading under its drawn title', ({ mount })
   expect(getByRole(mount(Home), 'heading', { level: 1 }).textContent).toBe('Luxout')
 })
 
+test('shows each scheme’s title as a block in its own scheme, so it takes the width its art sets', ({
+  mount
+}) => {
+  const arts = [...mount(Home).querySelectorAll('.front-title-art')]
+
+  expect(arts.map(art => [...art.classList].filter(name => name !== 'front-title-art'))).toEqual([
+    ['block', 'dark:hidden'],
+    ['hidden', 'dark:block']
+  ])
+})
+
 test('extends the title’s horizon on both sides at the same thickness', ({ mount }) => {
   const word = mount(Home).querySelector<HTMLElement>('.front-word')!
 
