@@ -2,6 +2,8 @@ import { globSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { Resvg } from '@resvg/resvg-js'
+import { interpolate, wcagContrast } from 'culori'
 import { Window } from 'happy-dom'
 import { parse } from 'postcss'
 import { describe, expect, it } from 'vitest'
@@ -124,6 +126,18 @@ it.each(SCHEMES)('gives the letter and sun at least 3:1 contrast on the %s groun
     expect(path.getAttribute('stroke')).toBe(scheme === 'light' ? ink : null)
   }
   expect(svg.querySelector('circle, rect, line, radialGradient, clipPath')).toBeNull()
+})
+
+it('shows the light symbol’s edge past its fill at 32 px, darker on the ground than the fill', async () => {
+  const markup = await renderToString(logo.mark('light'))
+  const draw = (svg: string) => new Resvg(svg, { fitTo: { mode: 'width', value: 32 } }).render().pixels
+  const bare = draw(markup.replaceAll(/ stroke="[^"]*"/g, ''))
+  const outside = draw(markup).filter((_, i) => i % 4 === 3 && bare[i] === 0)
+  const ground = tokens.color('--color-ground', 'light')
+  const edge = interpolate([ground, tokens.color('--luxout-dark', 'light')])(Math.max(...outside) / 255)
+  const fill = tokens.color('--luxout-primary', 'light')
+
+  expect(wcagContrast(ground, edge)).toBeGreaterThan(wcagContrast(ground, fill))
 })
 
 it.each(SCHEMES)('hides just the side rays at 16 px and below in the %s image', async scheme => {

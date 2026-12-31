@@ -1,5 +1,9 @@
 /** @vitest-environment happy-dom */
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
 import { getByRole } from '@testing-library/dom'
+import { parse } from 'postcss'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
@@ -10,6 +14,7 @@ import { FrontHero } from '../../../../../site/.vitepress/theme/components/front
 import { data } from '../../../common/data/front.ts'
 import { stubMedia } from '../../../common/media.ts'
 import { test } from '../../../common/mount.ts'
+import { site } from '../../../common/paths.ts'
 
 vi.mock(
   '../../../../../site/.vitepress/lib/front/front.data.ts',
@@ -57,6 +62,16 @@ test.for(['light', 'dark'] as const)('draws the %s symbol on the arc', (scheme, 
   expect(symbol.getAttribute('width')).toBe('32')
   expect(symbol.getAttribute('height')).toBe('32')
   expect(symbol.querySelector('.side-rays')?.hasAttribute('stroke')).toBe(scheme === 'light')
+})
+
+test('paints no box behind the symbol, so the arc runs up to its shape', async () => {
+  const sheet = parse(await readFile(join(site, '.vitepress/theme/styles/front.css'), 'utf8'))
+  const painted: string[] = []
+
+  sheet.walkRules(/^\.front-symbol/, rule => {
+    rule.walkDecls(/^(backdrop-filter|background|box-shadow)/, ({ prop }) => void painted.push(prop))
+  })
+  expect(painted).toEqual([])
 })
 
 test('colors the sky in each scheme by the reading at noon before any scroll', ({ mount }) => {

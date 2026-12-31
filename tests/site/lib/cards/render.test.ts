@@ -4,11 +4,11 @@ import { join } from 'node:path'
 
 import { Resvg } from '@resvg/resvg-js'
 import { decode } from 'fast-png'
-import { expect, it } from 'vitest'
+import { expect } from 'vitest'
 
 import { renderCards } from '../../../../site/.vitepress/lib/cards/render.ts'
 import { SECTIONS } from '../../../../site/.vitepress/lib/config/sections.ts'
-import { scratchDirectory, test } from '../../common/scratch.ts'
+import { test } from '../../common/scratch.ts'
 import { site, vitepress } from '../../common/paths.ts'
 
 const render = (pages: string[], outDir: string) =>
@@ -23,12 +23,10 @@ test('writes the site’s card and each page’s card as PNGs in the output dire
   expect([await signature('index.png'), await signature('install/home.png')]).toEqual(['PNG', 'PNG'])
 })
 
-it.each([
+test.for([
   { name: 'index', size: 120, x: 60, y: 76 },
   { name: 'install/home', size: 44, x: 72, y: 33 }
-])('paints the full symbol on the $name link card', async ({ name, size, x, y }) => {
-  const scratch = await scratchDirectory()
-
+])('paints the full symbol on the $name link card', async ({ name, size, x, y }, { scratch }) => {
   await render([`${name}.md`], scratch)
 
   const mark = await readFile(join(site, 'public/logo/mark-dark.svg'), 'utf8')

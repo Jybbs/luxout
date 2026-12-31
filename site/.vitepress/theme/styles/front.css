@@ -118,7 +118,6 @@
     display: grid;
     translate: -50% -50%;
     line-height: 0;
-    background: var(--front-sky);
     opacity: var(--front-up, 1);
   }
 
