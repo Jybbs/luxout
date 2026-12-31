@@ -132,7 +132,21 @@ it('passes the accessories the platform registers for the block, leaving out the
   expect(exposed.differences(BLOCK, PLUGIN)).toEqual([])
 })
 
+it('reports only the listed accessories other than the bridge when HapClient returns no services', () => {
+  const exposed = new services.Exposure([1, 2], [])
+
+  expect(exposed.differences(BLOCK, PLUGIN)).toEqual([
+    'exposes accessory 2 with no service HapClient reads',
+    'exposes no Outside accessory',
+    'exposes no Dark Outside accessory'
+  ])
+})
+
 it.for([
+  {
+    accessories: [outside(38609), sensor(3, 'Dark Outside', 0), sensor(4, '', 0)],
+    failure: 'exposes accessory 4 with no name'
+  },
   {
     accessories: [outside(38609), sensor(3, 'Dark Outside', 0), sensor(4, 'Dusk', 0)],
     failure: 'exposes Dusk, whose entry fails validation'

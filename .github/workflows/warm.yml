@@ -41,8 +41,8 @@ jobs:
             tools    : bun jq
           - packages : floor
             tools    : bun jq node
-          - tools : bun jq node@22.23.5
-          - tools : bun jq node@24.22.3
+          - tools : bun jq node@22.24.0
+          - tools : bun jq node@24.24.0
           - packages : pinned
             tools    : bun lychee node
           - packages : root

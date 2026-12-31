@@ -16,13 +16,16 @@ export const SCHEDULE_TUNING = { retry: 60_000 } // The milliseconds before a fa
 
 /**
  * Fetches the forecast for a place each hour, at a second and a minute drawn
- * once. It retries a failed fetch after a wait that starts at the tuning's
- * `retry` and doubles, scheduling no retry at or past the next hourly fetch.
+ * once. If an hourly fetch is still running when the next one falls due,
+ * the next fetch starts as soon as the first settles. The retry delay
+ * starts at the tuning's `retry` and doubles after each failure, with no
+ * retry scheduled at or past the next hourly fetch.
  * Only a window covering the present replaces the one the reading and the
  * store hold, filling its gaps from that one.
  */
 export class FetchSchedule {
   readonly #client: ForecastClient
+  #deferred = false
   readonly #fail: (error: unknown) => void
   #held: ForecastWindow | undefined
   readonly #hourly: Cron
@@ -46,7 +49,6 @@ export class FetchSchedule {
     this.#fail = (error: unknown) => log.error('Outside could not refresh the forecast: %s', error)
     this.#hourly = new Cron(`${random(60)} ${random(60)} * * * *`, {
       catch: this.#fail,
-      protect: true,
       utcOffset: 0
     })
     this.#log = log
@@ -82,7 +84,23 @@ export class FetchSchedule {
     }
 
     if (signal.aborted) return
-    this.#hourly.schedule(() => (this.#retry?.isBusy() ? undefined : this.#fetch(signal, first)))
+
+    let fetching = false
+
+    this.#hourly.schedule(async () => {
+      if (this.#retry?.isBusy()) return
+      if (fetching) {
+        this.#deferred = true
+        return
+      }
+
+      fetching = true
+      do {
+        this.#deferred = false
+        await this.#fetch(signal, first).catch(this.#fail)
+      } while (this.#deferred && !signal.aborted)
+      fetching = false
+    })
   }
 
   async #fetch(signal: AbortSignal, wait: number): Promise<void> {
@@ -100,7 +118,7 @@ export class FetchSchedule {
 
       this.#log.warn(failure.line)
 
-      if (!signal.aborted && wait < (this.#hourly.msToNext() ?? 0)) {
+      if (!signal.aborted && !this.#deferred && wait < (this.#hourly.msToNext() ?? 0)) {
         this.#retry = new Cron(new Date(Date.now() + wait), { catch: this.#fail, utcOffset: 0 }, () =>
           this.#fetch(signal, 2 * wait)
         )

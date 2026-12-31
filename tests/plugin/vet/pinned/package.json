@@ -1,5 +1,5 @@
 {
   "name": "luxout-vet-pinned",
   "private": true,
-  "dependencies": { "homebridge": "2.5.1" }
+  "dependencies": { "homebridge": "2.6.0" }
 }
