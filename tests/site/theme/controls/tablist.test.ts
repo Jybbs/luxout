@@ -125,15 +125,20 @@ test('selects nothing where the mouse leaves ahead of the dwell pause', ({ mount
 })
 
 test('drops the dwell timer when the row unmounts', ({ mount, unmount }) => {
-  const host = mount(Tablist, props(vi.fn()))
-  const count = vi.getTimerCount()
+  const select = vi.fn<(index: number) => void>()
+  const host = mount(Tablist, props(select))
+
+  vi.advanceTimersToNextFrame()
+  const before = vi.getTimerCount()
 
   fireEvent.pointerEnter(getAllByRole(host, 'tab')[0]!, { pointerType: 'mouse' })
-  expect(vi.getTimerCount()).toBe(count + 1)
+  expect(vi.getTimerCount()).toBe(before + 1)
 
   unmount()
+  expect(vi.getTimerCount()).toBe(before)
 
-  expect(vi.getTimerCount()).toBe(count)
+  vi.advanceTimersByTime(PAUSES.dwell)
+  expect(select).not.toHaveBeenCalled()
 })
 
 test('selects nothing on a touch resting on a tab', ({ mount }) => {

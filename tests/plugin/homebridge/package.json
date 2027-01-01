@@ -1,7 +1,9 @@
 {
   "name": "luxout-homebridge",
   "private": true,
-  "dependencies": { "homebridge-config-ui-x": "5.31.0-beta.7" },
-  "overrides": { "ws": "8.23.1" },
+  "dependencies": { "homebridge-config-ui-x": "5.31.0" },
+  "overrides": {
+    "glob": "15.0.17", "minimatch": "11.0.28", "node-forge": "1.5.0", "tar": "8.2.2", "ws": "8.23.4"
+  },
   "trustedDependencies": ["@homebridge/node-pty-prebuilt-multiarch"]
 }
