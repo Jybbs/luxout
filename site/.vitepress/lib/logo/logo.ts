@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { noop } from '@vueuse/core'
 import { type VNode, cloneVNode, h } from 'vue'
 
+import { BOX_SIZE, SMALL, TRANSFORM, VIEW_BOX, symbolPaths } from '../../../../src/ui/public/symbol.ts'
 import { Faces, MONO } from '../cards/faces.ts'
 import { pageOpening } from '../config/pages.ts'
 import { SVG_NAMESPACE } from '../daylight/svg.ts'
@@ -11,24 +12,12 @@ import { tenth } from '../daylight/tenth.ts'
 import { type Scheme, Tokens } from '../theme/tokens.ts'
 import { FONT_FILES } from '../type/typeface.ts'
 import { CONSTRUCTION, type Construction } from './construction.ts'
+import { heroTitle } from './hero.ts'
 import * as wordmark from './wordmark.ts'
 
 export type Asset = (typeof ASSETS)[number]
 
 export type Form = (typeof FORMS)[number]
-
-/**
- * The box a drawing fills and the stretch its horizon runs, in whole font units
- * with y running up from the baseline, the horizon `stroke` thick as a share of
- * the font size.
- */
-interface Frame {
-  bottom: number
-  horizon: { from: number; stroke: number; to: number }
-  left: number
-  right: number
-  top: number
-}
 
 /**
  * The faces the lockup sets its tagline in and the tagline it sets, the
@@ -39,18 +28,7 @@ interface Lettering {
   tagline: string
 }
 
-/**
- * The color the letters above the horizon take, the scheme's ink where it is
- * left out, the color filling the drawing's box beneath it, the box left bare
- * where it is left out, and the text every id a drawing defines opens on.
- */
-interface Paint {
-  above?: string
-  ground?: string
-  prefix?: string
-}
-
-export const ASSETS = ['lockup', 'mark', 'title'] as const
+export const ASSETS = ['header', 'lockup', 'mark', 'title'] as const
 
 /**
  * The assets the site also serves drawn on their scheme's ground.
@@ -58,9 +36,7 @@ export const ASSETS = ['lockup', 'mark', 'title'] as const
 export const FORMS = ['mark', 'title'] as const
 
 /**
- * Draws the logo's lockup, title, and mark in either scheme from the
- * construction, with every coordinate of the title and the mark on a whole font
- * unit.
+ * Combines the lettered symbol with the outlined title and tagline.
  */
 export class Logo {
   readonly #construction: Construction
@@ -97,7 +73,7 @@ export class Logo {
    * share of the title's width.
    */
   get shares(): { height: number; horizon: number; left: number; line: number; right: number; sun: number } {
-    const { ascent, descent, ink, size, sun, width } = this.#word
+    const { ascent, descent, ink, sun, width } = this.#word
 
     const margin = this.#margin
     const across = width + 2 * margin
@@ -106,7 +82,7 @@ export class Logo {
       height: (ascent - descent + 2 * margin) / across,
       horizon: (ascent + margin - sun.cy) / across,
       left: (ink.left + margin) / across,
-      line: Math.round(size * this.#construction.horizon.stroke.title) / across,
+      line: this.#stroke / across,
       right: (ink.right + margin) / across,
       sun: sun.r / across
     }
@@ -116,14 +92,32 @@ export class Logo {
     return Math.round(this.#word.size * this.#construction.frame)
   }
 
+  get #stroke(): number {
+    return Math.round(this.#word.size * this.#construction.horizon.stroke)
+  }
+
   /**
    * Draws `form` in `scheme` over a box filled with the color the scheme's
    * `--color-ground` holds, so the drawing reads the same on any page behind it.
    */
   grounded(form: Form, scheme: Scheme): VNode {
-    const paint = { ground: this.#tokens.color('--color-ground', scheme) }
+    const ground = this.#tokens.color('--color-ground', scheme)
 
-    return form === 'mark' ? this.#mark(scheme, paint) : this.#title(scheme, paint)
+    return form === 'mark' ? this.#mark(scheme, ground) : this.#title(scheme, ground)
+  }
+
+  /**
+   * Places a 32 px symbol beside the title at the navigation bar's height.
+   */
+  header(scheme: Scheme): VNode {
+    const height = 48
+    const size = 32
+    const width = height / this.shares.height
+
+    return h('svg', { viewBox: `0 0 ${size + width} ${height}`, xmlns: SVG_NAMESPACE }, [
+      markAt(scheme, 0, (height - size) / 2, size),
+      cloneVNode(this.title(scheme), { height, width, x: size })
+    ])
   }
 
   /**
@@ -133,13 +127,12 @@ export class Logo {
    * drawings share a page.
    */
   hero(scheme: Scheme): VNode {
-    return this.#title(scheme, { above: 'currentColor', prefix: `${scheme}-` })
+    return heroTitle(this.#lettering.faces, scheme)
   }
 
   /**
-   * Draws the title `lockup.width` pixels wide over the tagline in capitals,
-   * tracked so its ink runs the length of the horizon, the drawing cropped from
-   * the top of the glow to half the tagline's size below its baseline.
+   * Spaces the capitals across the symbol and title, cropping from the higher
+   * of the symbol and the title's glow to half an em below the tagline.
    */
   lockup(scheme: Scheme): VNode {
     const { glow, ink, lockup, word } = this.#construction
@@ -150,7 +143,10 @@ export class Logo {
     const right = shares.right * lockup.width
     const horizon = shares.horizon * lockup.width
     const baseline = horizon + shares.sun * lockup.below * lockup.width
-    const top = Math.floor(horizon - shares.sun * glow.radius * lockup.width)
+    const symbolTop = horizon - 60
+    const titleLeft = left + 112
+    const width = this.#titleWidth(titleLeft, right)
+    const top = Math.floor(Math.min(symbolTop, horizon - shares.sun * glow.radius * width))
     const height = Math.ceil(baseline + lockup.size / 2) - top
     const capitals = tagline.toUpperCase().replace(/\.$/, '')
     const plain = faces.set(MONO, lockup.size, capitals).ink
@@ -167,7 +163,8 @@ export class Logo {
         xmlns: SVG_NAMESPACE
       },
       [
-        this.titleAcross(left, right, scheme, horizon),
+        markAt(scheme, left, symbolTop, 92),
+        this.titleAcross(titleLeft, right, scheme, horizon),
         faces.say(
           capitals,
           { ...MONO, track },
@@ -183,8 +180,7 @@ export class Logo {
   }
 
   /**
-   * Draws the o alone, centered in a square its horizon crosses from edge to
-   * edge.
+   * Draws the symbol as a standalone image, including the browser tab.
    */
   mark(scheme: Scheme): VNode {
     return this.#mark(scheme)
@@ -204,7 +200,7 @@ export class Logo {
    */
   titleAcross(left: number, right: number, scheme: Scheme, y: number): VNode {
     const shares = this.shares
-    const across = (right - left) / (shares.right - shares.left)
+    const across = this.#titleWidth(left, right)
 
     return cloneVNode(this.title(scheme), {
       height: tenth(shares.height * across),
@@ -214,33 +210,29 @@ export class Logo {
     })
   }
 
-  #mark(scheme: Scheme, paint: Paint = {}): VNode {
-    const { cx, cy, r } = this.#word.sun
-    const half = Math.round((r * this.#construction.mark) / 2)
-    const horizon = { from: cx - half, stroke: this.#construction.horizon.stroke.mark, to: cx + half }
+  #mark(scheme: Scheme, ground?: string): VNode {
+    const small = `@media (max-width:${SMALL}px){.side-rays{display:none}}`
 
-    return this.#draw(
-      { bottom: cy - half, horizon, left: cx - half, right: cx + half, top: cy + half },
-      this.#word.glyphs.filter(({ sun }) => sun),
-      scheme,
-      paint
-    )
+    return h('svg', { viewBox: VIEW_BOX, xmlns: SVG_NAMESPACE }, [
+      ...(ground ? [h('rect', { fill: ground, height: BOX_SIZE, width: BOX_SIZE, x: 0, y: 0 })] : []),
+      h('style', { innerHTML: small }),
+      symbolGroup(scheme)
+    ])
   }
 
-  #draw(
-    { bottom, horizon, left, right, top }: Frame,
-    glyphs: readonly wordmark.Glyph[],
-    scheme: Scheme,
-    { above, ground, prefix = '' }: Paint
-  ): VNode {
-    const { below, glow, ink, sun } = this.#construction
+  #title(scheme: Scheme, ground?: string): VNode {
+    const { below, glow, ink, sun, horizon } = this.#construction
+    const { ascent, descent, glyphs, ink: bounds, width } = this.#word
     const { cx, cy, r } = this.#word.sun
-
+    const margin = this.#margin
+    const bottom = descent - margin
+    const top = ascent + margin
+    const left = -margin
+    const right = width + margin
     const colors = { ink: this.#tokens.resolve(ink[scheme], scheme), sun: this.#tokens.resolve(sun, scheme) }
-    const url = (id: string) => `url(#${prefix}${id})`
     const radius = Math.round(r * glow.radius)
-    const opening = Math.round(r * this.#construction.horizon.gap)
-    const stroke = Math.round(this.#word.size * horizon.stroke)
+    const opening = Math.round(r * horizon.gap)
+    const stroke = this.#stroke
     const edge = Math.round(cy - stroke / 2)
     const letters = (fill: (glyph: wordmark.Glyph) => string | void) =>
       glyphs.map(glyph => h('path', { d: glyph.d, fill: fill(glyph), transform: `translate(${glyph.x})` }))
@@ -251,45 +243,50 @@ export class Logo {
     return h('svg', { viewBox: `${left} ${-top} ${across} ${top - bottom}`, xmlns: SVG_NAMESPACE }, [
       ...(ground ? [h('rect', { fill: ground, height: top - bottom, width: across, x: left, y: -top })] : []),
       h('defs', [
-        h('clipPath', { id: `${prefix}sky` }, [
-          h('rect', { height: top - cy, width: across, x: left, y: cy })
-        ]),
-        h('clipPath', { id: `${prefix}land` }, [
+        h('clipPath', { id: 'sky' }, [h('rect', { height: top - cy, width: across, x: left, y: cy })]),
+        h('clipPath', { id: 'land' }, [
           h('rect', { height: cy - bottom, width: across, x: left, y: bottom })
         ]),
         h(
           'radialGradient',
-          { cx, cy, gradientUnits: 'userSpaceOnUse', id: `${prefix}glow`, r: radius },
+          { cx, cy, gradientUnits: 'userSpaceOnUse', id: 'glow', r: radius },
           glow.stops.map(({ offset, opacity }) =>
             h('stop', { offset, 'stop-color': colors.sun, 'stop-opacity': opacity })
           )
         )
       ]),
       h('g', { transform: 'scale(1 -1)' }, [
-        h('circle', { 'clip-path': url('sky'), cx, cy, fill: url('glow'), r: radius }),
-        h('g', { 'clip-path': url('sky'), fill: above ?? colors.ink }, sunlit),
-        h('g', { 'clip-path': url('land'), fill: colors.ink, 'fill-opacity': below[scheme] }, dimmed),
-        h('g', { fill: colors.ink, 'fill-opacity': this.#construction.horizon.opacity }, [
-          h('rect', { height: stroke, width: cx - opening - horizon.from, x: horizon.from, y: edge }),
-          h('rect', { height: stroke, width: horizon.to - cx - opening, x: cx + opening, y: edge })
+        h('circle', { 'clip-path': 'url(#sky)', cx, cy, fill: 'url(#glow)', r: radius }),
+        h('g', { 'clip-path': 'url(#sky)', fill: colors.ink }, sunlit),
+        h('g', { 'clip-path': 'url(#land)', fill: colors.ink, 'fill-opacity': below[scheme] }, dimmed),
+        h('g', { fill: colors.ink, 'fill-opacity': horizon.opacity }, [
+          h('rect', { height: stroke, width: cx - opening - bounds.left, x: bounds.left, y: edge }),
+          h('rect', { height: stroke, width: bounds.right - cx - opening, x: cx + opening, y: edge })
         ])
       ])
     ])
   }
 
-  #title(scheme: Scheme, paint: Paint = {}): VNode {
-    const { ascent, descent, glyphs, ink, width } = this.#word
+  #titleWidth(left: number, right: number): number {
+    const shares = this.shares
 
-    const margin = this.#margin
-    const horizon = { from: ink.left, stroke: this.#construction.horizon.stroke.title, to: ink.right }
-
-    return this.#draw(
-      { bottom: descent - margin, horizon, left: -margin, right: width + margin, top: ascent + margin },
-      glyphs,
-      scheme,
-      paint
-    )
+    return (right - left) / (shares.right - shares.left)
   }
+}
+
+function symbolGroup(scheme: Scheme, size?: number): VNode {
+  return h(
+    'g',
+    { transform: TRANSFORM },
+    symbolPaths(scheme, size).map(attributes => h('path', attributes))
+  )
+}
+
+/**
+ * Places the symbol in a larger drawing, with its own square viewport.
+ */
+export function markAt(scheme: Scheme, x: number, y: number, size: number): VNode {
+  return h('svg', { height: size, viewBox: VIEW_BOX, width: size, x, y }, [symbolGroup(scheme, size)])
 }
 
 /**

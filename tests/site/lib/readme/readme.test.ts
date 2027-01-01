@@ -9,14 +9,13 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 
 import manifest from '../../../../package.json' with { type: 'json' }
-import { TWILIGHT } from '../../../../src/daylight/clear-sky.ts'
 import config from '../../../../site/.vitepress/config.ts'
 import * as credit from '../../../../site/.vitepress/lib/credit/credit.ts'
 import { Seal, plaqueAddress } from '../../../../site/.vitepress/lib/credit/seal.ts'
-import { SampleDay } from '../../../../site/.vitepress/lib/daylight/sample-day.ts'
 import { SVG_NAMESPACE } from '../../../../site/.vitepress/lib/daylight/svg.ts'
 import { Logo, addressOf } from '../../../../site/.vitepress/lib/logo/logo.ts'
 import { DayPreview, previewAddress } from '../../../../site/.vitepress/lib/readme/day-preview.ts'
+import { nameplateAddress, nameplateSymbol } from '../../../../site/.vitepress/lib/readme/nameplate.ts'
 import * as startCards from '../../../../site/.vitepress/lib/readme/start-cards.ts'
 import { DARK, SCHEMES, type Scheme } from '../../../../site/.vitepress/lib/theme/tokens.ts'
 import { dialDrawing } from '../../../../site/.vitepress/theme/components/daylight/dial-drawing.tsx'
@@ -40,7 +39,6 @@ const seal = await Seal.read(vitepress)
 const logo = await Logo.read(vitepress)
 const readme = await readFile(new URL('../../.github/README.md', vitepress), 'utf8')
 const site = (address: string) => new URL(`../public${address}`, vitepress)
-const nameplateAddress = (scheme: Scheme) => `/readme/nameplate-${scheme}.svg`
 const nameplates = await Promise.all(
   SCHEMES.map(async scheme => {
     const markup = await readFile(site(nameplateAddress(scheme)), 'utf8')
@@ -145,16 +143,17 @@ describe('the tracked README files', () => {
     )
   })
 
-  it.for([
-    { level: TWILIGHT.civil, word: 'Understand' },
-    { level: TWILIGHT.sunset, word: 'Check' }
-  ])('show the card $word at the morning’s first minute at $level degrees', ({ level, word }) => {
-    const day = SampleDay.record()
-    const minute = startCards.START_CARDS.find(card => card.word === word)!.minute(day)
+  it.for(forms)('draw the $scheme symbol beside $card.word', async ({ card, scheme }) => {
+    const markup = await renderToString(cards.draw(card, scheme))
 
-    expect(minute).toBeLessThan(SampleDay.NOON)
-    expect(day.altitudes[minute - 1]).toBeLessThan(level)
-    expect(day.altitudes[minute]).toBeGreaterThanOrEqual(level)
+    const svg = new new Window().DOMParser().parseFromString(markup, 'image/svg+xml').documentElement
+    const symbol = svg.querySelector('svg')!
+
+    expect(['x', 'y', 'width', 'height'].map(name => Number(symbol.getAttribute(name)))).toEqual([
+      392, 48, 80, 80
+    ])
+    expect(symbol.querySelector('.side-rays')).not.toBeNull()
+    expect(markup).not.toMatch(/<circle|<clipPath/)
   })
 
   it.for(SCHEMES)('hold the %s credit as the site draws it', async scheme => {
@@ -162,19 +161,16 @@ describe('the tracked README files', () => {
       site(plaqueAddress(scheme)).pathname
     )
   })
-
-  it('order the cards by the height of their sun, ending on noon', () => {
-    const day = SampleDay.record()
-    const minutes = startCards.START_CARDS.map(card => card.minute(day))
-    const heights = minutes.map(minute => day.altitudes[minute]!)
-
-    expect(minutes.at(-1)).toBe(SampleDay.NOON)
-    expect(heights).toEqual(heights.toSorted((a, b) => a - b))
-  })
 })
 
 describe.each(nameplates)('the $scheme nameplate', nameplate => {
   const { declared, height, keyframes, markup, media, scheme, sheet, svg, title, topmost, width } = nameplate
+
+  it('pairs the symbol with the wordmark, preserving the animated scene', async () => {
+    const marked = await nameplateSymbol(markup, scheme)
+
+    await expect(marked).toMatchFileSnapshot(site(nameplateAddress(scheme)).pathname)
+  })
 
   it('is well-formed XML in the SVG namespace', () => {
     expect(svg.ownerDocument.querySelector('parsererror')).toBeNull()

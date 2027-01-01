@@ -121,7 +121,7 @@ class HeroScene {
   /**
    * Runs the light from noon to HomeKit's floor at one pace along its
    * logarithm over `CARRY.travel` hero heights of scroll, writing the shared
-   * minute each time the scroll moves it, and holds the minute and the glow
+   * minute each time the scroll moves it, and holds the minute and the sun
    * where they stand while the site's drawings are paused.
    */
   #scroll(): void {
@@ -168,7 +168,6 @@ export const FrontHero = defineComponent({
           ref={scene.root}
           style={{
             ...noon,
-            '--front-height': shares.height,
             '--front-horizon': shares.horizon,
             '--front-ink': shares.right - shares.left,
             '--front-left': shares.left,
@@ -188,7 +187,11 @@ export const FrontHero = defineComponent({
           </div>
           <h1 class="front-title">
             <span class="sr-only">{frontmatter.value.hero.name}</span>
-            <span aria-hidden class="front-title-art dark:hidden" innerHTML={hero.schemes.light.title} />
+            <span
+              aria-hidden
+              class="front-title-art block dark:hidden"
+              innerHTML={hero.schemes.light.title}
+            />
             <span aria-hidden class="front-title-art hidden dark:block" innerHTML={hero.schemes.dark.title} />
           </h1>
         </div>

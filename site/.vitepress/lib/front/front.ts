@@ -14,6 +14,7 @@ import { luxRange } from '../daylight/homekit.ts'
 import { type SampleDay, crossings, instant } from '../daylight/sample-day.ts'
 import { skyShade } from '../daylight/sky-ramp.ts'
 import { tenth } from '../daylight/tenth.ts'
+import { HERO_SHARES } from '../logo/hero.ts'
 import type { Logo } from '../logo/logo.ts'
 import { smoothstep } from '../motion/timing.ts'
 import { SCHEMES, type Scheme, type Tokens } from '../theme/tokens.ts'
@@ -51,7 +52,7 @@ interface FrontHero {
   readonly logs: readonly number[] // The clamped clear sky's base-ten logarithm, noon to the floor
   readonly reach: number // The minutes the arcs span either side of noon
   readonly schemes: Readonly<Record<Scheme, HeroScheme>>
-  readonly shares: Logo['shares']
+  readonly shares: typeof HERO_SHARES
 }
 
 /**
@@ -185,7 +186,7 @@ export async function frontPage(
       arcs: ARC.steps.map(step => arcOf(day.altitudes, noon, step)),
       inks: INKS,
       reach: ARC.reach,
-      shares: logo.shares,
+      shares: HERO_SHARES,
 
       logs: day.clearSkies
         .slice(noon, floor + 1)

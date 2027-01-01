@@ -1,7 +1,7 @@
 #!/usr/bin/env -S bash -euo pipefail
 #MISE alias       = "record"
 #MISE depends     = ["plugin:bake"]
-#MISE description = "Record the README's Day Estimate preview and draw its start cards and its credit again from the site's drawings, rewriting the files under `site/public/readme/` that the site's suite pins"
+#MISE description = "Record the README's Day Estimate preview, place the symbol on each nameplate, and redraw the start cards and credit under `site/public/readme/`"
 #MISE dir         = "site"
 #MISE outputs     = ["public/readme/**"]
 #MISE sources     = [

@@ -1,3 +1,8 @@
+body:not(.dark-mode) #symbol .dark,
+body.dark-mode #symbol .light {
+  display: none;
+}
+
 /* Outranks the `!important` placeholder color the Homebridge UI gives every field. */
 #query::placeholder {
   color: #666 !important;

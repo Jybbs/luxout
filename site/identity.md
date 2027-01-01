@@ -10,7 +10,7 @@ Each color is set on each ground in the use its contrast there admits under [WCA
 
 | **Color** | **Hex** | **Token** | **Meaning** | **On Cararra** | **On Near Black** |
 |---|---|---|---|---|---|
-| Eureka | `#e8c840` | `--luxout-primary` | The light of a clear sky as the clear-sky curve and the glow, and links on the dark ground | Fill at 1.46:1 | Text at 10.58:1 |
+| Eureka | `#e8c840` | `--luxout-primary` | The clear-sky curve, the sun and rays, the wordmark's glow, and links on the dark ground | Fill at 1.46:1 | Text at 10.58:1 |
 | Toronto | `#5069ad` | `--luxout-accent-1` | The estimate the plugin writes, and links on the light ground | Text at 4.69:1 | Mark at 3.29:1 |
 | Seacaller | `#4b8488` | `--luxout-accent-2` | Open-Meteo's forecast | Mark at 3.75:1 | Mark at 4.11:1 |
 | Ube | `#8a80cb` | `--luxout-accent-3` | The sun's geometry | Mark at 3.08:1 | Text at 5.00:1 |
@@ -39,7 +39,9 @@ Each face loads from its [Fontsource](https://fontsource.org/) package across th
 
 ## Logo
 
-The title and the mark each take one form per ground, drawn from a construction that places the parts below.
+The foot of the L curves beneath a half sun. Its three rays sit 30° apart, and the longest points like the needle of a light meter. At 32 and 48 pixels, all three rays show. The 16-pixel form keeps just the needle.
+
+On the front page, the L begins the name, and the sun sets inside the o. The two half suns share a horizon.
 
 <!-- identity-forms -->
 
@@ -54,10 +56,10 @@ The title and the mark each take one form per ground, drawn from a construction 
 
 | **Part** | **Construction** |
 |---|---|
-| Horizon | The ink at 55% opacity, across the title from its first letter to its last |
-| Break | The horizon stops 1.35 times the sun's radius either side of its center |
-| Glow | The sun's color fading out 2.6 times its radius from its center, above the horizon alone |
-| Below | The letters under the horizon at 30% of the ink on the light ground and 38% on the dark |
+| L | The stem starts with a ball and ends in a wave beneath the half sun |
+| Rays | At 16 pixels, only the meter needle remains above the sun |
+| On Cararra | The L and the edge around the sun and rays have 15.41:1 contrast. The Eureka fill has 1.46:1 contrast |
+| On Near Black | The L has 15.41:1 contrast, and the Eureka sun and rays have 10.58:1 contrast without an edge |
 
 <!-- /identity-logo -->
 

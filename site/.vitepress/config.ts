@@ -8,7 +8,7 @@ import manifest from '../../package.json' with { type: 'json' }
 import { renderCards } from './lib/cards/render.ts'
 import { footnotesByWork } from './lib/citations/anchors.ts'
 import { transformHead } from './lib/config/head.ts'
-import { favicons, title } from './lib/config/logo.ts'
+import { favicons, header } from './lib/config/logo.ts'
 import { layerTheme } from './lib/config/layer.ts'
 import { buildNavigation } from './lib/config/navigation.ts'
 import { transformPage } from './lib/config/page-data.ts'
@@ -25,7 +25,7 @@ export default defineConfig({
   cleanUrls: true,
   description: manifest.description,
   head: favicons,
-  themeConfig: { ...buildNavigation(root, SECTIONS), logo: title, siteTitle: false },
+  themeConfig: { ...buildNavigation(root, SECTIONS), logo: header, siteTitle: false },
   title: manifest.displayName,
   transformHead: transformHead(manifest.homepage),
   transformPageData: transformPage(manifest, luxRange, root, SECTIONS),

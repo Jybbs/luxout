@@ -154,11 +154,29 @@
     display: block;
   }
 
-  .front-title-art g[fill='currentColor'] path[fill] {
+  .front-title-art path[stroke],
+  .front-setting-sun {
     stroke: var(--front-edge);
-    stroke-width: 3px;
-    paint-order: stroke;
-    vector-effect: non-scaling-stroke;
+  }
+
+  @keyframes front-sunset {
+    from {
+      transform: translateY(var(--front-drop));
+    }
+
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .front-setting-sun {
+      animation: front-sunset 2.4s cubic-bezier(0.45, 0, 0.2, 1) 0.5s both;
+    }
+  }
+
+  [data-paused] .front-setting-sun {
+    animation-play-state: paused;
   }
 
   .VPHome .VPHero .tagline {

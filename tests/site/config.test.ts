@@ -37,7 +37,7 @@ it('feeds the navigation bar and the sidebar from the one registry of sections',
   expect(config.site.themeConfig).toMatchObject(buildNavigation(site, SECTIONS))
 })
 
-it('links each scheme’s mark as its favicon and shows each scheme’s title in the navigation bar', () => {
+it('links the favicon and pairs the symbol and title in both header schemes', () => {
   const icon = (scheme: string) => [
     'link',
     {
@@ -50,7 +50,7 @@ it('links each scheme’s mark as its favicon and shows each scheme’s title in
 
   expect(config.site.head).toEqual(expect.arrayContaining([icon('dark'), icon('light')]))
   expect(config.site.themeConfig).toMatchObject({
-    logo: { alt: 'luxout', dark: '/logo/title-dark.svg', light: '/logo/title-light.svg' },
+    logo: { alt: 'luxout', dark: '/logo/header-dark.svg', light: '/logo/header-light.svg' },
     siteTitle: false
   })
 })
