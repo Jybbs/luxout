@@ -12,6 +12,7 @@ import { tenth } from '../daylight/tenth.ts'
 import { type Scheme, Tokens } from '../theme/tokens.ts'
 import { FONT_FILES } from '../type/typeface.ts'
 import { CONSTRUCTION, type Construction } from './construction.ts'
+import { heroTitle } from './hero.ts'
 import * as wordmark from './wordmark.ts'
 
 export type Asset = (typeof ASSETS)[number]
@@ -25,17 +26,6 @@ export type Form = (typeof FORMS)[number]
 interface Lettering {
   faces: Faces
   tagline: string
-}
-
-/**
- * The color the letters above the horizon take, the scheme's ink where it is
- * left out, the color filling the drawing's box beneath it, the box left bare
- * where it is left out, and the text every id a drawing defines opens on.
- */
-interface Paint {
-  above?: string
-  ground?: string
-  prefix?: string
 }
 
 export const ASSETS = ['header', 'lockup', 'mark', 'title'] as const
@@ -111,9 +101,9 @@ export class Logo {
    * `--color-ground` holds, so the drawing reads the same on any page behind it.
    */
   grounded(form: Form, scheme: Scheme): VNode {
-    const paint = { ground: this.#tokens.color('--color-ground', scheme) }
+    const ground = this.#tokens.color('--color-ground', scheme)
 
-    return form === 'mark' ? this.#mark(scheme, paint.ground) : this.#title(scheme, paint)
+    return form === 'mark' ? this.#mark(scheme, ground) : this.#title(scheme, ground)
   }
 
   /**
@@ -137,7 +127,7 @@ export class Logo {
    * drawings share a page.
    */
   hero(scheme: Scheme): VNode {
-    return this.#title(scheme, { above: 'currentColor', prefix: `${scheme}-` })
+    return heroTitle(this.#lettering.faces, scheme)
   }
 
   /**
@@ -230,7 +220,7 @@ export class Logo {
     ])
   }
 
-  #title(scheme: Scheme, { above, ground, prefix = '' }: Paint = {}): VNode {
+  #title(scheme: Scheme, ground?: string): VNode {
     const { below, glow, ink, sun, horizon } = this.#construction
     const { ascent, descent, glyphs, ink: bounds, width } = this.#word
     const { cx, cy, r } = this.#word.sun
@@ -240,7 +230,6 @@ export class Logo {
     const left = -margin
     const right = width + margin
     const colors = { ink: this.#tokens.resolve(ink[scheme], scheme), sun: this.#tokens.resolve(sun, scheme) }
-    const url = (id: string) => `url(#${prefix}${id})`
     const radius = Math.round(r * glow.radius)
     const opening = Math.round(r * horizon.gap)
     const stroke = this.#stroke
@@ -254,24 +243,22 @@ export class Logo {
     return h('svg', { viewBox: `${left} ${-top} ${across} ${top - bottom}`, xmlns: SVG_NAMESPACE }, [
       ...(ground ? [h('rect', { fill: ground, height: top - bottom, width: across, x: left, y: -top })] : []),
       h('defs', [
-        h('clipPath', { id: `${prefix}sky` }, [
-          h('rect', { height: top - cy, width: across, x: left, y: cy })
-        ]),
-        h('clipPath', { id: `${prefix}land` }, [
+        h('clipPath', { id: 'sky' }, [h('rect', { height: top - cy, width: across, x: left, y: cy })]),
+        h('clipPath', { id: 'land' }, [
           h('rect', { height: cy - bottom, width: across, x: left, y: bottom })
         ]),
         h(
           'radialGradient',
-          { cx, cy, gradientUnits: 'userSpaceOnUse', id: `${prefix}glow`, r: radius },
+          { cx, cy, gradientUnits: 'userSpaceOnUse', id: 'glow', r: radius },
           glow.stops.map(({ offset, opacity }) =>
             h('stop', { offset, 'stop-color': colors.sun, 'stop-opacity': opacity })
           )
         )
       ]),
       h('g', { transform: 'scale(1 -1)' }, [
-        h('circle', { 'clip-path': url('sky'), cx, cy, fill: url('glow'), r: radius }),
-        h('g', { 'clip-path': url('sky'), fill: above ?? colors.ink }, sunlit),
-        h('g', { 'clip-path': url('land'), fill: colors.ink, 'fill-opacity': below[scheme] }, dimmed),
+        h('circle', { 'clip-path': 'url(#sky)', cx, cy, fill: 'url(#glow)', r: radius }),
+        h('g', { 'clip-path': 'url(#sky)', fill: colors.ink }, sunlit),
+        h('g', { 'clip-path': 'url(#land)', fill: colors.ink, 'fill-opacity': below[scheme] }, dimmed),
         h('g', { fill: colors.ink, 'fill-opacity': horizon.opacity }, [
           h('rect', { height: stroke, width: cx - opening - bounds.left, x: bounds.left, y: edge }),
           h('rect', { height: stroke, width: bounds.right - cx - opening, x: cx + opening, y: edge })

@@ -14,7 +14,8 @@ import { luxRange } from '../daylight/homekit.ts'
 import { type SampleDay, crossings, instant } from '../daylight/sample-day.ts'
 import { skyShade } from '../daylight/sky-ramp.ts'
 import { tenth } from '../daylight/tenth.ts'
-import { type Logo, markAt } from '../logo/logo.ts'
+import { HERO_SHARES } from '../logo/hero.ts'
+import type { Logo } from '../logo/logo.ts'
 import { smoothstep } from '../motion/timing.ts'
 import { SCHEMES, type Scheme, type Tokens } from '../theme/tokens.ts'
 
@@ -51,7 +52,7 @@ interface FrontHero {
   readonly logs: readonly number[] // The clamped clear sky's base-ten logarithm, noon to the floor
   readonly reach: number // The minutes the arcs span either side of noon
   readonly schemes: Readonly<Record<Scheme, HeroScheme>>
-  readonly shares: Logo['shares']
+  readonly shares: typeof HERO_SHARES
 }
 
 /**
@@ -86,7 +87,6 @@ interface FrontStrip {
  */
 interface HeroScheme {
   readonly dark: readonly boolean[] // Whether the letters above the horizon take the dark ink
-  readonly mark: string
   readonly skies: readonly string[]
   readonly tints: readonly string[] // The color the bands mix toward, as an `oklab()`
   readonly title: string
@@ -186,7 +186,7 @@ export async function frontPage(
       arcs: ARC.steps.map(step => arcOf(day.altitudes, noon, step)),
       inks: INKS,
       reach: ARC.reach,
-      shares: logo.shares,
+      shares: HERO_SHARES,
 
       logs: day.clearSkies
         .slice(noon, floor + 1)
@@ -286,7 +286,6 @@ async function heroScheme(logo: Logo, scheme: Scheme, tokens: Tokens): Promise<H
 
   return {
     dark: hexes.map(sky => greatest(Object.values(inks), ink => wcagContrast(sky, ink)) === inks.dark),
-    mark: await renderToString(markAt(scheme, 0, 0, 32)),
     skies: hexes,
     tints: skies.map(
       ({ a, b, l }) =>

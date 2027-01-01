@@ -7,6 +7,7 @@ import { parse } from 'postcss'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
+import { LETTER, SUN } from '../../../../../src/ui/public/symbol.ts'
 import { positionOf } from '../../../../../site/.vitepress/lib/front/facts.ts'
 import { useFrontMinute } from '../../../../../site/.vitepress/lib/front/minute.ts'
 import { useMotion } from '../../../../../site/.vitepress/lib/motion/motion.ts'
@@ -66,23 +67,45 @@ test('extends the title’s horizon on both sides at the same thickness', ({ mou
   expect(word.style.getPropertyValue('--front-line')).toBe(String(hero.shares.line))
 })
 
-test.for(['light', 'dark'] as const)('draws the %s symbol on the arc', (scheme, { mount }) => {
-  const arc = mount(Home).querySelector('.front-arc')!
-  const symbol = arc.querySelector(`.front-symbol-${scheme} svg`)!
+test.for(['light', 'dark'] as const)('sets the sun in the %s name’s o', (scheme, { mount }) => {
+  const root = mount(Home)
+  const name = root.querySelector(`.front-title #${scheme}-name`)!
+  const svg = name.closest('svg')!
+  const disc = svg.querySelector('.front-setting-sun')!
+  const horizon = svg.querySelector(`#${scheme}-sun rect`)!
+  const letters = name.querySelectorAll('path')
 
-  expect(symbol.getAttribute('width')).toBe('32')
-  expect(symbol.getAttribute('height')).toBe('32')
-  expect(symbol.querySelector('.side-rays')?.hasAttribute('stroke')).toBe(scheme === 'light')
+  expect(letters).toHaveLength(6)
+  expect(letters[0]!.getAttribute('d')).toBe(LETTER)
+  expect(svg.querySelector(`path[d="${SUN}"]`)?.getAttribute('fill')).toBe(disc.getAttribute('fill'))
+  expect(disc.parentElement!.getAttribute('clip-path')).toBe(`url(#${scheme}-sun)`)
+  expect(disc.getAttribute('cy')).toBe(horizon.getAttribute('y'))
+  expect(Number(disc.getAttribute('r'))).toBeCloseTo(102.31, 2)
+  expect(root.querySelector('.front-arc .front-sun')).not.toBeNull()
+  expect(root.querySelector(`.front-arc path[d="${LETTER}"]`)).toBeNull()
 })
 
 test('paints no box behind the symbol, so the arc runs up to its shape', async () => {
   const sheet = parse(await readFile(join(site, '.vitepress/theme/styles/front.css'), 'utf8'))
   const painted: string[] = []
 
-  sheet.walkRules(/^\.front-symbol/, rule => {
+  sheet.walkRules(/^\.front-arc$/, rule => {
     rule.walkDecls(/^(backdrop-filter|background|box-shadow)/, ({ prop }) => void painted.push(prop))
   })
   expect(painted).toEqual([])
+})
+
+test('sets the sun once, with a still half sun under reduced motion', async () => {
+  const sheet = parse(await readFile(join(site, '.vitepress/theme/styles/front.css'), 'utf8'))
+  const motion: string[] = []
+
+  sheet.walkRules('.front-setting-sun', rule => {
+    rule.walkDecls('animation', ({ value }) => {
+      expect(rule.parent).toMatchObject({ name: 'media', params: '(prefers-reduced-motion: no-preference)' })
+      motion.push(value)
+    })
+  })
+  expect(motion).toEqual(['front-sunset 2.4s cubic-bezier(0.45, 0, 0.2, 1) 0.5s both'])
 })
 
 test('colors the sky in each scheme by the reading at noon before any scroll', ({ mount }) => {
